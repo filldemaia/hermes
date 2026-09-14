@@ -10,7 +10,7 @@
     "dev": "tsx src/index.ts",
     "db:init": "tsx src/db-init.ts",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test"
+    "test": "npm run build && node --test dist/*.test.js"
   },
   "engines": {
     "node": ">=18"
@@ -25,5 +25,8 @@
     "@types/node": "^20.17.6",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.6.2": true
   }
 }

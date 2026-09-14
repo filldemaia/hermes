@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 # Backup diari de la base de dades de Hermes.
 # Fa un snapshot consistent amb sqlite3 .backup (segur amb el servei en marxa)
 # i conserva els últims 14 dies.

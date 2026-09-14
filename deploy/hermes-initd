@@ -1,0 +1,15 @@
+#!/sbin/openrc-run
+
+supervisor="supervise-daemon"
+description="Hermes — Plataforma de streaming en català (catàleg TMDb + reproducció)"
+
+command="/bin/sh"
+command_args="-c 'set -a; . /opt/hermes/.env; exec /usr/bin/node /opt/hermes/dist/index.js'"
+directory="/opt/hermes"
+command_user="hermes"
+supervise_daemon_args="--stdout /var/log/hermes.log --stderr /var/log/hermes.log"
+
+depend() {
+	need net
+	use docker nginx
+}
