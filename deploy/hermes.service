@@ -21,6 +21,7 @@ Group=hermes
 WorkingDirectory=/opt/hermes
 
 # Carrega les variables d'entorn (clau TMDb, etc.)
+Environment=TRUST_PROXY=loopback
 EnvironmentFile=/opt/hermes/.env
 
 # Execució de producció (compilat a dist/)

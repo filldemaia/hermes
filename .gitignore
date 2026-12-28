@@ -5,3 +5,6 @@ dist/
 data/
 .npm/
 prompt.txt
+
+# Generated local code graph
+graphify-out/

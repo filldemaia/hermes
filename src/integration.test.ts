@@ -24,6 +24,9 @@ let server: {
 let port = 0;
 let base = '';
 let errLog = '';
+let cookie = '';
+const mainPassword = 'FixturePass123';
+const requestHeaders = { 'X-Hermes-Request': '1' };
 
 function randomPort(): number {
   return 20000 + Math.floor(Math.random() * 30000);
@@ -72,17 +75,17 @@ function makeFixture(): void {
     hasCa: 1,
     isAnime: 0,
   });
-  // Doblada popular (pel·lícula, amb providers)
+  // Original popular (pel·lícula, amb providers)
   upsertCatalogTitle(db, {
     ...base,
     tmdbId: 1002,
     type: 'movie',
-    originalTitle: 'Inception de prova',
+    originalTitle: 'Origen original de prova',
     catalanTitle: 'Origen de prova',
     year: 2010,
     posterUrl: POSTER,
     genres: ['Acció', 'Ciència ficció'],
-    originalLanguage: 'en',
+    originalLanguage: 'ca',
     popularity: 90,
     voteAverage: 8.4,
     hasCa: 1,
@@ -93,17 +96,17 @@ function makeFixture(): void {
       rent: [{ provider_name: 'Apple TV Store' }],
     }),
   });
-  // Sèrie anime
+  // Sèrie catalana de prova, marcada com anime per provar el filtre
   upsertCatalogTitle(db, {
     ...base,
     tmdbId: 2001,
     type: 'series',
-    originalTitle: 'Anime de prova',
-    catalanTitle: 'Anime doblat',
+    originalTitle: 'Animació catalana de prova',
+    catalanTitle: 'Animació catalana de prova',
     year: 2015,
     posterUrl: POSTER,
     genres: ['Animació'],
-    originalLanguage: 'ja',
+    originalLanguage: 'ca',
     popularity: 50,
     voteAverage: 7.9,
     hasCa: 1,
@@ -125,6 +128,21 @@ function makeFixture(): void {
     hasCa: 0,
     isAnime: 0,
   });
+  // Doblada estrangera popular conservada a la BD per comprovar que no es mostra.
+  upsertCatalogTitle(db, {
+    ...base,
+    tmdbId: 1004,
+    type: 'movie',
+    originalTitle: 'Foreign film',
+    catalanTitle: 'Film estranger doblat',
+    year: 2020,
+    genres: ['Acció'],
+    originalLanguage: 'en',
+    popularity: 200,
+    voteAverage: 8,
+    hasCa: 1,
+    isAnime: 0,
+  });
   // Contingut lliure reproduïble
   upsertCatalogTitle(db, {
     ...base,
@@ -135,7 +153,7 @@ function makeFixture(): void {
     year: 1925,
     posterUrl: POSTER,
     genres: ['Comèdia'],
-    originalLanguage: 'en',
+    originalLanguage: 'ca',
     popularity: 3,
     voteAverage: 7.0,
     hasCa: 1,
@@ -144,8 +162,8 @@ function makeFixture(): void {
   db.prepare("UPDATE titles SET is_free = 1, file_path = '/tmp/opencode/inexistent.mp4' WHERE tmdb_id = 1003 AND type = 'movie'").run();
 
   db.prepare(
-    "INSERT INTO users (id, display_name, password_hash, created_at, updated_at) VALUES ('00000000-0000-0000-0000-000000000001', 'Usuari principal', NULL, datetime('now'), datetime('now'))"
-  ).run();
+    "INSERT INTO users (id, display_name, password_hash, created_at, updated_at) VALUES ('00000000-0000-0000-0000-000000000001', 'Usuari principal', ?, datetime('now'), datetime('now'))"
+  ).run(require('./auth').hashPassword(mainPassword));
 
   // Font pròpia: 3Cat per a la pel·lícula original en català
   db.prepare(
@@ -179,6 +197,12 @@ before(async () => {
   makeFixture();
   startServer();
   await waitReady(base);
+  const login = await fetch(`${base}/api/login`, {
+    method: 'POST', headers: { ...requestHeaders, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ displayName: 'Usuari principal', password: mainPassword }),
+  });
+  assert.equal(login.status, 200);
+  cookie = login.headers.get('set-cookie')!.split(';')[0];
 });
 
 after(() => {
@@ -196,9 +220,9 @@ test('GET /api/titles: llista paginada ordenada per popularitat', async () => {
   const r = await fetch(`${base}/api/titles`);
   const d = await json(r);
   assert.equal(r.status, 200);
-  assert.equal(d.total, 5);
-  assert.equal(d.data.length, 5);
-  assert.equal(d.data[0].original_title, 'Inception de prova'); // popularitat 90
+  assert.equal(d.total, 4);
+  assert.equal(d.data.length, 4);
+  assert.equal(d.data[0].original_title, 'Origen original de prova'); // popularitat 90
   assert.ok(d.data[0].backdrop_url !== undefined);
 });
 
@@ -221,7 +245,7 @@ test('GET /api/titles?anime=1: només anime', async () => {
 test('GET /api/titles?anime=0: exclou anime (futur toggle)', async () => {
   const r = await fetch(`${base}/api/titles?anime=0`);
   const d = await json(r);
-  assert.equal(d.total, 4);
+  assert.equal(d.total, 3);
   assert.ok(d.data.every((t: { is_anime: number }) => t.is_anime === 0));
 });
 
@@ -233,15 +257,16 @@ test('GET /api/titles?q=: cerca per títol català i original', async () => {
 
   const r2 = await fetch(`${base}/api/titles?q=${encodeURIComponent('estrangera')}`);
   const d2 = await json(r2);
-  assert.equal(d2.total, 1);
-  assert.equal(d2.data[0].tmdb_id, 2002);
+  assert.equal(d2.total, 0);
+  assert.equal((await fetch(`${base}/api/titles/tmdb-series-2002`)).status, 404);
+  assert.equal((await fetch(`${base}/api/titles/tmdb-movie-1004`)).status, 404);
 });
 
 test('GET /api/titles: paginació coherent', async () => {
   const r = await fetch(`${base}/api/titles?limit=2&page=2&sort=title`);
   const d = await json(r);
-  assert.equal(d.total, 5);
-  assert.equal(d.totalPages, 3);
+  assert.equal(d.total, 4);
+  assert.equal(d.totalPages, 2);
   assert.equal(d.page, 2);
   assert.equal(d.data.length, 2);
 });
@@ -302,33 +327,30 @@ test('GET /api/titles/:id/tracks: 404 quan el fitxer lliure no existeix', async 
 // ── Progrés ─────────────────────────────────────────────────────────────────
 
 test('POST/GET /api/progress: desa i recupera el progrés per títol', async () => {
-  const uid = '00000000-0000-0000-0000-000000000001';
   const post = await fetch(`${base}/api/progress`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-User-Id': uid },
+    headers: { ...requestHeaders, 'Content-Type': 'application/json', Cookie: cookie },
     body: JSON.stringify({ titleId: 'tmdb-movie-1002', positionSeconds: 300, completed: false }),
   });
   assert.equal(post.status, 204);
 
-  const get = await fetch(`${base}/api/progress/tmdb-movie-1002`, { headers: { 'X-User-Id': uid } });
+  const get = await fetch(`${base}/api/progress/tmdb-movie-1002`, { headers: { ...requestHeaders, Cookie: cookie } });
   const d = await json(get);
   assert.equal(d.position_seconds, 300);
   assert.equal(d.completed, false);
 });
 
 test('POST /api/progress: 400 per títol inexistent', async () => {
-  const uid = '00000000-0000-0000-0000-000000000001';
   const r = await fetch(`${base}/api/progress`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-User-Id': uid },
+    headers: { ...requestHeaders, 'Content-Type': 'application/json', Cookie: cookie },
     body: JSON.stringify({ titleId: 'no-existeix', positionSeconds: 1 }),
   });
   assert.equal(r.status, 400);
 });
 
 test('GET /api/continue-watching: llista títols amb progrés', async () => {
-  const uid = '00000000-0000-0000-0000-000000000001';
-  const r = await fetch(`${base}/api/continue-watching`, { headers: { 'X-User-Id': uid } });
+  const r = await fetch(`${base}/api/continue-watching`, { headers: { ...requestHeaders, Cookie: cookie } });
   const d = await json(r);
   assert.equal(d.length, 1);
   assert.equal(d[0].title_id, 'tmdb-movie-1002');
@@ -338,28 +360,27 @@ test('GET /api/continue-watching: llista títols amb progrés', async () => {
 // ── Watchlist ───────────────────────────────────────────────────────────────
 
 test('Watchlist: afegir, llistar i treure', async () => {
-  const uid = '00000000-0000-0000-0000-000000000001';
   const add = await fetch(`${base}/api/me/watchlist/tmdb-series-2001`, {
     method: 'POST',
-    headers: { 'X-User-Id': uid },
+    headers: { ...requestHeaders, Cookie: cookie },
   });
   assert.equal(add.status, 200);
 
-  const list = await fetch(`${base}/api/me/watchlist`, { headers: { 'X-User-Id': uid } });
+  const list = await fetch(`${base}/api/me/watchlist`, { headers: { ...requestHeaders, Cookie: cookie } });
   const listData = await json(list);
   assert.equal(listData.length, 1);
   assert.equal(listData[0].tmdb_id, 2001);
   assert.equal(listData[0].type, 'series');
 
-  const ids = await fetch(`${base}/api/me/watchlist/ids`, { headers: { 'X-User-Id': uid } });
+  const ids = await fetch(`${base}/api/me/watchlist/ids`, { headers: { ...requestHeaders, Cookie: cookie } });
   assert.deepEqual(await json(ids), ['tmdb-series-2001']);
 
   const del = await fetch(`${base}/api/me/watchlist/tmdb-series-2001`, {
     method: 'DELETE',
-    headers: { 'X-User-Id': uid },
+    headers: { ...requestHeaders, Cookie: cookie },
   });
   assert.equal(del.status, 200);
-  const ids2 = await fetch(`${base}/api/me/watchlist/ids`, { headers: { 'X-User-Id': uid } });
+  const ids2 = await fetch(`${base}/api/me/watchlist/ids`, { headers: { ...requestHeaders, Cookie: cookie } });
   assert.deepEqual(await json(ids2), []);
 });
 
@@ -368,7 +389,7 @@ test('Watchlist: afegir, llistar i treure', async () => {
 test('POST /api/profiles + /api/login', async () => {
   const create = await fetch(`${base}/api/profiles`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...requestHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify({ displayName: 'Prova', password: 'secret123' }),
   });
   assert.equal(create.status, 201);
@@ -376,7 +397,7 @@ test('POST /api/profiles + /api/login', async () => {
 
   const login = await fetch(`${base}/api/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...requestHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify({ displayName: 'Prova', password: 'secret123' }),
   });
   assert.equal(login.status, 200);
@@ -385,7 +406,7 @@ test('POST /api/profiles + /api/login', async () => {
 
   const bad = await fetch(`${base}/api/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...requestHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify({ displayName: 'Prova', password: 'equivocat' }),
   });
   assert.equal(bad.status, 401);
@@ -394,28 +415,28 @@ test('POST /api/profiles + /api/login', async () => {
 test('Validació de registre: nom curt, contrasenya curta i noms duplicats', async () => {
   const shortName = await fetch(`${base}/api/profiles`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...requestHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify({ displayName: 'ab', password: 'secret123' }),
   });
   assert.equal(shortName.status, 400);
 
   const shortPass = await fetch(`${base}/api/profiles`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...requestHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify({ displayName: 'usuari_valit', password: '123' }),
   });
   assert.equal(shortPass.status, 400);
 
   const invalidChars = await fetch(`${base}/api/profiles`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...requestHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify({ displayName: 'nom amb espais!', password: 'secret123' }),
   });
   assert.equal(invalidChars.status, 400);
 
   const dup = await fetch(`${base}/api/profiles`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...requestHeaders, 'Content-Type': 'application/json' },
     body: JSON.stringify({ displayName: 'Prova', password: 'secret123' }),
   });
   assert.equal(dup.status, 409);
@@ -425,8 +446,8 @@ test('Renom del perfil: nom invàlid rebutjat', async () => {
   const uid = '00000000-0000-0000-0000-000000000001';
   const r = await fetch(`${base}/api/profiles/${uid}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ displayName: 'x' }),
+    headers: { ...requestHeaders, 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ displayName: 'x', currentPassword: mainPassword }),
   });
   assert.equal(r.status, 400);
 });
@@ -435,35 +456,35 @@ test('Preferències: PUT + GET', async () => {
   const uid = '00000000-0000-0000-0000-000000000001';
   await fetch(`${base}/api/me/preferences`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', 'X-User-Id': uid },
+    headers: { ...requestHeaders, 'Content-Type': 'application/json', Cookie: cookie },
     body: JSON.stringify({ show_anime: true }),
   });
-  const r = await fetch(`${base}/api/me/preferences`, { headers: { 'X-User-Id': uid } });
+  const r = await fetch(`${base}/api/me/preferences`, { headers: { ...requestHeaders, Cookie: cookie } });
   const d = await json(r);
   assert.equal(d.show_anime, true);
 });
 
 // ── Sincronització i stats ──────────────────────────────────────────────────
 
-test('GET /api/sync/status + POST /api/sync sense clau no fallen', async () => {
+test('GET /api/sync/status públic i POST /api/sync restringit', async () => {
   const st = await fetch(`${base}/api/sync/status`);
   const stData = await json(st);
   assert.equal(st.status, 200);
   assert.equal(stData.running, false);
 
   const trig = await fetch(`${base}/api/sync`, { method: 'POST' });
-  assert.equal(trig.status, 200);
+  assert.equal(trig.status, 403);
 });
 
 test('GET /api/stats: comptes del catàleg', async () => {
   const r = await fetch(`${base}/api/stats`);
   const d = await json(r);
   assert.equal(r.status, 200);
-  assert.equal(d.titles, 5);
+  assert.equal(d.titles, 4);
   assert.equal(d.movies, 3);
-  assert.equal(d.series, 2);
+  assert.equal(d.series, 1);
   assert.equal(d.anime, 1);
-  assert.equal(d.originalsCa, 1);
+  assert.equal(d.originalsCa, 4);
   assert.equal(d.free, 1);
 });
 

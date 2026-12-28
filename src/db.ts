@@ -17,7 +17,7 @@ export function openDb(dbPath: string): Database.Database {
 }
 
 /**
- * Esquema v2: catàleg TMDb de contingut en català (original o doblat).
+ * Esquema v2: catàleg TMDb de produccions originals en català.
  * Els títols ja no neixen de fitxers del disc: el sincronitzador els baixa
  * de TMDb. La reproducció local queda reservada a contingut lliure (is_free).
  */
@@ -46,6 +46,14 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
+
 CREATE TABLE IF NOT EXISTS titles (
   id TEXT PRIMARY KEY,              -- tmdb-movie-27205 / tmdb-tv-14743
   tmdb_id INTEGER NOT NULL,
@@ -61,7 +69,7 @@ CREATE TABLE IF NOT EXISTS titles (
   popularity REAL NOT NULL DEFAULT 0,
   vote_average REAL NOT NULL DEFAULT 0,
   is_anime INTEGER NOT NULL DEFAULT 0,
-  has_ca INTEGER NOT NULL DEFAULT 0,     -- existeix traducció/doblatge en català a TMDb
+  has_ca INTEGER NOT NULL DEFAULT 0,     -- idioma/traducció segons TMDb; no demostra un doblatge
   is_free INTEGER NOT NULL DEFAULT 0,    -- contingut de drets lliures: reproduïble
   file_path TEXT,                        -- fitxer local (només contingut lliure)
   provider_data TEXT,                    -- JSON watch/providers (regió ES)
@@ -132,6 +140,9 @@ CREATE INDEX IF NOT EXISTS idx_watchlist_user ON watchlist(user_id);
   if (tcol.includes('tmdb_id') && !tcol.includes('runtime')) {
     db.exec('ALTER TABLE titles ADD COLUMN runtime INTEGER');
   }
+  if (!tcol.includes('details_checked_at')) db.exec('ALTER TABLE titles ADD COLUMN details_checked_at TEXT');
+  if (!tcol.includes('providers_checked_at')) db.exec('ALTER TABLE titles ADD COLUMN providers_checked_at TEXT');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_titles_original_language ON titles(original_language)');
 
   migrateGenresToCa(db);
 }
@@ -219,7 +230,7 @@ export interface CatalogUpsert {
   voteAverage: number;
   hasCa: number;
   isAnime: number;
-  providerData: string | null;
+  providerData?: string | null; // undefined: resposta incompleta, conserva l'última verificació
   detailsSynced: number;
   runtime?: number | null;
 }
@@ -228,8 +239,8 @@ export function upsertCatalogTitle(db: Database.Database, t: CatalogUpsert): voi
   db.prepare(
     `INSERT INTO titles (id, tmdb_id, type, original_title, catalan_title, year, synopsis_ca, poster_url, backdrop_url,
                          genres, original_language, popularity, vote_average, is_anime, has_ca, is_free, file_path,
-                         provider_data, runtime, details_synced, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?, ?, ?, datetime('now'), datetime('now'))
+                         provider_data, runtime, details_synced, details_checked_at, providers_checked_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
      ON CONFLICT(id) DO UPDATE SET
        original_title = excluded.original_title,
        catalan_title = COALESCE(excluded.catalan_title, titles.catalan_title),
@@ -238,14 +249,20 @@ export function upsertCatalogTitle(db: Database.Database, t: CatalogUpsert): voi
        poster_url = COALESCE(excluded.poster_url, titles.poster_url),
        backdrop_url = COALESCE(excluded.backdrop_url, titles.backdrop_url),
        genres = CASE WHEN excluded.genres != '[]' THEN excluded.genres ELSE titles.genres END,
-       original_language = COALESCE(excluded.original_language, titles.original_language),
+       original_language = CASE WHEN excluded.details_synced = 1 OR titles.original_language IS NULL OR titles.original_language = 'ca'
+                                THEN COALESCE(excluded.original_language, titles.original_language)
+                                ELSE titles.original_language END,
        popularity = excluded.popularity,
        vote_average = excluded.vote_average,
-       is_anime = MAX(titles.is_anime, excluded.is_anime),
-       has_ca = MAX(titles.has_ca, excluded.has_ca),
-       provider_data = COALESCE(excluded.provider_data, titles.provider_data),
+       is_anime = CASE WHEN excluded.details_synced = 1 THEN excluded.is_anime ELSE titles.is_anime END,
+       has_ca = CASE WHEN excluded.details_synced = 1 THEN excluded.has_ca ELSE MAX(titles.has_ca, excluded.has_ca) END,
+       provider_data = CASE WHEN excluded.providers_checked_at IS NOT NULL THEN excluded.provider_data ELSE titles.provider_data END,
        runtime = COALESCE(excluded.runtime, titles.runtime),
-       details_synced = MAX(titles.details_synced, excluded.details_synced),
+       details_synced = CASE WHEN excluded.details_synced = 0 AND excluded.original_language = 'ca'
+                                  AND COALESCE(titles.original_language, '') != 'ca' THEN 0
+                             ELSE MAX(titles.details_synced, excluded.details_synced) END,
+       details_checked_at = COALESCE(excluded.details_checked_at, titles.details_checked_at),
+       providers_checked_at = COALESCE(excluded.providers_checked_at, titles.providers_checked_at),
        updated_at = datetime('now')`
   ).run(
     tmdbRowId(t.type, t.tmdbId),
@@ -263,25 +280,32 @@ export function upsertCatalogTitle(db: Database.Database, t: CatalogUpsert): voi
     t.voteAverage,
     t.isAnime,
     t.hasCa,
-    t.providerData,
+    t.providerData ?? null,
     t.runtime ?? null,
-    t.detailsSynced
+    t.detailsSynced,
+    t.detailsSynced ? new Date().toISOString() : null,
+    t.detailsSynced && t.providerData !== undefined ? new Date().toISOString() : null
   );
 }
 
-/** Proper lot de títols pendent d'enriquir amb detalls (Phase C). */
-export function pendingDetails(db: Database.Database, limit: number): { id: string; tmdb_id: number; type: string }[] {
-  return db
-    .prepare(
-      `SELECT id, tmdb_id, type FROM titles WHERE details_synced = 0
-       ORDER BY popularity DESC LIMIT ?`
-    )
-    .all(limit) as { id: string; tmdb_id: number; type: string }[];
+/** Noves fitxes i originals amb metadades o disponibilitat antigues. */
+const DETAILS_DUE = `details_synced = 0 OR (original_language = 'ca' AND (
+  details_checked_at IS NULL OR datetime(details_checked_at) <= datetime('now', '-7 days') OR
+  providers_checked_at IS NULL OR datetime(providers_checked_at) <= datetime('now', '-7 days')))`;
+
+export function pendingDetails(db: Database.Database): { id: string; tmdb_id: number; type: string }[] {
+  return db.prepare(`SELECT id, tmdb_id, type FROM titles WHERE ${DETAILS_DUE}
+    ORDER BY details_checked_at ASC, popularity DESC`).all() as { id: string; tmdb_id: number; type: string }[];
 }
 
-/** Compta títols pendents d'enriquir. */
 export function countPendingDetails(db: Database.Database): number {
-  return (db.prepare('SELECT COUNT(*) AS c FROM titles WHERE details_synced = 0').get() as { c: number }).c;
+  return (db.prepare(`SELECT COUNT(*) AS c FROM titles WHERE ${DETAILS_DUE}`).get() as { c: number }).c;
+}
+
+/** Refresca la classificació sense esborrar la llista o el progrés d'usuaris. */
+export function markNonCatalanTitle(db: Database.Database, id: string, language: string): void {
+  db.prepare(`UPDATE titles SET original_language = ?, details_synced = 1, details_checked_at = ? WHERE id = ?`)
+    .run(language, new Date().toISOString(), id);
 }
 
 // ── Consultes del catàleg (frontend) ────────────────────────────────────────
@@ -310,7 +334,7 @@ const SORTS: Record<string, string> = {
 export function listTitles(db: Database.Database, f: TitleFilters): { data: Record<string, unknown>[]; total: number; page: number; totalPages: number } {
   // Només títols complets: sense portada no es mostren (TMDb no en té per
   // a algunes obres molt obscures; l'usuari prefereix no veure-les).
-  const where: string[] = ['t.poster_url IS NOT NULL'];
+  const where: string[] = ['t.poster_url IS NOT NULL', "t.original_language = 'ca'"];
   const params: unknown[] = [];
   if (f.type === 'movie' || f.type === 'series') {
     where.push('t.type = ?');
@@ -358,11 +382,11 @@ function parseRow(r: Record<string, unknown>): Record<string, unknown> {
 }
 
 export function getTitle(db: Database.Database, id: string): Record<string, unknown> | null {
-  const t = db.prepare('SELECT * FROM titles WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+  const t = db.prepare("SELECT * FROM titles WHERE id = ? AND original_language = 'ca'").get(id) as Record<string, unknown> | undefined;
   if (!t) return null;
   const row = parseRow(t);
   const displayTitle = String(t.catalan_title || t.original_title || '');
-  row.providers = getProvidersFor(db, id, String(t.provider_data || ''), displayTitle);
+  row.providers = getProvidersFor(db, id, String(t.provider_data || ''), displayTitle, typeof t.providers_checked_at === 'string' ? t.providers_checked_at : null);
   row.search_links = getSearchLinksFor(db, id, displayTitle);
   return row;
 }
@@ -387,7 +411,7 @@ export function clearTitleSources(db: Database.Database, provider: string): void
 }
 
 export function sourceStats(db: Database.Database): Record<string, number> {
-  const rows = db.prepare('SELECT provider, COUNT(*) AS c FROM title_sources GROUP BY provider').all() as { provider: string; c: number }[];
+  const rows = db.prepare("SELECT s.provider, COUNT(*) AS c FROM title_sources s JOIN titles t ON t.id = s.title_id WHERE t.original_language = 'ca' GROUP BY s.provider").all() as { provider: string; c: number }[];
   const out: Record<string, number> = {};
   for (const r of rows) out[r.provider] = r.c;
   return out;
@@ -425,11 +449,12 @@ export function providerSearchUrl(provider: string, title: string): string {
 }
 
 /** Proveïdors d'un títol: fonts pròpies (3Cat...) + watch/providers de TMDb. */
-function getProvidersFor(db: Database.Database, titleId: string, providerData: string, displayTitle: string): ProviderEntry[] {
+function getProvidersFor(db: Database.Database, titleId: string, providerData: string, displayTitle: string, checkedAt: string | null): ProviderEntry[] {
   const out: ProviderEntry[] = [];
-  const rows = db.prepare('SELECT provider, kind, url FROM title_sources WHERE title_id = ?').all(titleId) as { provider: string; kind: string; url: string }[];
+  const rows = db.prepare("SELECT provider, kind, url, strftime('%Y-%m-%dT%H:%M:%fZ', updated_at) AS checked_at FROM title_sources WHERE title_id = ?")
+    .all(titleId) as { provider: string; kind: string; url: string; checked_at: string | null }[];
   for (const r of rows) {
-    out.push({ name: SOURCE_NAMES[r.provider] || r.provider, kind: r.kind === 'free' ? 'free' : r.kind === 'link' ? 'flatrate' : (r.kind as ProviderEntry['kind']), url: r.url });
+    out.push({ name: SOURCE_NAMES[r.provider] || r.provider, kind: r.kind === 'free' ? 'free' : r.kind === 'link' ? 'flatrate' : (r.kind as ProviderEntry['kind']), url: r.url, source: r.provider, checked_at: r.checked_at });
   }
   const tmdb = parseProviders(providerData);
   // evitem duplicats pel mateix nom
@@ -439,7 +464,7 @@ function getProvidersFor(db: Database.Database, titleId: string, providerData: s
     // Els proveïdors coneguts reben un enllaç de cerca directe; la resta, la
     // pàgina watch de TMDb.
     const direct = providerSearchUrl(p.name, displayTitle);
-    out.push({ ...p, url: direct || p.url });
+    out.push({ ...p, url: direct || p.url, source: 'tmdb', checked_at: checkedAt });
   }
   return out;
 }
@@ -458,6 +483,8 @@ export interface ProviderEntry {
   name: string;
   kind: 'flatrate' | 'rent' | 'buy' | 'free';
   url: string | null;
+  source?: string;
+  checked_at?: string | null;
 }
 
 /** Converteix el JSON de watch/providers de TMDb en llista plana per a la UI. */
@@ -488,7 +515,7 @@ export function parseProviders(providerData: string): ProviderEntry[] {
 // ── Progrés i "Continua veient" (a nivell de títol) ─────────────────────────
 
 export function getProgress(db: Database.Database, userId: string, titleId: string): ProgressState | null {
-  const r = db.prepare('SELECT position_seconds, completed FROM watch_progress WHERE user_id = ? AND title_id = ?').get(userId, titleId) as
+  const r = db.prepare("SELECT wp.position_seconds, wp.completed FROM watch_progress wp JOIN titles t ON t.id = wp.title_id WHERE wp.user_id = ? AND wp.title_id = ? AND t.original_language = 'ca'").get(userId, titleId) as
     | { position_seconds: number; completed: number }
     | undefined;
   if (!r) return null;
@@ -520,7 +547,7 @@ export function continueWatching(db: Database.Database, userId: string, limit = 
               t.year
        FROM watch_progress wp
        JOIN titles t ON t.id = wp.title_id
-       WHERE wp.user_id = ? AND (wp.position_seconds > 0 OR wp.completed = 1)
+       WHERE wp.user_id = ? AND t.original_language = 'ca' AND (wp.position_seconds > 0 OR wp.completed = 1)
        ORDER BY wp.updated_at DESC
        LIMIT ?`
     )
@@ -535,8 +562,8 @@ export function getTitleContinue(db: Database.Database, userId: string, titleId:
               wp.updated_at AS updated_at,
               wp.title_id AS title_id,
               wp.title_id AS episode_id
-       FROM watch_progress wp
-       WHERE wp.user_id = ? AND wp.title_id = ? AND wp.completed = 0
+       FROM watch_progress wp JOIN titles t ON t.id = wp.title_id
+       WHERE wp.user_id = ? AND wp.title_id = ? AND wp.completed = 0 AND t.original_language = 'ca'
        LIMIT 1`
     )
     .get(userId, titleId) as Record<string, unknown> | undefined) || null;
@@ -545,7 +572,7 @@ export function getTitleContinue(db: Database.Database, userId: string, titleId:
 // ── Watchlist ───────────────────────────────────────────────────────────────
 
 export function getWatchlistIds(db: Database.Database, userId: string): string[] {
-  const rows = db.prepare('SELECT title_id FROM watchlist WHERE user_id = ?').all(userId) as { title_id: string }[];
+  const rows = db.prepare("SELECT w.title_id FROM watchlist w JOIN titles t ON t.id = w.title_id WHERE w.user_id = ? AND t.original_language = 'ca'").all(userId) as { title_id: string }[];
   return rows.map((r) => r.title_id);
 }
 
@@ -554,7 +581,7 @@ export function getWatchlistTitles(db: Database.Database, userId: string): Recor
     .prepare(
       `SELECT t.* FROM watchlist w
        JOIN titles t ON t.id = w.title_id
-       WHERE w.user_id = ?
+       WHERE w.user_id = ? AND t.original_language = 'ca'
        ORDER BY w.created_at DESC`
     )
     .all(userId) as Record<string, unknown>[];
@@ -563,6 +590,7 @@ export function getWatchlistTitles(db: Database.Database, userId: string): Recor
 
 export function setWatchlist(db: Database.Database, userId: string, titleId: string, saved: boolean): { saved: boolean } {
   if (saved) {
+    if (!db.prepare("SELECT 1 FROM titles WHERE id = ? AND original_language = 'ca'").get(titleId)) return { saved: false };
     db.prepare('INSERT OR IGNORE INTO watchlist (user_id, title_id) VALUES (?, ?)').run(userId, titleId);
   } else {
     db.prepare('DELETE FROM watchlist WHERE user_id = ? AND title_id = ?').run(userId, titleId);
@@ -591,7 +619,7 @@ export function setPreferences(db: Database.Database, userId: string, data: Reco
 
 /** Gèneres disponibles amb recomptes, per a les fileres per categoria. */
 export function listGenres(db: Database.Database, type: string | undefined, minCount = 3, limit = 14): { genre: string; count: number }[] {
-  const where: string[] = [];
+  const where: string[] = ["t.original_language = 'ca'"];
   const params: unknown[] = [];
   if (type === 'movie' || type === 'series') {
     where.push("t.type = ?");
@@ -617,12 +645,12 @@ export function listGenres(db: Database.Database, type: string | undefined, minC
 export function libraryStats(db: Database.Database): Record<string, number> {
   const one = (sql: string): number => (db.prepare(sql).get() as { c: number }).c;
   return {
-    titles: one('SELECT COUNT(*) AS c FROM titles'),
-    movies: one("SELECT COUNT(*) AS c FROM titles WHERE type='movie'"),
-    series: one("SELECT COUNT(*) AS c FROM titles WHERE type='series'"),
-    anime: one('SELECT COUNT(*) AS c FROM titles WHERE is_anime = 1'),
+    titles: one("SELECT COUNT(*) AS c FROM titles WHERE original_language = 'ca'"),
+    movies: one("SELECT COUNT(*) AS c FROM titles WHERE type='movie' AND original_language = 'ca'"),
+    series: one("SELECT COUNT(*) AS c FROM titles WHERE type='series' AND original_language = 'ca'"),
+    anime: one("SELECT COUNT(*) AS c FROM titles WHERE is_anime = 1 AND original_language = 'ca'"),
     originalsCa: one("SELECT COUNT(*) AS c FROM titles WHERE original_language = 'ca'"),
-    free: one('SELECT COUNT(*) AS c FROM titles WHERE is_free = 1'),
+    free: one("SELECT COUNT(*) AS c FROM titles WHERE is_free = 1 AND original_language = 'ca'"),
     users: one('SELECT COUNT(*) AS c FROM users'),
   };
 }

@@ -3,27 +3,27 @@
  * i assets; la cache només serveix d'auxiliar (offline/velocitat), mai provoca
  * que els usuaris vegin versions antigues.
  */
-const VERSION = 'hermes-v52';
+const VERSION = 'hermes-v54';
 const CORE = [
   '/',
-  '/style.css?v=59',
-  '/app.js?v=52',
+  '/style.css?v=61',
+  '/app.js?v=54',
   '/manifest.webmanifest',
   '/fonts/playfair-nuFiD-vYSZviVYUb_rj3ij__anPXDTLYgFE_.woff2',
   '/fonts/playfair-nuFiD-vYSZviVYUb_rj3ij__anPXDTzYgA.woff2',
   '/fonts/roman-sd.woff2',
   '/fonts/timeless.woff2',
   '/fonts/timeless-bold.woff2',
-  '/assets/caduceus.svg?v=30',
-  '/icon-192.png?v=27',
-  '/icon-512.png?v=27',
-  '/icon-maskable-192.png?v=27',
-  '/icon-maskable-512.png?v=27',
-  '/apple-touch-icon.png?v=27',
-  '/favicon.ico?v=19',
-  '/favicon-48.png?v=19',
-  '/favicon-32.png?v=19',
-  '/favicon-16.png?v=19'
+  '/assets/caduceus.svg?v=31',
+  '/icon-192.png?v=28',
+  '/icon-512.png?v=28',
+  '/icon-maskable-192.png?v=28',
+  '/icon-maskable-512.png?v=28',
+  '/apple-touch-icon.png?v=28',
+  '/favicon.ico?v=20',
+  '/favicon-48.png?v=20',
+  '/favicon-32.png?v=20',
+  '/favicon-16.png?v=20'
 ];
 
 self.addEventListener('install', (event) => {
@@ -43,8 +43,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET') return;
-  // No intervenir en peticions d'API ni de streaming
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // No cachejar peticions externes, d'API ni de streaming.
   if (url.pathname.startsWith('/api/') ||
       url.pathname.startsWith('/stream') ||
       url.pathname.startsWith('/media') ||

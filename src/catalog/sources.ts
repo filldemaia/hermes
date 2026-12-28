@@ -7,7 +7,7 @@ import * as dbq from '../db';
  * i fa matching contra el catàleg TMDb local.
  *
  * - 3Cat: catàleg complet (pel·lícules + sèries) incrustat al __NEXT_DATA__
- *   de les pàgines tot-cataleg. Tot el contingut és gratuït i en català.
+ *   de les pàgines tot-cataleg. Només s'enllacen coincidències amb originals catalans.
  * - FilminCAT: bloqueja peticions automatitzades (403) → de moment només
  *   enllaç de cerca per títol (el genera getTitle via search_links).
  */
@@ -39,15 +39,15 @@ async function fetchPage(url: string): Promise<string> {
 }
 
 function extractItems(html: string): T3CatItem[] {
-  const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">(.*?)<\/script>/s);
-  if (!m) return [];
+  const m = html.match(/<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>(.*?)<\/script>/s);
+  if (!m) throw new Error("3Cat: no s'ha trobat el catàleg estructurat");
   let data: unknown;
   try {
     data = JSON.parse(m[1]);
   } catch {
-    return [];
+    throw new Error('3Cat: catàleg JSON invàlid');
   }
-  const items: T3CatItem[] = [];
+  const items = new Map<string, T3CatItem>();
   // Els ítems viuen en mòduls amb propietat `items` (pel·lícules: llista plana
   // amb tipologia/titol; sèries: grups {valor, item: [...]}).
   const walk = (o: unknown): void => {
@@ -74,26 +74,20 @@ function extractItems(html: string): T3CatItem[] {
     }
   };
   const collect = (r: Record<string, unknown>): void => {
-    if (typeof r.titol === 'string' && r.titol && (r.tipologia || r.nom_friendly || r.entradeta)) {
-      items.push(r as T3CatItem);
+    if (r && typeof r.titol === 'string' && r.titol.trim() && (r.tipologia || r.nom_friendly || r.entradeta)) {
+      const it = r as T3CatItem;
+      items.set(`${norm(it.titol || '')}|${it.nom_friendly || ''}`, it);
     }
   };
   walk(data);
-  return items;
+  return [...items.values()];
 }
 
-function posterOf(it: T3CatItem): string | null {
-  for (const img of it.imatges || []) {
-    if (img.rel_name === 'IMG_POSTER' && img.text) return img.text;
-  }
-  return null;
-}
-
-function urlOf(it: T3CatItem): string {
-  const q = encodeURIComponent(String(it.titol || ''));
-  return it.nom_friendly
-    ? `https://www.3cat.cat/3cat/${it.nom_friendly}/`
-    : `https://www.3cat.cat/cercador/?text=${q}`;
+/** Només un slug vàlid és un enllaç directe; una cerca no prova disponibilitat. */
+function urlOf(it: T3CatItem): string | null {
+  const slug = it.nom_friendly;
+  return typeof slug === 'string' && /^[a-z0-9][a-z0-9_-]*$/i.test(slug)
+    ? `https://www.3cat.cat/3cat/${slug}/` : null;
 }
 
 function norm(s: string): string {
@@ -103,21 +97,6 @@ function norm(s: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-}
-
-function dice(a: string, b: string): number {
-  if (!a || !b) return 0;
-  if (a === b) return 1;
-  const bigrams = (s: string) => {
-    const set = new Set<string>();
-    for (let i = 0; i < s.length - 1; i++) set.add(s.slice(i, i + 2));
-    return set;
-  };
-  const bx = bigrams(a);
-  const by = bigrams(b);
-  let common = 0;
-  for (const g of bx) if (by.has(g)) common++;
-  return common / Math.max(bx.size, by.size);
 }
 
 async function scrape3Cat(): Promise<ScrapeResult> {
@@ -138,7 +117,7 @@ interface CatalogIndexEntry {
 
 function buildCatalogIndex(db: Database.Database): CatalogIndexEntry[] {
   const rows = db
-    .prepare("SELECT id, type, catalan_title, original_title FROM titles WHERE type IN ('movie','series')")
+    .prepare("SELECT id, type, catalan_title, original_title FROM titles WHERE type IN ('movie','series') AND original_language = 'ca'")
     .all() as { id: string; type: string; catalan_title: string | null; original_title: string }[];
   return rows.map((r) => ({
     id: r.id,
@@ -151,47 +130,62 @@ function buildCatalogIndex(db: Database.Database): CatalogIndexEntry[] {
 function matchItem(it: T3CatItem, type: 'movie' | 'series', index: CatalogIndexEntry[]): string | null {
   const t = norm(String(it.titol || ''));
   if (!t) return null;
-  // 1) coincidència exacta (ca o original)
-  const exact = index.find((e) => e.type === type && (e.caNorm === t || e.origNorm === t));
-  if (exact) return exact.id;
-  // 2) aproximada: mateix tipus i Dice molt alt (evitem falsos positius)
-  let best: { id: string; score: number } | null = null;
-  for (const e of index) {
-    if (e.type !== type) continue;
-    const score = Math.max(dice(t, e.caNorm), dice(t, e.origNorm));
-    if (!best || score > best.score) best = { id: e.id, score };
-  }
-  return best && best.score >= 0.88 ? best.id : null;
+  // Sense identificador compartit, una coincidència aproximada o ambigua no
+  // justifica anunciar disponibilitat. Prioritzem precisió abans que cobertura.
+  const exact = index.filter(e => e.type === type && (e.caNorm === t || e.origNorm === t));
+  return exact.length === 1 ? exact[0].id : null;
 }
 
 export async function sync3CatSources(db: Database.Database): Promise<{ movies: number; series: number; matched: number }> {
   const { movies, series } = await scrape3Cat();
+  const prev = JSON.parse(dbq.getSyncState(db, 'sources_3cat_stats') || '{}');
+  // Una resposta buida o una davallada excepcional del catàleg normalment
+  // indica una pàgina parcial o un canvi de format. Conservem l'última còpia.
+  if (!movies.some(urlOf) || !series.some(urlOf) ||
+      (Number.isFinite(prev.movies) && movies.length < prev.movies * 0.6) ||
+      (Number.isFinite(prev.series) && series.length < prev.series * 0.6)) {
+    throw new Error('3Cat: catàleg buit o incomplet; es conserven les fonts prèvies');
+  }
   const index = buildCatalogIndex(db);
-  let matched = 0;
-  // Resetejar les fonts 3Cat antigues i tornar-les a crear (les URLs poden canviar)
-  dbq.clearTitleSources(db, PROVIDER);
-  for (const it of movies) {
-    const titleId = matchItem(it, 'movie', index);
-    if (titleId) {
-      dbq.upsertTitleSource(db, { titleId, provider: PROVIDER, kind: KIND, url: urlOf(it) });
-      matched++;
+  const matched = new Map<string, Set<string>>();
+  for (const [type, items] of [['movie', movies], ['series', series]] as const) {
+    const titleCounts = new Map<string, number>();
+    for (const it of items) {
+      const title = norm(it.titol || '');
+      titleCounts.set(title, (titleCounts.get(title) || 0) + 1);
+    }
+    for (const it of items) {
+      const titleId = matchItem(it, type, index);
+      const url = urlOf(it);
+      if (!titleId || !url || titleCounts.get(norm(it.titol || '')) !== 1) continue;
+      const urls = matched.get(titleId) || new Set<string>();
+      urls.add(url);
+      matched.set(titleId, urls);
     }
   }
-  for (const it of series) {
-    const titleId = matchItem(it, 'series', index);
-    if (titleId) {
-      dbq.upsertTitleSource(db, { titleId, provider: PROVIDER, kind: KIND, url: urlOf(it) });
-      matched++;
-    }
+  const sources = [...matched].filter(([, urls]) => urls.size === 1)
+    .map(([titleId, urls]) => ({ titleId, provider: PROVIDER, kind: KIND, url: [...urls][0] }));
+  const previous = dbq.sourceStats(db)[PROVIDER] || 0;
+  if (previous > 0 && sources.length === 0) {
+    throw new Error('3Cat: cap coincidència vàlida; es conserven les fonts prèvies');
   }
-  dbq.setSyncState(db, 'sources_3cat_last_ok', new Date().toISOString());
-  dbq.setSyncState(db, 'sources_3cat_stats', JSON.stringify({ movies: movies.length, series: series.length, matched }));
-  return { movies: movies.length, series: series.length, matched };
+  const stats = { movies: movies.length, series: series.length, matched: sources.length };
+  // La substitució i els marcadors de frescor són atòmics: una escriptura
+  // fallida no pot deixar el catàleg parcial ni avançar la data de verificació.
+  db.transaction(() => {
+    dbq.clearTitleSources(db, PROVIDER);
+    for (const s of sources) dbq.upsertTitleSource(db, s);
+    dbq.setSyncState(db, 'sources_3cat_last_ok', new Date().toISOString());
+    dbq.setSyncState(db, 'sources_3cat_stats', JSON.stringify(stats));
+    dbq.setSyncState(db, 'sources_3cat_last_error', '');
+  })();
+  return stats;
 }
 
 export function sourceSyncStatus(db: Database.Database): Record<string, unknown> {
   return {
     last3CatOk: dbq.getSyncState(db, 'sources_3cat_last_ok'),
+    last3CatError: dbq.getSyncState(db, 'sources_3cat_last_error') || null,
     stats3Cat: JSON.parse(dbq.getSyncState(db, 'sources_3cat_stats') || '{}'),
     counts: dbq.sourceStats(db),
   };

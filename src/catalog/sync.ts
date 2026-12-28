@@ -56,6 +56,7 @@ interface DiscoverResult {
   backdrop_path?: string | null;
   genre_ids?: number[];
   origin_country?: string[];
+  original_language?: string;
   popularity?: number;
   vote_average?: number;
 }
@@ -77,13 +78,13 @@ function key(): string {
   return k;
 }
 
-async function tmdbJson(path: string, params: Record<string, string> = {}): Promise<any> {
+async function tmdbJson(path: string, params: Record<string, string> = {}, retries = 2): Promise<any> {
   const qs = new URLSearchParams({ api_key: key(), language: 'ca-ES', ...params });
   const res = await fetch(`${BASE}${path}?${qs}`, { signal: AbortSignal.timeout(15000) });
-  if (res.status === 429) {
+  if (res.status === 429 && retries > 0) {
     const retry = Number(res.headers.get('retry-after') || '2');
-    await sleep(Math.min(30, retry) * 1000 + 250);
-    return tmdbJson(path, params);
+    await sleep(Math.min(30, Math.max(0, Number.isFinite(retry) ? retry : 2)) * 1000 + 250);
+    return tmdbJson(path, params, retries - 1);
   }
   if (!res.ok) throw new Error(`TMDb HTTP ${res.status} a ${path}`);
   return res.json();
@@ -104,7 +105,7 @@ function imgUrl(p: string | null | undefined, size: string): string | null {
 }
 
 /** Ingesta mínima d'un resultat de discover (fase de descobriment). */
-function ingestDiscover(db: Database.Database, r: DiscoverResult, kind: 'movie' | 'series', opts: { hasCa: number; originalLanguage: string | null }): void {
+function ingestDiscover(db: Database.Database, r: DiscoverResult, kind: 'movie' | 'series'): void {
   const genres = (r.genre_ids || []).map((g) => GENRE_BY_ID[g]).filter(Boolean);
   const isAnime = genres.includes('Animació') && (kind === 'series' ? (r.origin_country || []).includes(JP) : false);
   dbq.upsertCatalogTitle(db, {
@@ -117,43 +118,79 @@ function ingestDiscover(db: Database.Database, r: DiscoverResult, kind: 'movie' 
     posterUrl: imgUrl(r.poster_path, 'w500'),
     backdropUrl: imgUrl(r.backdrop_path, 'w1280'),
     genres,
-    originalLanguage: opts.originalLanguage,
+    originalLanguage: r.original_language || null,
     popularity: Number(r.popularity || 0),
     voteAverage: Number(r.vote_average || 0),
-    hasCa: opts.hasCa,
+    hasCa: 1,
     isAnime: isAnime ? 1 : 0,
-    providerData: null,
     detailsSynced: 0,
   });
 }
 
-/**
- * Phase A: tots els originals en català (pel·lícules + sèries).
- * Descobriment paginat; es reprèn per la pàgina guardada a sync_state.
- */
-async function syncOriginals(db: Database.Database): Promise<void> {
+/** Descobriment diari; es reprèn a la pàgina següent si falla la xarxa. */
+async function syncOriginals(db: Database.Database): Promise<string[]> {
+  const errors: string[] = [];
   for (const kind of ['movie', 'series'] as const) {
-    const path = kind === 'movie' ? '/discover/movie' : '/discover/tv';
-    const stateKey = `originals_${kind}_page`;
-    const saved = dbq.getSyncState(db, stateKey);
-    if (saved === 'done') continue; // ja completat: no rescanejar a cada arrencada
-    let page = Number(saved || '1') || 1;
-    let totalPages = 1;
-    do {
-      const d = (await tmdbJson(path, {
-        with_original_language: 'ca',
-        sort_by: 'popularity.desc',
-        page: String(page),
-      })) as { results: DiscoverResult[]; total_pages: number };
-      totalPages = Math.min(500, d.total_pages || 1);
-      for (const r of d.results || []) {
-        ingestDiscover(db, r, kind, { hasCa: 1, originalLanguage: 'ca' });
+    try {
+      const path = kind === 'movie' ? '/discover/movie' : '/discover/tv';
+      const stateKey = `originals_${kind}_page`;
+      const successKey = `originals_${kind}_last_ok`;
+      const saved = dbq.getSyncState(db, stateKey);
+      const lastOk = Date.parse(dbq.getSyncState(db, successKey) || '');
+      if (saved === 'done' && Date.now() - lastOk < 24 * 60 * 60 * 1000) continue;
+      let page = Math.max(1, Math.min(500, Number.parseInt(saved || '1', 10) || 1));
+      for (;;) {
+        const d = await tmdbJson(path, {
+          with_original_language: 'ca',
+          sort_by: 'popularity.desc',
+          page: String(page),
+        }) as { results?: DiscoverResult[]; total_pages?: number };
+        if (!Array.isArray(d?.results) || !Number.isInteger(d.total_pages) || d.total_pages! < 0 ||
+            d.results.some(r => !r || !Number.isInteger(r.id) || r.id <= 0 || !titleOf(r) || !r.original_language) ||
+            (d.results.length === 0 && page <= d.total_pages!)) {
+          throw new Error(`TMDb discover: resposta incompleta (${kind}, pàgina ${page})`);
+        }
+        const totalPages = Math.min(500, d.total_pages!);
+        // Cada pàgina i el seu cursor es desen junts; cap resultat de traducció
+        // o doblatge és admès com a original català.
+        db.transaction(() => {
+          for (const r of d.results!) {
+            if (r.original_language === 'ca') ingestDiscover(db, r, kind);
+          }
+          dbq.setSyncState(db, stateKey, page >= totalPages ? 'done' : String(page + 1));
+          if (page >= totalPages) dbq.setSyncState(db, successKey, new Date().toISOString());
+        })();
+        if (page >= totalPages) break;
+        page++;
+        await sleep(REQ_DELAY_MS);
       }
-      dbq.setSyncState(db, stateKey, String(page));
-      await sleep(REQ_DELAY_MS);
-    } while (page++ < totalPages);
-    dbq.setSyncState(db, stateKey, 'done');
+    } catch (e) {
+      errors.push(`${kind}: ${(e as Error).message}`);
+    }
   }
+  return errors;
+}
+
+/**
+ * undefined = resposta parcial/no fiable (no esborrem disponibilitat anterior).
+ * null = TMDb ha retornat un mapa vàlid sense disponibilitat a Espanya.
+ */
+function providerSnapshot(d: DetailsResult): string | null | undefined {
+  const results = d['watch/providers']?.results;
+  if (!results || typeof results !== 'object' || Array.isArray(results)) return undefined;
+  if (Object.entries(results).some(([region, value]) => !/^[A-Z]{2}$/.test(region) || !value || typeof value !== 'object' || Array.isArray(value))) return undefined;
+  if (!Object.prototype.hasOwnProperty.call(results, 'ES')) return null;
+  const es = results.ES;
+  if (!es || typeof es !== 'object' || Array.isArray(es)) return undefined;
+  const data = es as Record<string, unknown>;
+  if (typeof data.link !== 'string' || !data.link.startsWith('https://')) return undefined;
+  if (!['flatrate', 'rent', 'buy', 'free', 'ads'].some(kind => Array.isArray(data[kind]))) return undefined;
+  for (const kind of ['flatrate', 'rent', 'buy', 'free', 'ads']) {
+    if (kind in data && (!Array.isArray(data[kind]) || !(data[kind] as unknown[]).every(
+      p => !!p && typeof p === 'object' && typeof (p as {provider_name?: unknown}).provider_name === 'string'
+    ))) return undefined;
+  }
+  return JSON.stringify(es);
 }
 
 /**
@@ -162,25 +199,31 @@ async function syncOriginals(db: Database.Database): Promise<void> {
  * traducció catalana del títol/sinopsi i providers de la regió ES.
  * Els títols que fallen queden pendents per al proper cicle diari.
  */
-async function syncDetails(db: Database.Database): Promise<void> {
-  const BATCH = 500;
-  const failed = new Set<string>();
-  for (;;) {
-    const pending = dbq.pendingDetails(db, BATCH).filter((r) => !failed.has(r.id));
-    if (!pending.length) break;
-    for (const row of pending) {
-      const kind = row.type === 'series' ? 'tv' : 'movie';
-      try {
-        const d = (await tmdbJson(`/${kind}/${row.tmdb_id}`, {
-          append_to_response: 'translations,watch/providers',
-        })) as DetailsResult;
+async function syncDetails(db: Database.Database): Promise<number> {
+  // Instantània del treball pendent: un títol que falla no bloqueja els següents.
+  const pending = dbq.pendingDetails(db);
+  let failed = 0;
+  for (const row of pending) {
+    const kind = row.type === 'series' ? 'tv' : 'movie';
+    try {
+      const d = (await tmdbJson(`/${kind}/${row.tmdb_id}`, {
+        append_to_response: 'translations,watch/providers',
+      })) as DetailsResult;
+      if (!d || d.id !== row.tmdb_id || typeof d.original_language !== 'string' || !d.original_language) {
+        throw new Error('TMDb: detall incomplet');
+      }
+      if (d.original_language !== 'ca') {
+        dbq.markNonCatalanTitle(db, row.id, d.original_language);
+      } else {
+        if (!titleOf(d)) throw new Error('TMDb: títol incomplet');
         const genreList = (d.genres || []).map((g) => GENRE_BY_ID[g.id] || g.name).filter(Boolean);
         const countries = [...(d.origin_country || []), ...(d.production_countries || []).map((c) => c.iso_3166_1)];
         const isAnime = genreList.includes('Animació') && countries.includes(JP) ? 1 : 0;
         const caTr = (d.translations?.translations || []).find((t) => t.iso_639_1 === 'ca');
-        const caTitle = caTr?.data?.title || caTr?.data?.name || null;
-        const caOverview = caTr?.data?.overview || null;
-        const esProviders = (d['watch/providers']?.results || {}).ES;
+        const caTitle = caTr?.data?.title || caTr?.data?.name || d.original_title || d.original_name || titleOf(d);
+        const caOverview = caTr?.data?.overview || d.overview || null;
+        const providerData = providerSnapshot(d);
+        if (providerData === undefined) failed++;
         const runtime = kind === 'movie'
           ? (d.runtime ?? null)
           : ((d.episode_run_time || []).length ? Math.max(...(d.episode_run_time || [])) : null);
@@ -194,23 +237,22 @@ async function syncDetails(db: Database.Database): Promise<void> {
           posterUrl: imgUrl(d.poster_path, 'w500'),
           backdropUrl: imgUrl(d.backdrop_path, 'w1280'),
           genres: genreList,
-          originalLanguage: d.original_language || null,
+          originalLanguage: d.original_language,
           popularity: Number(d.popularity || 0),
           voteAverage: Number(d.vote_average || 0),
-          hasCa: caTr ? 1 : 0,
+          hasCa: 1,
           isAnime,
-          providerData: esProviders ? JSON.stringify(esProviders) : null,
+          providerData,
           runtime,
           detailsSynced: 1,
         });
-      } catch {
-        // xarxa/TMDb caigut: el marquem com a fallit en aquesta execució per no
-        // reintentar-lo en bucle; el proper cicle diari ho tornarà a provar.
-        failed.add(row.id);
       }
-      await sleep(REQ_DELAY_MS);
+    } catch {
+      failed++;
     }
+    await sleep(REQ_DELAY_MS);
   }
+  return failed;
 }
 
 let syncRunning = false;
@@ -220,11 +262,17 @@ export async function runCatalogSync(db: Database.Database): Promise<void> {
   if (syncRunning) return;
   if (!env('TMDB_API_KEY')) return;
   syncRunning = true;
-  dbq.setSyncState(db, 'sync_last_run', new Date().toISOString());
   try {
-    await syncOriginals(db);
-    await syncDetails(db);
-    dbq.setSyncState(db, 'sync_last_ok', new Date().toISOString());
+    dbq.setSyncState(db, 'sync_last_run', new Date().toISOString());
+    const errors = await syncOriginals(db);
+    const failed = await syncDetails(db);
+    if (failed) errors.push(`${failed} fitxes pendents de verificació`);
+    if (errors.length === 0) {
+      dbq.setSyncState(db, 'sync_last_ok', new Date().toISOString());
+      dbq.setSyncState(db, 'sync_last_error', '');
+    } else {
+      dbq.setSyncState(db, 'sync_last_error', errors.join('; '));
+    }
     // Fonts externes de "on veure-ho": un cop el catàleg TMDb és al dia.
     try {
       await sync3CatSources(db);
@@ -240,12 +288,16 @@ export async function runCatalogSync(db: Database.Database): Promise<void> {
 
 /** Arrenca el sincronitzador: primer cicle en segon pla + repetició diària. */
 export function startCatalogSync(db: Database.Database): void {
-  setTimeout(() => {
-    void runCatalogSync(db);
-  }, 1500).unref();
-  setInterval(() => {
-    void runCatalogSync(db);
-  }, 24 * 60 * 60 * 1000).unref();
+  // Programar el següent cicle a partir del final, no de l'inici: altrament
+  // el llindar de frescor de 24 h saltaria un dia complet cada dos cicles.
+  const tick = async () => {
+    try {
+      await runCatalogSync(db);
+    } finally {
+      setTimeout(() => void tick(), 24 * 60 * 60 * 1000).unref();
+    }
+  };
+  setTimeout(() => void tick(), 1500).unref();
 }
 
 export function syncStatus(db: Database.Database): Record<string, unknown> {
@@ -253,9 +305,11 @@ export function syncStatus(db: Database.Database): Record<string, unknown> {
     running: syncRunning,
     lastRun: dbq.getSyncState(db, 'sync_last_run'),
     lastOk: dbq.getSyncState(db, 'sync_last_ok'),
-    lastError: dbq.getSyncState(db, 'sync_last_error'),
+    lastError: dbq.getSyncState(db, 'sync_last_error') || null,
     pendingDetails: dbq.countPendingDetails(db),
     originalsMoviePage: dbq.getSyncState(db, 'originals_movie_page'),
+    originalsMovieLastOk: dbq.getSyncState(db, 'originals_movie_last_ok'),
     originalsSeriesPage: dbq.getSyncState(db, 'originals_series_page'),
+    originalsSeriesLastOk: dbq.getSyncState(db, 'originals_series_last_ok'),
   };
 }

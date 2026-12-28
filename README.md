@@ -1,7 +1,7 @@
 # Hermes
 
-**Plataforma de streaming en català.** Un catàleg de pel·lícules i sèries
-**originals en català**, pensat per dir-te **on pots veure cada contingut
+**Catàleg audiovisual de produccions catalanes.** Un catàleg de pel·lícules i sèries
+**amb idioma original català**, excloent-ne les produccions estrangeres doblades al català, pensat per dir-te **on pots veure cada contingut
 legalment** — 3Cat, FilminCAT, plataformes de subscripció, lloguer o compra —
 amb la possibilitat de reproduir directament el contingut de **drets lliures**
 que tinguis al disc.
@@ -9,17 +9,15 @@ que tinguis al disc.
 ## Què fa
 
 - **Catàleg TMDb sincronitzat**: baixa automàticament totes les pel·lícules i
-  sèries amb idioma original català, amb títols, sinopsi, pòsters i fons en català.
+  sèries amb idioma original català, amb títols, sinopsi, pòsters i fons. Es redescobreixen noves obres diàriament i es revisen regularment les fitxes i els proveïdors.
 - **On veure-ho**: cada fitxa mostra on és disponible (proveïdors de TMDb per a
-  la regió ES) i, mitjançant fonts pròpies, enllaços directes a 3Cat quan el
-  contingut hi és gratuït.
+  la regió ES, que no confirma l’idioma de la pista) i fonts directes 3Cat quan hi ha una coincidència fiable. Es distingeixen les fonts directes, les dades de proveïdor i les cerques sense disponibilitat confirmada.
 - **Reproducció de contingut lliure**: els títols marcats com a `is_free` amb un
   fitxer local es reprodueixen al reproductor integrat (àudio alternatiu via
   remux ffmpeg, subtítols incrustats, velocitats, dreceres de teclat...).
-- **Etiqueta d'anime**: detecció automàtica (gènere *Animació* + origen Japó),
-  sense secció pròpia; es pot desactivar des del compte (toggle "Animes").
+- **Animació:** la preferència d’anime existent es conserva, però mai incorpora obres estrangeres doblades.
 - **Comptes locals**: perfils amb contrasenya (scrypt), llista personal,
-  continuació de reproducció i preferències.
+  continuació de reproducció i preferències; sessions de servidor amb cookies HttpOnly i reautenticació en canvis sensibles. Vegeu [seguretat i desplegament](docs/security.md).
 - **PWA**: instal·lable al mòbil amb icona pròpia i càrrega offline bàsica.
 
 ## Stack
@@ -38,7 +36,7 @@ que tinguis al disc.
 
 ```bash
 # 1. Dependències
-npm install
+npm ci
 apt install ffmpeg sqlite3
 
 # 2. Variables d'entorn (cp .env.example .env si n'hi ha)
@@ -59,7 +57,11 @@ npm run build && npm start
 npm test
 ```
 
+Les proves automàtiques s’executen amb GitHub Actions. També es proven la navegació i els comptes reals en Chromium a mides de mòbil i escriptori (`node scripts/ui-smoke.cjs` i `node scripts/ui-auth-smoke.cjs`, amb una instal·lació local de Playwright).
+
 ### Desplegament en producció
+
+Abans d’actualitzar, feu una còpia de seguretat de la base de dades; llegiu [seguretat i desplegament](docs/security.md). Els comptes existents amb contrasenya es conserven, però caldrà tornar a iniciar sessió. Configureu HTTPS i el proxy de confiança seguint la guia.
 
 ```bash
 cp deploy/hermes.service /etc/systemd/system/
@@ -115,3 +117,7 @@ Aquest producte fa servir l'API de TMDb però no està avalat ni certificat per 
 <a href="https://www.themoviedb.org/">
   <img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short_8x1.svg" alt="TMDb" height="20">
 </a>
+
+## Marca i desenvolupament
+
+El caduceu de Hermes (`public/assets/caduceus.svg`) deriva de la referència oficial escollida pel propietari; la silueta es conserva a les icones, favicon i càrrega. La interfície és fosca i platejada amb disseny accessible i adaptat al mòbil. Les regles d'Apple Design, Ponytail i el graf de Graphify s'integren al flux descrit a `AGENTS.md` i a les skills de projecte, sense dependències de producció d'IA.
