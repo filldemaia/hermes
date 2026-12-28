@@ -1,0 +1,11 @@
+node_modules/
+dist/
+data/
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite*
+*.log
+.agents/
+graphify-out/
