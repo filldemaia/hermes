@@ -1,0 +1,197 @@
+import { test, type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import Database from 'better-sqlite3';
+import * as dbq from './db';
+import { runCatalogSync, syncStatus } from './catalog/sync';
+import { sourceSyncStatus, sync3CatSources } from './catalog/sources';
+
+const STALE = '2020-01-01T00:00:00.000Z';
+const POSTER = 'https://image.tmdb.org/t/p/w500/test.jpg';
+const OLD_PROVIDER = JSON.stringify({ link: 'https://www.themoviedb.org/movie/1/watch', flatrate: [{ provider_name: 'Netflix' }] });
+
+function fixture(t: TestContext): Database.Database {
+  const db = new Database(':memory:');
+  dbq.initSchema(db);
+  t.after(() => db.close());
+  return db;
+}
+function add(db: Database.Database, id: number, title: string, type: 'movie' | 'series' = 'movie', language = 'ca', providerData: string | null = null): void {
+  dbq.upsertCatalogTitle(db, { tmdbId: id, type, originalTitle: title, catalanTitle: title, year: 2020, synopsisCa: 'Sinopsi', posterUrl: POSTER, backdropUrl: null, genres: ['Drama'], originalLanguage: language, popularity: 1, voteAverage: 5, hasCa: 1, isAnime: 0, providerData, detailsSynced: 1 });
+}
+function noDiscover(db: Database.Database): void {
+  for (const kind of ['movie', 'series']) {
+    dbq.setSyncState(db, `originals_${kind}_page`, 'done');
+    dbq.setSyncState(db, `originals_${kind}_last_ok`, new Date().toISOString());
+  }
+}
+function withKey(t: TestContext): void {
+  const old = process.env.TMDB_API_KEY;
+  process.env.TMDB_API_KEY = 'test-fixture';
+  t.after(() => { if (old === undefined) delete process.env.TMDB_API_KEY; else process.env.TMDB_API_KEY = old; });
+}
+function html(items: unknown[]): Response {
+  return new Response(`<script type="application/json" id="__NEXT_DATA__">${JSON.stringify({ props: { items } })}</script>`);
+}
+const item = (titol: string, nom_friendly: string) => ({ titol, nom_friendly });
+function mocked(t: TestContext, fn: (url: URL) => Response) {
+  return t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => fn(new URL(typeof input === 'string' || input instanceof URL ? input : input.url)));
+}
+const discover = (id: number, title: string, original_language = 'ca') => ({ id, title, original_title: title, original_language, poster_path: '/test.jpg' });
+const details = (id: number, title: string, original_language = 'ca') => ({ ...discover(id, title, original_language), genres: [{ id: 18, name: 'Drama' }] });
+
+// ── Exclusions no destructives ────────────────────────────────────────────
+test('originals catalans únicament a totes les lectures, sense eliminar dades d’usuari', (t) => {
+  const db = fixture(t);
+  add(db, 1, 'Producció catalana');
+  add(db, 2, 'Obra doblada', 'series', 'ja');
+  db.prepare("UPDATE titles SET is_free = 1, file_path = '/tmp/film.mp4' WHERE tmdb_id = 2").run();
+  db.prepare("INSERT INTO users (id, display_name) VALUES ('u', 'Usuari')").run();
+  db.prepare("INSERT INTO watchlist (user_id,title_id) VALUES ('u','tmdb-series-2')").run();
+  dbq.upsertProgress(db, 'u', 'tmdb-series-2', 23, false);
+  dbq.upsertTitleSource(db, { titleId: 'tmdb-series-2', provider: '3cat', kind: 'free', url: 'https://www.3cat.cat/3cat/foreign/' });
+  assert.deepEqual(dbq.listTitles(db, { page: 1, limit: 20 }).data.map(r => r.tmdb_id), [1]);
+  assert.equal(dbq.getTitle(db, 'tmdb-series-2'), null);
+  assert.equal(dbq.libraryStats(db).titles, 1);
+  assert.equal(dbq.libraryStats(db).free, 0);
+  assert.equal(dbq.listGenres(db, 'series', 1).length, 0);
+  assert.deepEqual(dbq.getWatchlistIds(db, 'u'), []);
+  assert.deepEqual(dbq.getWatchlistTitles(db, 'u'), []);
+  assert.deepEqual(dbq.continueWatching(db, 'u'), []);
+  assert.equal(dbq.getProgress(db, 'u', 'tmdb-series-2'), null);
+  assert.equal(dbq.getTitleContinue(db, 'u', 'tmdb-series-2'), null);
+  assert.deepEqual(dbq.sourceStats(db), {});
+  assert.equal(dbq.setWatchlist(db, 'u', 'tmdb-series-2', true).saved, false);
+  assert.equal((db.prepare('SELECT COUNT(*) AS c FROM titles').get() as { c: number }).c, 2);
+  assert.equal((db.prepare('SELECT COUNT(*) AS c FROM watchlist').get() as { c: number }).c, 1);
+  assert.equal((db.prepare('SELECT COUNT(*) AS c FROM watch_progress').get() as { c: number }).c, 1);
+});
+
+test('descobreix de nou després d’un estat done antic, ignora doblatges i revisa metadades i disponibilitat', async (t) => {
+  const db = fixture(t); withKey(t);
+  dbq.setSyncState(db, 'originals_movie_page', 'done');
+  dbq.setSyncState(db, 'originals_series_page', 'done');
+  add(db, 1, 'Film català', 'movie', 'ca', OLD_PROVIDER);
+  add(db, 5, 'Filme incorrectament classificat');
+  db.prepare('UPDATE titles SET details_checked_at = ?, providers_checked_at = ?').run(STALE, STALE);
+  let discovers = 0;
+  mocked(t, url => {
+    if (url.pathname === '/3/discover/movie') { discovers++; return Response.json({ total_pages: 1, results: [discover(1, 'Film català'), discover(2, 'Foreign film', 'en')] }); }
+    if (url.pathname === '/3/discover/tv') { discovers++; return Response.json({ total_pages: 1, results: [discover(3, 'Sèrie catalana')] }); }
+    if (url.pathname === '/3/movie/1') return Response.json({ ...details(1, 'Film català renovat'), 'watch/providers': { results: {} } });
+    if (url.pathname === '/3/movie/5') return Response.json(details(5, 'Filme incorrectament classificat', 'pt'));
+    if (url.pathname === '/3/tv/3') return Response.json({ ...details(3, 'Sèrie catalana'), 'watch/providers': { results: { ES: { link: 'https://www.themoviedb.org/tv/3/watch', rent: [{ provider_name: 'Apple TV Store' }] } } } });
+    if (url.pathname.includes('pellicules')) return html([item('Film català renovat', 'film-catala')]);
+    if (url.pathname.includes('series')) return html([item('Sèrie catalana', 'serie-catalana')]);
+    assert.fail(`Petició inesperada: ${url.pathname}`);
+  });
+  await runCatalogSync(db);
+  assert.equal(discovers, 2);
+  assert.equal(syncStatus(db).lastError, null);
+  assert.ok(syncStatus(db).lastOk);
+  assert.equal(dbq.getTitle(db, 'tmdb-movie-1')?.original_title, 'Film català renovat');
+  assert.equal(dbq.getTitle(db, 'tmdb-movie-1')?.provider_data, null);
+  assert.equal(dbq.getTitle(db, 'tmdb-movie-2'), null);
+  assert.equal(dbq.getTitle(db, 'tmdb-movie-5'), null);
+  assert.equal((db.prepare("SELECT original_language AS language FROM titles WHERE tmdb_id = 5").get() as { language: string }).language, 'pt');
+  const providers = dbq.getTitle(db, 'tmdb-series-3')?.providers as dbq.ProviderEntry[];
+  assert.equal(providers.length, 2);
+  assert.equal(providers[0].source, '3cat');
+  assert.ok(providers[0].checked_at);
+  assert.equal(providers[1].source, 'tmdb');
+  assert.ok(providers[1].checked_at);
+  await runCatalogSync(db);
+  assert.equal(discovers, 2); // evitar rescans duplicats durant 24 hores
+  dbq.setSyncState(db, 'originals_movie_last_ok', STALE);
+  await runCatalogSync(db);
+  assert.equal(discovers, 3); // un catàleg complet torna a fer discover l'endemà
+});
+
+test('discover reprèn la pàgina fallida sense congelar altres tipus de catàleg', async (t) => {
+  const db = fixture(t); withKey(t);
+  const calls: string[] = [];
+  let fail = true;
+  mocked(t, url => {
+    if (url.pathname.startsWith('/3/discover/')) {
+      calls.push(`${url.pathname}?page=${url.searchParams.get('page')}`);
+      if (url.pathname.endsWith('/movie')) {
+        if (url.searchParams.get('page') === '1') return Response.json({ total_pages: 2, results: [discover(1, 'Film català')] });
+        if (fail) return new Response('error', { status: 503 });
+        return Response.json({ total_pages: 2, results: [discover(2, 'Segon film català')] });
+      }
+      return Response.json({ total_pages: 1, results: [discover(3, 'Sèrie catalana')] });
+    }
+    if (url.pathname.startsWith('/3/')) {
+      const id = Number(url.pathname.split('/').pop());
+      return Response.json({ ...details(id, ['','Film català','Segon film català','Sèrie catalana'][id]), 'watch/providers': { results: {} } });
+    }
+    return html([item('Film català', 'film-catala'), item('Sèrie catalana', 'serie-catalana')]);
+  });
+  await runCatalogSync(db);
+  assert.equal(dbq.getSyncState(db, 'originals_movie_page'), '2');
+  assert.ok(syncStatus(db).lastError);
+  assert.equal(syncStatus(db).lastOk, null);
+  assert.equal(dbq.getSyncState(db, 'originals_series_page'), 'done');
+  assert.ok(dbq.getTitle(db, 'tmdb-series-3'));
+  fail = false;
+  await runCatalogSync(db);
+  assert.deepEqual(calls, ['/3/discover/movie?page=1', '/3/discover/movie?page=2', '/3/discover/tv?page=1', '/3/discover/movie?page=2']);
+  assert.equal(dbq.getSyncState(db, 'originals_movie_page'), 'done');
+  assert.ok(syncStatus(db).lastOk);
+  assert.equal(syncStatus(db).lastError, null);
+});
+
+test('un detall parcial o malformat conserva fonts anteriors; només una resposta autoritzada les retira', async (t) => {
+  const db = fixture(t); withKey(t); noDiscover(db);
+  add(db, 1, 'Film català', 'movie', 'ca', OLD_PROVIDER);
+  db.prepare('UPDATE titles SET details_checked_at = ?, providers_checked_at = ?').run(STALE, STALE);
+  let snapshot: unknown;
+  mocked(t, url => url.pathname.startsWith('/3/')
+    ? Response.json({ ...details(1, 'Film català'), 'watch/providers': snapshot })
+    : html([item('Film català', 'film-catala')]));
+  await runCatalogSync(db); // append_to_response no ha tornat providers
+  assert.equal(dbq.getTitle(db, 'tmdb-movie-1')?.provider_data, OLD_PROVIDER);
+  assert.equal(dbq.getTitle(db, 'tmdb-movie-1')?.providers_checked_at, STALE);
+  assert.ok(syncStatus(db).lastError);
+  assert.equal(dbq.countPendingDetails(db), 1);
+  snapshot = { results: { ES: { link: 'https://www.themoviedb.org/movie/1/watch', flatrate: 'malformat' } } };
+  await runCatalogSync(db);
+  assert.equal(dbq.getTitle(db, 'tmdb-movie-1')?.provider_data, OLD_PROVIDER);
+  assert.equal(dbq.getTitle(db, 'tmdb-movie-1')?.providers_checked_at, STALE);
+  snapshot = { results: {} };
+  await runCatalogSync(db); // mapa sense ES: comprovació vàlida
+  assert.equal(dbq.getTitle(db, 'tmdb-movie-1')?.provider_data, null);
+  assert.notEqual(dbq.getTitle(db, 'tmdb-movie-1')?.providers_checked_at, STALE);
+  assert.equal(dbq.countPendingDetails(db), 0);
+  assert.equal(syncStatus(db).lastError, null);
+});
+
+test('3Cat substitueix fonts atòmicament, no enllaça doblatges/ambigüitats i conserva còpia en fallades', async (t) => {
+  const db = fixture(t);
+  add(db, 1, 'Film català');
+  add(db, 2, 'Doblada', 'movie', 'en');
+  add(db, 3, 'Ambigua');
+  add(db, 4, 'Ambigua');
+  add(db, 5, 'Sèrie catalana', 'series');
+  dbq.upsertTitleSource(db, { titleId: 'tmdb-movie-1', provider: '3cat', kind: 'free', url: 'https://www.3cat.cat/3cat/antic/' });
+  dbq.setSyncState(db, 'sources_3cat_last_ok', STALE);
+  let broken = true;
+  mocked(t, url => url.pathname.includes('pellicules')
+    ? broken ? new Response('<html>error</html>') : html([item('Film català', 'nou'), item('Doblada', 'foreign'), item('Ambigua', 'ambigu')])
+    : html([item('Sèrie catalana', 'serie')]));
+  await assert.rejects(sync3CatSources(db), /catàleg estructurat/);
+  assert.equal(sourceSyncStatus(db).last3CatOk, STALE);
+  const oldSource = db.prepare("SELECT url FROM title_sources WHERE title_id = 'tmdb-movie-1'").get();
+  assert.deepEqual(oldSource, { url: 'https://www.3cat.cat/3cat/antic/' });
+  broken = false;
+  db.exec(`CREATE TRIGGER abort_new_source BEFORE INSERT ON title_sources WHEN NEW.url LIKE '%/serie/' BEGIN SELECT RAISE(ABORT, 'prova de rollback'); END;`);
+  await assert.rejects(sync3CatSources(db), /rollback/);
+  assert.deepEqual(db.prepare("SELECT url FROM title_sources WHERE title_id = 'tmdb-movie-1'").get(), oldSource);
+  assert.equal(sourceSyncStatus(db).last3CatOk, STALE);
+  db.exec('DROP TRIGGER abort_new_source');
+  assert.deepEqual(await sync3CatSources(db), { movies: 3, series: 1, matched: 2 });
+  assert.deepEqual(db.prepare('SELECT title_id, url FROM title_sources ORDER BY title_id').all(), [
+    { title_id: 'tmdb-movie-1', url: 'https://www.3cat.cat/3cat/nou/' },
+    { title_id: 'tmdb-series-5', url: 'https://www.3cat.cat/3cat/serie/' },
+  ]);
+  assert.notEqual(sourceSyncStatus(db).last3CatOk, STALE);
+});

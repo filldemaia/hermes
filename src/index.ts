@@ -1,5 +1,6 @@
 import path from 'node:path';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import express, { Request, Response, NextFunction } from 'express';
 import { loadEnvFile, env, escLike, safeStat, ensureDir } from './util';
 import { openDb, initSchema } from './db';
@@ -21,16 +22,62 @@ initSchema(db);
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '1mb' }));
+// Només el proxy local administrat pot comunicar la IP real i el protocol.
+// TLS directe o el proxy HTTPS han d'estar configurats per a comptes públics.
+if (env('TRUST_PROXY') === 'loopback') app.set('trust proxy', 'loopback');
+
+const COOKIE = 'hermes_session';
+function sessionToken(req: Request): string {
+  const cookies = req.headers.cookie || '';
+  const values = cookies.split(';').map(c => c.trim()).filter(c => c.startsWith(`${COOKIE}=`));
+  // Rebutja cookies duplicades/ambigües en comptes d'escollir-ne una arbitràriament.
+  return values.length === 1 ? values[0].slice(COOKIE.length + 1) : '';
+}
+function isLocalHttp(req: Request): boolean {
+  return ['localhost', '127.0.0.1', '[::1]'].includes(req.hostname) &&
+    ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '') &&
+    !req.header('X-Forwarded-Proto');
+}
+function cookieOptions(req: Request) {
+  return { httpOnly: true, secure: !isLocalHttp(req), sameSite: 'strict' as const, path: '/' };
+}
+function setSession(req: Request, res: Response, userId: string): void {
+  auth.revokeSession(db, sessionToken(req));
+  res.cookie(COOKIE, auth.createSession(db, userId), { ...cookieOptions(req), maxAge: auth.SESSION_MAX_AGE });
+}
+function clearSession(req: Request, res: Response): void {
+  auth.revokeSession(db, sessionToken(req));
+  res.clearCookie(COOKIE, cookieOptions(req));
+}
+function checkPrivateTransport(req: Request, res: Response): boolean {
+  if (req.secure || isLocalHttp(req)) return true;
+  res.status(403).json({ error: 'Cal HTTPS per utilitzar el compte' });
+  return false;
+}
+function activeUser(req: Request): string | null {
+  if (!(req.secure || isLocalHttp(req))) return null;
+  return auth.sessionUser(db, sessionToken(req));
+}
+
+// Les escriptures del client necessiten una capçalera no simple, no admesa via
+// formularis cross-origin. No obrim CORS; comprovem també l'origen (si existeix).
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  res.set('X-Content-Type-Options', 'nosniff');
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || req.path === '/sync') { next(); return; }
+  const origin = req.header('Origin');
+  const expected = `${req.protocol}://${req.get('host')}`;
+  if (req.header('X-Hermes-Request') !== '1' || req.header('Sec-Fetch-Site') === 'cross-site' ||
+      (origin && origin !== expected)) {
+    res.status(403).json({ error: 'Petició no autoritzada' }); return;
+  }
+  next();
+});
+
 
 const asyncH = (fn: (req: Request, res: Response) => Promise<void> | void) => (req: Request, res: Response, next: NextFunction) => {
   Promise.resolve(fn(req, res)).catch(next);
 };
-
-function activeUser(req: Request): string | null {
-  const id = String(req.header('X-User-Id') || '');
-  return id && auth.getUserById(db, id) ? id : null;
-}
 
 app.set('json spaces', 2);
 
@@ -46,26 +93,22 @@ const isStreamPath = (p: string): boolean =>
 
 const rateBuckets = new Map<string, { count: number; reset: number }>();
 
-function clientIp(req: Request): string {
-  return String(
-    req.header('CF-Connecting-IP') ||
-    req.header('X-Forwarded-For')?.split(',')[0]?.trim() ||
-    req.socket.remoteAddress ||
-    ''
-  );
-}
+function clientIp(req: Request): string { return req.ip || req.socket.remoteAddress || ''; }
 
 app.use('/api', (req, res, next) => {
   const now = Date.now();
   const ip = clientIp(req);
-  const limit = isStreamPath(req.path) ? RATE_LIMIT_STREAM : RATE_LIMIT;
-  let b = rateBuckets.get(ip);
+  const stream = (req.method === 'GET' || req.method === 'HEAD') && isStreamPath(req.originalUrl.split('?')[0]);
+  const limit = stream ? RATE_LIMIT_STREAM : RATE_LIMIT;
+  const key = `${stream ? 'stream' : 'api'}:${ip}`;
+  let b = rateBuckets.get(key);
   if (!b || now >= b.reset) {
-    b = { count: 0, reset: now + 60_000 };
-    rateBuckets.set(ip, b);
-    if (rateBuckets.size > 10_000) {
+    if (rateBuckets.size >= 10_000) {
       for (const [k, v] of rateBuckets) if (now >= v.reset) rateBuckets.delete(k);
+      if (rateBuckets.size >= 10_000) { res.status(429).json({ error: 'Massa peticions' }); return; }
     }
+    b = { count: 0, reset: now + 60_000 };
+    rateBuckets.set(key, b);
   }
   b.count++;
   res.set('X-RateLimit-Limit', String(limit));
@@ -84,6 +127,29 @@ setInterval(() => {
   const now = Date.now();
   for (const [k, v] of rateBuckets) if (now >= v.reset) rateBuckets.delete(k);
 }, 120_000).unref();
+
+// Limita les operacions amb scrypt (login, registre i canvis de credencials).
+const authLimits = new Map<string, { count: number; reset: number }>();
+function rateAuth(req: Request, res: Response, next: NextFunction): void {
+  const now = Date.now();
+  const key = clientIp(req);
+  let bucket = authLimits.get(key);
+  if (!bucket || now >= bucket.reset) {
+    if (authLimits.size >= 10000) {
+      for (const [k, old] of authLimits) if (now >= old.reset) authLimits.delete(k);
+      if (authLimits.size >= 10000) { res.status(429).json({ error: 'Massa intents. Torna-ho a provar més tard.' }); return; }
+    }
+    bucket = { count: 0, reset: now + 60_000 };
+    authLimits.set(key, bucket);
+  }
+  if (++bucket.count > 20) {
+    res.set('Retry-After', String(Math.ceil((bucket.reset - now) / 1000)));
+    res.status(429).json({ error: 'Massa intents. Torna-ho a provar més tard.' }); return;
+  }
+  next();
+}
+// El límit de cos es verifica després del control d'origen i IP.
+app.use(express.json({ limit: '1mb' }));
 
 setupRemuxCleanup();
 
@@ -155,6 +221,12 @@ function setupRemuxCleanup(intervalMs = 6 * 60 * 60 * 1000): void {
 // ── Estàtics (frontend SPA) ─────────────────────────────────────────────────
 app.use(express.static(PUBLIC_DIR, { etag: false, maxAge: 0 }));
 
+/** Les rutes locals del reproductor no han de sortir mai de l'API pública. */
+function publicTitle(title: Record<string, unknown>): Record<string, unknown> {
+  const { file_path, ...visible } = title;
+  return visible;
+}
+
 // ── Catàleg (TMDb, contingut en català) ─────────────────────────────────────
 
 app.get('/api/titles', (req, res) => {
@@ -188,7 +260,7 @@ app.get('/api/titles', (req, res) => {
     page,
     limit,
   });
-  res.json(data);
+  res.json({ ...data, data: data.data.map(publicTitle) });
 });
 
 app.get('/api/genres', (req, res) => {
@@ -204,7 +276,7 @@ app.get('/api/titles/:id', (req, res) => {
     return;
   }
   const userId = activeUser(req);
-  res.json({ ...title, progress: userId ? dbq.getProgress(db, userId, req.params.id) : null });
+  res.json({ ...publicTitle(title), progress: userId ? dbq.getProgress(db, userId, req.params.id) : null });
 });
 
 app.get('/api/titles/:id/continue', (req, res) => {
@@ -221,17 +293,17 @@ app.get('/api/titles/:id/continue', (req, res) => {
 
 app.post('/api/progress', (req, res) => {
   const userId = activeUser(req);
-  if (userId) {
-    const b = req.body || {};
-    const titleId = String(b.titleId ?? b.title_id ?? b.episodeId ?? b.episode_id ?? '');
-    const positionSeconds = Number(b.positionSeconds ?? b.position_seconds ?? 0) || 0;
-    const completed = !!(b.completed ?? b.completed);
-    if (!titleId || !dbq.getTitle(db, titleId)) {
-      res.status(400).json({ error: 'Títol invàlid' });
-      return;
-    }
-    dbq.upsertProgress(db, userId, titleId, positionSeconds, completed);
+  if (!userId) { res.status(401).json({ error: 'Cal una sessió' }); return; }
+  const b = req.body || {};
+  const titleId = String(b.titleId ?? b.title_id ?? b.episodeId ?? b.episode_id ?? '');
+  const positionSeconds = Number(b.positionSeconds ?? b.position_seconds ?? 0);
+  const completed = b.completed === true;
+  if (!titleId || !dbq.getTitle(db, titleId)) {
+    res.status(400).json({ error: 'Títol invàlid' });
+    return;
   }
+  if (!Number.isFinite(positionSeconds) || positionSeconds < 0) { res.status(400).json({ error: 'Progrés invàlid' }); return; }
+  dbq.upsertProgress(db, userId, titleId, positionSeconds, completed);
   res.status(204).end();
 });
 
@@ -258,7 +330,7 @@ app.get('/api/me/watchlist/ids', (req, res) => {
 
 app.get('/api/me/watchlist', (req, res) => {
   const userId = activeUser(req);
-  res.json(userId ? dbq.getWatchlistTitles(db, userId) : []);
+  res.json(userId ? dbq.getWatchlistTitles(db, userId).map(publicTitle) : []);
 });
 
 app.post('/api/me/watchlist/:titleId', (req, res) => {
@@ -267,12 +339,14 @@ app.post('/api/me/watchlist/:titleId', (req, res) => {
     res.status(401).json({ error: 'Cal una sessió' });
     return;
   }
+  if (!dbq.getTitle(db, req.params.titleId)) { res.status(404).json({ error: 'Títol no trobat' }); return; }
   res.json(dbq.setWatchlist(db, userId, req.params.titleId, true));
 });
 
 app.delete('/api/me/watchlist/:titleId', (req, res) => {
   const userId = activeUser(req);
-  res.json(dbq.setWatchlist(db, userId || '', req.params.titleId, false));
+  if (!userId) { res.status(401).json({ error: 'Cal una sessió' }); return; }
+  res.json(dbq.setWatchlist(db, userId, req.params.titleId, false));
 });
 
 // ── Preferències personal ───────────────────────────────────────────────────
@@ -284,7 +358,10 @@ app.get('/api/me/preferences', (req, res) => {
 
 app.put('/api/me/preferences', (req, res) => {
   const userId = activeUser(req);
-  if (userId) dbq.setPreferences(db, userId, req.body || {});
+  if (!userId) { res.status(401).json({ error: 'Cal una sessió' }); return; }
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) { res.status(400).json({ error: 'Preferències invàlides' }); return; }
+  dbq.setPreferences(db, userId, { ...dbq.getPreferences(db, userId), ...body });
   res.json({ ok: true });
 });
 
@@ -298,7 +375,7 @@ app.get('/api/me', (req, res) => {
   res.json(userId ? auth.getMe(db, userId) : null);
 });
 
-app.patch('/api/me', (req, res) => {
+app.patch('/api/me', rateAuth, (req, res) => {
   const userId = activeUser(req);
   if (!userId) {
     res.status(401).json({ error: 'Cal una sessió' });
@@ -318,17 +395,25 @@ app.patch('/api/me', (req, res) => {
     update.displayName = name;
   }
   if (b.password != null && b.password !== '') {
-    const pwd = String(b.password);
-    if (pwd.length < 6) {
-      res.status(400).json({ error: 'La contrasenya ha de tenir com a mínim 6 caràcters' });
+    const pwd = typeof b.password === 'string' ? b.password : '';
+    if (pwd.length < 8 || pwd.length > 128) {
+      res.status(400).json({ error: 'La contrasenya ha de tenir entre 8 i 128 caràcters' });
       return;
     }
     update.password = pwd;
+  }
+  const changesName = update.displayName != null && update.displayName !== auth.getMe(db, userId)?.display_name;
+  if ((changesName || update.password != null) && !validCurrentPassword(req, userId)) {
+    res.status(403).json({ error: 'La contrasenya actual no és correcta' }); return;
   }
   const r = auth.updateMe(db, userId, update);
   if (!r.ok) {
     res.status(r.error === 'Perfil no trobat' ? 404 : 409).json({ error: r.error });
     return;
+  }
+  if (update.password) {
+    auth.revokeUserSessions(db, userId);
+    setSession(req, res, userId);
   }
   res.json(auth.getMe(db, userId));
 });
@@ -370,14 +455,28 @@ app.delete('/api/me/avatar', (req, res) => {
 // ── Perfils i autenticació ──────────────────────────────────────────────────
 
 app.get('/api/profiles', (req, res) => {
-  res.json(auth.listProfiles(db, activeUser(req)));
+  const userId = activeUser(req);
+  if (!userId) { res.status(401).json({ error: 'Cal una sessió' }); return; }
+  res.json(auth.listProfiles(db, userId));
 });
 
 const USERNAME_RE = /^[a-zA-Z0-9._-]{3,20}$/;
+function validCurrentPassword(req: Request, userId: string): boolean {
+  const password = req.body?.currentPassword;
+  return typeof password === 'string' && password.length <= 1024 && auth.verifyCurrentPassword(db, userId, password);
+}
+function ownsProfile(req: Request, res: Response): string | null {
+  const userId = activeUser(req);
+  if (!userId) { res.status(401).json({ error: 'Cal una sessió' }); return null; }
+  if (userId !== req.params.id) { res.status(403).json({ error: 'Operació no autoritzada' }); return null; }
+  if (!validCurrentPassword(req, userId)) { res.status(403).json({ error: 'La contrasenya actual no és correcta' }); return null; }
+  return userId;
+}
 
-app.post('/api/profiles', (req, res) => {
+app.post('/api/profiles', rateAuth, (req, res) => {
+  if (!checkPrivateTransport(req, res)) return;
   const name = String((req.body || {}).displayName || '').trim();
-  const password = req.body?.password ? String(req.body.password) : null;
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
   if (!name) {
     res.status(400).json({ error: "El nom d'usuari és obligatori" });
     return;
@@ -386,8 +485,8 @@ app.post('/api/profiles', (req, res) => {
     res.status(400).json({ error: "El nom ha de tenir 3-20 caràcters: lletres, números, punt, guió o guió baix" });
     return;
   }
-  if (password != null && password.length < 6) {
-    res.status(400).json({ error: 'La contrasenya ha de tenir com a mínim 6 caràcters' });
+  if (password.length < 8 || password.length > 128) {
+    res.status(400).json({ error: 'La contrasenya ha de tenir entre 8 i 128 caràcters' });
     return;
   }
   if (auth.getUserByName(db, name)) {
@@ -395,32 +494,47 @@ app.post('/api/profiles', (req, res) => {
     return;
   }
   const profile = auth.createProfile(db, name, password);
-  res.status(201).json(profile);
+  setSession(req, res, profile.id);
+  res.status(201).json(auth.getMe(db, profile.id));
 });
 
-app.post('/api/login', (req, res) => {
+// Hash fictici per reduir la diferència temporal entre comptes existents/inexistents.
+const DUMMY_HASH = auth.hashPassword(crypto.randomBytes(32).toString('hex'));
+app.post('/api/login', rateAuth, (req, res) => {
+  if (!checkPrivateTransport(req, res)) return;
   const name = String((req.body || {}).displayName || '').trim();
-  const password = String((req.body || {}).password || '');
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (!name || name.length > 128 || !password || password.length > 1024) { res.status(401).json({ error: 'Nom o contrasenya incorrectes' }); return; }
   const user = auth.getUserByName(db, name);
-  if (!user || !user.password_hash || !auth.verifyPassword(password, user.password_hash)) {
+  const valid = auth.verifyPassword(password, user?.password_hash || DUMMY_HASH);
+  if (!valid || !user?.password_hash) {
     res.status(401).json({ error: 'Nom o contrasenya incorrectes' });
     return;
   }
-  res.json({ id: user.id, display_name: user.display_name });
+  setSession(req, res, user.id);
+  res.json(auth.getMe(db, user.id));
 });
 
-app.delete('/api/profiles/:id', (req, res) => {
-  const id = req.params.id;
+app.post('/api/logout', (req, res) => {
+  clearSession(req, res);
+  res.status(204).end();
+});
+
+app.delete('/api/profiles/:id', rateAuth, (req, res) => {
+  const id = ownsProfile(req, res);
+  if (!id) return;
   const deleted = auth.deleteProfile(db, id);
   if (!deleted) {
     res.status(404).json({ error: 'Perfil no trobat' });
     return;
   }
-  res.json({ deleted: true, currentDestroyed: id === activeUser(req) });
+  clearSession(req, res);
+  res.json({ deleted: true, currentDestroyed: true });
 });
 
-app.patch('/api/profiles/:id', (req, res) => {
-  const id = req.params.id;
+app.patch('/api/profiles/:id', rateAuth, (req, res) => {
+  const id = ownsProfile(req, res);
+  if (!id) return;
   const name = String((req.body || {}).displayName || '');
   if (!USERNAME_RE.test(name.trim())) {
     res.status(400).json({ error: "El nom ha de tenir 3-20 caràcters: lletres, números, punt, guió o guió baix" });
@@ -437,14 +551,22 @@ app.patch('/api/profiles/:id', (req, res) => {
 // ── Sincronització del catàleg ──────────────────────────────────────────────
 
 app.get('/api/sync/status', (req, res) => {
-  res.json({ ...syncStatus(db), sources: sourceSyncStatus(db) });
+  const { lastError, ...visible } = syncStatus(db);
+  res.json({ ...visible, failed: !!lastError, sources: sourceSyncStatus(db) });
 });
 
-app.post('/api/sync', asyncH(async (_req, res) => {
-  // Sense bloquejar la resposta: el cicle corre en segon pla.
+app.post('/api/sync', (req, res) => {
+  // Només l'operador del servidor, mai un compte normal, pot forçar un cicle.
+  const expected = env('SYNC_ADMIN_TOKEN');
+  const supplied = (req.header('Authorization') || '').match(/^Bearer (.+)$/)?.[1] || '';
+  const hash = (value: string) => crypto.createHash('sha256').update(value).digest();
+  if (!expected || !supplied || !crypto.timingSafeEqual(hash(expected), hash(supplied))) {
+    res.status(403).json({ error: 'Operació no autoritzada' }); return;
+  }
+  if (!checkPrivateTransport(req, res)) return;
   void runCatalogSync(db);
   res.json({ ok: true });
-}));
+});
 
 app.get('/api/stats', (req, res) => {
   res.json(dbq.libraryStats(db));
@@ -468,7 +590,8 @@ async function handleTracks(req: Request, res: Response): Promise<void> {
   try {
     res.json(await ff.getTracks(String(t.file)));
   } catch (e) {
-    res.status(500).json({ error: `No s'han pogut llegir les pistes: ${(e as Error).message}` });
+    console.error('Pistes:', e);
+    res.status(500).json({ error: 'No s’han pogut llegir les pistes' });
   }
 }
 
@@ -495,7 +618,8 @@ async function handleEmbeddedSubtitle(req: Request, res: Response): Promise<void
     res.set('Cache-Control', 'no-store');
     res.send(vtt);
   } catch (e) {
-    res.status(500).json({ error: `Subtítol no disponible: ${(e as Error).message}` });
+    console.error('Subtítols:', e);
+    res.status(500).json({ error: 'Subtítol no disponible' });
   }
 }
 
@@ -608,7 +732,8 @@ async function streamTitle(res: Response, t: Record<string, unknown>, audioRaw: 
       res.status(404).json({ error: 'Pista d\'àudio no trobada' });
       return;
     }
-    res.status(500).json({ error: `No s'ha pogut generar el remux: ${(e as Error).message}` });
+    console.error('Remux:', e);
+    res.status(500).json({ error: 'No s’ha pogut generar el remux' });
   }
 }
 
@@ -631,6 +756,13 @@ app.get('/api/titles/:titleId/stream/:episodeId', asyncH(async (req, res) => {
 }));
 
 // ── Fallback API ────────────────────────────────────────────────────────────
+app.use('/api', (err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) { next(err); return; }
+  console.error('Error API:', err);
+  const status = (err as { status?: number })?.status;
+  if (status === 400 || status === 413) res.status(status).json({ error: 'Petició invàlida' });
+  else res.status(500).json({ error: 'Error intern' });
+});
 
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Ruta no trobada' });
@@ -655,7 +787,7 @@ app.get('*', (req, res) => {
 // ── Arrencada ───────────────────────────────────────────────────────────────
 
 const PORT = Number(env('PORT', '3000'));
-app.listen(PORT, () => {
+app.listen(PORT, env('HOST', '127.0.0.1'), () => {
   console.log(`Hermes API escoltant a http://127.0.0.1:${PORT} (DB: ${DB_PATH})`);
   startCatalogSync(db);
 });

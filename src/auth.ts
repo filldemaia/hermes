@@ -19,6 +19,41 @@ export function verifyPassword(password: string, stored: string): boolean {
   }
 }
 
+export const SESSION_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+
+function sessionHash(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+/** El token només s'envia al client; la BD guarda exclusivament el hash. */
+export function createSession(db: Database.Database, userId: string): string {
+  const token = crypto.randomBytes(32).toString('base64url');
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
+  db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
+    .run(sessionHash(token), userId, Date.now() + SESSION_MAX_AGE);
+  return token;
+}
+
+export function sessionUser(db: Database.Database, token: string): string | null {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  const row = db.prepare('SELECT user_id FROM sessions WHERE token_hash = ? AND expires_at > ?')
+    .get(sessionHash(token), Date.now()) as { user_id: string } | undefined;
+  return row?.user_id ?? null;
+}
+
+export function revokeSession(db: Database.Database, token: string): void {
+  if (/^[A-Za-z0-9_-]{43}$/.test(token)) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sessionHash(token));
+}
+
+export function revokeUserSessions(db: Database.Database, userId: string): void {
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+}
+
+export function verifyCurrentPassword(db: Database.Database, userId: string, password: string): boolean {
+  const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as { password_hash: string | null } | undefined;
+  return !!row?.password_hash && verifyPassword(password, row.password_hash);
+}
+
 export function getUserById(db: Database.Database, id: string): { id: string; display_name: string } | null {
   return (db.prepare('SELECT id, display_name FROM users WHERE id = ?').get(id) as { id: string; display_name: string }) || null;
 }
@@ -77,7 +112,7 @@ export function setPhoto(db: Database.Database, id: string, photo: string | null
 }
 
 export function listProfiles(db: Database.Database, currentId: string | null): { id: string; display_name: string; photo: string | null; current: boolean }[] {
-  const rows = db.prepare('SELECT id, display_name, photo FROM users ORDER BY created_at ASC').all() as { id: string; display_name: string; photo: string | null }[];
+  const rows = currentId ? db.prepare('SELECT id, display_name, photo FROM users WHERE id = ?').all(currentId) as { id: string; display_name: string; photo: string | null }[] : [];
   return rows.map((r) => ({ id: r.id, display_name: r.display_name, photo: r.photo, current: currentId != null && r.id === currentId }));
 }
 
