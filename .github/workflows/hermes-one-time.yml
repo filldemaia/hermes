@@ -1,0 +1,33 @@
+name: Importació temporal Hermes
+on:
+  push:
+    branches: [hermes-development-2026-12-28]
+    paths: ['.github/workflows/hermes-one-time.yml']
+permissions:
+  contents: write
+jobs:
+  apply-verified-patch:
+    if: github.actor == 'filldemaia'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - name: Aplica exclusivament la revisió verificada a la branca de treball
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'filldemaia/hermes'
+          test "$GITHUB_REF" = 'refs/heads/hermes-development-2026-12-28'
+          git merge-base --is-ancestor 3b2b99ae4d7b6515c4b906d55454d82211b099ef HEAD
+          echo 'c3e4d967f97974fdaca77b10012bd44163028d5b9304e58efe5e4acc2311f3cb  hermes-update.patch' | sha256sum -c -
+          git apply --index --check hermes-update.patch
+          git apply --index hermes-update.patch
+          git rm hermes-update.patch
+          git diff --cached --check
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Integra catàleg català, seguretat, marca i proves de Hermes'
+          git push origin HEAD:refs/heads/hermes-development-2026-12-28
