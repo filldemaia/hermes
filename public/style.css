@@ -1236,7 +1236,14 @@ body.on-home { overflow-x: hidden; }
   .guest-dropdown { position: fixed; right: 0.5rem; bottom: calc(5.2rem + env(safe-area-inset-bottom)); top: auto; left: auto; min-width: 180px; }
   .account-dropdown { position: fixed; right: 0.5rem; bottom: calc(5.2rem + env(safe-area-inset-bottom)); top: auto; left: auto; min-width: 180px; }
   /* Modal d'accés compacte i sense zoom d'iOS (inputs a 1rem ja definit) */
-  .auth-box { padding: 1.4rem 1.2rem 1.2rem; border-radius: 14px; }
+  .auth-box { padding: 1.4rem 1.2rem 1.2rem; border-radius: 14px; min-width: 0; overflow-x: hidden; overscroll-behavior: contain; }
+  .settings-box .auth-logo { font-size: clamp(0.95rem, 3.7vw, 1.3rem); letter-spacing: 0.14em; padding-right: 2rem; }
+  .user-head { padding: 1rem; gap: 0.7rem; }
+  .user-head-info { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+  .user-avatar { width: 48px; height: 48px; font-size: 1.4rem; }
+  .user-gear { position: static; align-self: flex-start; flex: 0 0 44px; height: 44px; }
+  .user-actions .btn { max-width: 100%; padding-inline: 0.8rem; white-space: normal; }
+  .user-name { font-size: clamp(1.2rem, 5vw, 1.6rem); }
   .auth-logo { font-size: 1.3rem; }
 }
 
@@ -1252,7 +1259,7 @@ body.on-home { overflow-x: hidden; }
   .btn-ghost-nav) { min-height: 44px; }
 .btn-play:focus-visible { outline-offset: 4px; }
 .search-live-close { min-width: 44px; }
-.toast { max-width: calc(100% - 2rem); text-align: center; }
+.toast { max-width: calc(100% - 2rem); text-align: center; pointer-events: none; }
 @media (max-width: 720px) { .toast { bottom: calc(4.5rem + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
