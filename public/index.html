@@ -15,7 +15,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=20">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=20">
   <link rel="icon" type="image/png" href="/icon-192.png?v=28">
-  <link rel="stylesheet" href="/style.css?v=61">
+  <link rel="stylesheet" href="/style.css?v=62">
 </head>
 <body>
 
@@ -114,12 +114,13 @@
           <span>Nom d'usuari</span>
           <input type="text" id="settingsName" maxlength="20" autocomplete="username" spellcheck="false">
           <small class="auth-hint" id="settingsNameHint" aria-live="polite"></small>
+          <small class="auth-hint" id="settingsGoogleHint" hidden>Compte vinculat a Google. Les credencials es gestionen des de Google.</small>
         </label>
         <label class="auth-field" id="settingsCurrentPasswordField">
           <span>Contrasenya actual (per modificar el nom o la contrasenya)</span>
           <input type="password" id="settingsCurrentPassword" autocomplete="current-password" maxlength="1024">
         </label>
-        <label class="auth-field">
+        <label class="auth-field" id="settingsNewPasswordField">
           <span>Contrasenya nova (opcional)</span>
           <span class="password-wrap">
             <input type="password" id="settingsPassword" autocomplete="new-password">
@@ -185,6 +186,10 @@
         </label>
         <p id="authError" class="auth-error" role="alert"></p>
         <button id="authSubmit" class="btn btn-full">Inicia sessió</button>
+        <div id="authGoogle" class="auth-google" hidden>
+          <span class="auth-divider">o bé</span>
+          <a class="btn btn-full google-login" href="/api/auth/google/start">Continua amb Google</a>
+        </div>
         <p class="auth-switch">
           No tens compte? <button type="button" id="authSwitch">Registra't</button>
         </p>
@@ -264,6 +269,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="/app.js?v=54"></script>
+  <script src="/app.js?v=55"></script>
 </body>
 </html>

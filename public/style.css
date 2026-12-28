@@ -1262,3 +1262,10 @@ body.on-home { overflow-x: hidden; }
   .topbar, .bottom-nav, .guest-dropdown, .account-dropdown, .player-menu { backdrop-filter: none; background: var(--bg-2); }
   .auth-overlay { backdrop-filter: none; background: rgba(4,4,6,0.96); }
 }
+
+/* Accés federat disponible només quan el servidor el té configurat. */
+.auth-google { margin-top: 0.8rem; }
+.auth-divider { display: flex; align-items: center; gap: .75rem; color: var(--muted); font-size: .82rem; margin-bottom: .8rem; }
+.auth-divider::before, .auth-divider::after { content: ''; height: 1px; background: currentColor; flex: 1; opacity: .3; }
+.google-login { display: flex; align-items: center; justify-content: center; text-decoration: none; background: #fff; border: 1px solid #747775; color: #1f1f1f; }
+.google-login:hover { color: #1f1f1f; background: #f0f4f9; }

@@ -34,13 +34,21 @@ async function ready() {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(base + '/usuari');
+    const providersResponse = page.waitForResponse(r => r.url().endsWith('/api/auth/providers'));
     await page.locator('#userLoginBtn').click();
+    await providersResponse;
+    assert.equal(await page.locator('#authGoogle').isVisible(), false);
+    // Mock only provider availability to test the UI; never navigate to real Google.
+    await page.route('**/api/auth/providers', r => r.fulfill({ json: { google: true } }));
     await page.locator('#authSwitch').click();
+    await page.locator('#authGoogle').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#authGoogle a').getAttribute('href'), '/api/auth/google/start');
+    await page.unroute('**/api/auth/providers');
     await page.locator('#authName').fill('qa_' + name);
     await page.locator('#authPassword').fill(password);
     await page.locator('#authPassword2').fill(password);
     await page.locator('#authSubmit').click();
-    await page.locator('#authOverlay').waitFor({ state: 'hidden' });
+    await page.locator('#authOverlay').waitFor({ state: 'hidden', timeout: 5000 }).catch(async err => { throw Error(`${err.message}; auth error: ${await page.locator('#authError').textContent()}`); });
     assert.ok((await page.context().cookies()).some(c => c.name === 'hermes_session' && c.httpOnly && c.sameSite === 'Strict'));
     assert.equal(await page.evaluate(() => localStorage.getItem('hermes.activeProfile')), null);
     await page.goto(base + '/cataleg');
@@ -64,7 +72,7 @@ async function ready() {
     await page.locator('#authName').fill('renamed_' + name);
     await page.locator('#authPassword').fill(password);
     await page.locator('#authSubmit').click();
-    await page.locator('#authOverlay').waitFor({ state: 'hidden' });
+    await page.locator('#authOverlay').waitFor({ state: 'hidden', timeout: 5000 }).catch(async err => { throw Error(`${err.message}; auth error: ${await page.locator('#authError').textContent()}`); });
     await page.goto(base + '/usuari');
     await page.locator('#userListWrap .card').waitFor();
     assert.equal(await page.locator('#userPageName').textContent(), 'renamed_' + name);

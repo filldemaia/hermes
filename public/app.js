@@ -860,12 +860,22 @@ function applyMeToUI(me) {
 let settingsMe = null;
 let settingsRequest = 0;
 
+function applySettingsIdentity(me) {
+  const googleOnly = me.google_account === true && !me.has_password;
+  $('#settingsName').readOnly = googleOnly;
+  $('#settingsGoogleHint').hidden = !googleOnly;
+  for (const id of ['settingsCurrentPasswordField', 'settingsNewPasswordField', 'settingsConfirmField', 'settingsSave']) {
+    $('#' + id).hidden = googleOnly;
+  }
+}
+
 function openSettings() {
   const overlay = $('#settingsOverlay');
   const version = ++settingsRequest;
   const snapshot = activeAccount;
   if (!snapshot) return;
   settingsMe = snapshot;
+  applySettingsIdentity(snapshot);
   // Pinta el compte que ja ha verificat el servidor de seguida. Una resposta
   // posterior no ha de sobreescriure el que l'usuari acaba d'escriure.
   $('#settingsName').value = snapshot.display_name;
@@ -887,6 +897,7 @@ function openSettings() {
       if (!me) { clearLocalAccount(); closeSettings(); renderLibrary(); return; }
       if ($('#settingsName').value === snapshot.display_name) $('#settingsName').value = me.display_name;
       settingsMe = me;
+      applySettingsIdentity(me);
       $('#photoRemove').hidden = !me.photo;
       renderUserAvatar($('#settingsAvatar'), me);
     } catch {
@@ -1935,6 +1946,10 @@ function setPasswordVisible(visible) {
 }
 
 function openAuth(mode) {
+  $('#authGoogle').hidden = true;
+  void api('/api/auth/providers').then(providers => {
+    $('#authGoogle').hidden = providers?.google !== true;
+  }).catch(() => { $('#authGoogle').hidden = true; });
   setAuthMode(mode);
   $('#authError').textContent = '';
   $('#authName').value = '';
@@ -1944,7 +1959,7 @@ function openAuth(mode) {
   setAuthFieldHints();
   setPasswordVisible(false);
   $('#authOverlay').classList.remove('hidden');
-  setTimeout(() => $('#authName').focus(), 30);
+  $('#authName').focus();
 }
 function closeAuth() {
   $('#authPassword').value = '';
@@ -2348,6 +2363,13 @@ async function initLibrary() {
     }
   } catch { /* el catàleg no exigeix sessió */ }
   applyRoute();
+  const url = new URL(location.href);
+  if (url.searchParams.get('auth') === 'google-error') {
+    url.searchParams.delete('auth');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+    openAuth('login');
+    $('#authError').textContent = 'No s’ha pogut iniciar sessió amb Google. Torna-ho a provar.';
+  }
 }
 
 document.addEventListener('DOMContentLoaded', init);
