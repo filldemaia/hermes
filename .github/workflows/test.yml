@@ -1,0 +1,30 @@
+name: Proves Hermes
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci
+      - run: npm test
+      - run: node --check public/app.js
+      - name: Proves d’interfície en Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/hermes-browser" --no-save playwright@1.66.1
+          "$RUNNER_TEMP/hermes-browser/node_modules/.bin/playwright" install --with-deps chromium
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/hermes-browser/node_modules/playwright"
+          node scripts/ui-smoke.cjs
+          node scripts/ui-auth-smoke.cjs
