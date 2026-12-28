@@ -56,7 +56,7 @@ before(async () => {
   db.close();
   server = spawn(process.execPath, [path.join(__dirname, 'index.js')], {
     env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), DB_PATH: dbPath, REMUX_DIR: path.join(tmp, 'remux'),
-      TMDB_API_KEY: '', TRUST_PROXY: 'off', SYNC_ADMIN_TOKEN: adminToken, RATE_LIMIT: '300' },
+      TMDB_API_KEY: '', GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '', PUBLIC_BASE_URL: '', TRUST_PROXY: 'off', SYNC_ADMIN_TOKEN: adminToken, RATE_LIMIT: '300' },
     stdio: ['ignore', 'ignore', 'pipe']
   });
   server.stderr!.on('data', chunk => { logs += String(chunk); });
@@ -67,6 +67,14 @@ before(async () => {
   throw new Error('No ha arrencat el servidor de proves: ' + logs);
 });
 after(() => { server?.kill('SIGTERM'); fs.rmSync(tmp, { recursive: true, force: true }); });
+
+
+
+test('sense configuració de Google no hi ha cap flux OAuth actiu', async () => {
+  assert.deepEqual(await (await send('/api/auth/providers')).json(), { google: false });
+  assert.equal((await send('/api/auth/google/start')).status, 404);
+  assert.equal((await send('/api/auth/google/callback')).status, 404);
+});
 
 test('registra una sessió aleatòria, HttpOnly, SameSite Strict; la BD guarda només el hash', async () => {
   const a = await register('alicia_prova');

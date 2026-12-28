@@ -61,7 +61,7 @@ Les proves automàtiques s’executen amb GitHub Actions. També es proven la na
 
 ### Desplegament en producció
 
-Abans d’actualitzar, feu una còpia de seguretat de la base de dades; llegiu [seguretat i desplegament](docs/security.md). Els comptes existents amb contrasenya es conserven, però caldrà tornar a iniciar sessió. Configureu HTTPS i el proxy de confiança seguint la guia.
+Abans d’actualitzar, feu una còpia de seguretat de la base de dades; llegiu [seguretat i desplegament](docs/security.md). Els comptes existents amb contrasenya es conserven, però caldrà tornar a iniciar sessió. Configureu HTTPS i el proxy de confiança seguint la guia. L’accés amb Google és opcional i només es mostra amb un client OAuth web configurat; vegeu [la configuració de Google](docs/security.md#accés-opcional-amb-google).
 
 ```bash
 cp deploy/hermes.service /etc/systemd/system/
@@ -82,7 +82,8 @@ El backup diari (03:30) fa un snapshot consistent de la BD a
 src/
   index.ts           # API REST + estàtics + streaming
   db.ts              # Esquema + consultes (catàleg, progrés, llista, preferències)
-  auth.ts            # Perfils i contrasenyes (scrypt)
+  auth.ts            # Perfils, sessions i contrasenyes (scrypt)
+  google-auth.ts     # OpenID Connect amb Google, opcional
   catalog/
     sync.ts          # Sincronitzador TMDb (descobriment + enriquiment)
     sources.ts       # Fonts de "on veure-ho" (adaptador 3Cat)

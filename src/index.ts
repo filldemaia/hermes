@@ -6,6 +6,7 @@ import { loadEnvFile, env, escLike, safeStat, ensureDir } from './util';
 import { openDb, initSchema } from './db';
 import * as dbq from './db';
 import * as auth from './auth';
+import { GoogleAuth, googleConfig, googleUser, GOOGLE_COOKIE, GOOGLE_FLOW_AGE } from './google-auth';
 import * as ff from './lib/ffmpeg';
 import { startCatalogSync, runCatalogSync, syncStatus } from './catalog/sync';
 import { sourceSyncStatus } from './catalog/sources';
@@ -459,6 +460,41 @@ app.get('/api/profiles', (req, res) => {
   if (!userId) { res.status(401).json({ error: 'Cal una sessió' }); return; }
   res.json(auth.listProfiles(db, userId));
 });
+
+const googleSettings = googleConfig(process.env);
+const google = googleSettings ? new GoogleAuth(googleSettings) : null;
+function googleAvailable(req: Request): boolean {
+  return !!google && req.secure && `https://${req.get('host')}` === google.config.origin;
+}
+const googleCookieOptions = { httpOnly: true, secure: true, sameSite: 'lax' as const, path: '/' };
+app.get('/api/auth/providers', (req, res) => {
+  res.json({ google: googleAvailable(req) });
+});
+app.get('/api/auth/google/start', rateAuth, asyncH(async (req, res) => {
+  if (!google || !googleAvailable(req)) { res.status(404).json({ error: 'Google no està disponible' }); return; }
+  if (req.header('Sec-Fetch-Site') === 'cross-site') { res.status(403).json({ error: 'Petició no autoritzada' }); return; }
+  res.set('Referrer-Policy', 'no-referrer');
+  try {
+    const { url, browser } = await google.begin();
+    res.cookie(GOOGLE_COOKIE, browser, { ...googleCookieOptions, maxAge: GOOGLE_FLOW_AGE });
+    res.redirect(303, url);
+  } catch { res.redirect(303, `${google.config.origin}/?auth=google-error`); }
+}));
+app.get('/api/auth/google/callback', rateAuth, asyncH(async (req, res) => {
+  if (!google || !googleAvailable(req)) { res.status(404).json({ error: 'Google no està disponible' }); return; }
+  res.set('Referrer-Policy', 'no-referrer');
+  const cookies = (req.header('Cookie') || '').split(';').map(c => c.trim()).filter(c => c.startsWith(`${GOOGLE_COOKIE}=`));
+  const browser = cookies.length === 1 ? cookies[0].slice(GOOGLE_COOKIE.length + 1) : '';
+  res.clearCookie(GOOGLE_COOKIE, googleCookieOptions);
+  try {
+    const identity = await google.finish(req.query.state, browser, req.query.error ? null : req.query.code);
+    setSession(req, res, googleUser(db, identity));
+    res.redirect(303, `${google.config.origin}/`);
+  } catch {
+    // Do not log provider errors, codes, tokens or secrets.
+    res.redirect(303, `${google.config.origin}/?auth=google-error`);
+  }
+}));
 
 const USERNAME_RE = /^[a-zA-Z0-9._-]{3,20}$/;
 function validCurrentPassword(req: Request, userId: string): boolean {

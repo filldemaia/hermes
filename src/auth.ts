@@ -71,6 +71,7 @@ export interface MeInfo {
   display_name: string;
   photo: string | null;
   has_password: boolean;
+  google_account: boolean;
 }
 
 export function getMe(db: Database.Database, id: string): MeInfo | null {
@@ -78,7 +79,7 @@ export function getMe(db: Database.Database, id: string): MeInfo | null {
     | { id: string; display_name: string; photo: string | null; password_hash: string | null }
     | undefined;
   if (!r) return null;
-  return { id: r.id, display_name: r.display_name, photo: r.photo, has_password: !!r.password_hash };
+  return { id: r.id, display_name: r.display_name, photo: r.photo, has_password: !!r.password_hash, google_account: !!db.prepare('SELECT 1 FROM oidc_identities WHERE user_id = ? AND issuer = ?').get(id, 'https://accounts.google.com') };
 }
 
 /** Actualitza nom i/o contrasenya del compte actiu. */
