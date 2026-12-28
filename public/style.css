@@ -281,38 +281,44 @@ body.on-home .nav-search { display: none; }
 
 /* Pàgina inicial (/) immersiva: sense topbar (PC i mòbil), contingut centrat
    i el peu legal al fons de la pantalla */
-.on-home .topbar { display: none; }
-body.on-home { overflow: hidden; }
+@media (min-width: 721px) { .on-home .topbar .brand { display: none; } .on-home .top-actions { margin-left: auto; } }
+body.on-home { overflow-x: hidden; }
 .welcome-screen {
-  min-height: 100dvh;
+  min-height: auto;
   display: flex; flex-direction: column;
   align-items: center;
-  padding: 1rem;
+  padding: clamp(2rem, 5vw, 4.5rem) 0 1rem;
 }
 /* Distribució vertical: el bloc central omple l'espai entre la part de
    dalt i el peu legal, amb els elements repartits i aire de debò */
 .welcome-screen .welcome-inner {
   margin: 0 auto;
   width: 100%; max-width: 640px;
-  flex: 1;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
-  padding-bottom: 2vh;
+  padding-bottom: 1rem;
 }
 .welcome-screen .welcome-logo {
   font-size: clamp(2.2rem, 5vw, 3.6rem);
-  margin-bottom: clamp(1rem, 3.5vh, 2.6rem);
+  margin-bottom: clamp(0.8rem, 2vh, 1.5rem);
 }
-/* Ordre: logo → cerca → botó (tot sense scroll a la benvinguda) */
-.welcome-screen .search { margin-bottom: clamp(1.1rem, 2.8vh, 1.8rem); }
-.welcome-screen .btn-reveal { margin-bottom: clamp(1rem, 2.8vh, 1.8rem); }
+/* El logo manté la identitat; la proposta i les produccions passen primer. */
+.welcome-heading { font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1.18; letter-spacing: -0.02em; text-wrap: balance; }
+.welcome-screen .welcome-tagline { margin: 0.6rem 0 1.3rem; text-wrap: balance; }
+.welcome-screen .search { margin-bottom: 0; }
+.welcome-screen .btn-reveal { margin: 1rem 0 0; }
+.welcome-discover { width: 100%; text-align: left; min-width: 0; margin-top: 1.2rem; }
+.welcome-discover .row { margin-bottom: 0.8rem; }
+.welcome-discover .loader-wrap { min-height: 9rem; }
+.welcome-discover .caduceus-loader { width: 3rem; }
+.welcome-screen .legal-footer { border-top: 1px solid var(--border); margin-top: 1rem; }
 /* Cerca en format línia (subratllat), sense bombolla */
 .welcome-screen .search { width: 100%; max-width: 560px; }
 .welcome-screen .search input {
   background: transparent; border: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 0; padding: 0.7rem 0.3rem;
-  font-size: 1.05rem; box-shadow: none;
+  font-size: 1.05rem; box-shadow: none; min-height: 44px;
 }
 .welcome-screen .search input:focus { border-bottom-color: var(--amber); box-shadow: none; }
 .welcome-screen .search input::placeholder { color: var(--muted); }
@@ -489,7 +495,7 @@ body.on-home { overflow: hidden; }
 
 /* Modal d'inici de sessió / registre */
 .auth-overlay {
-  position: fixed; inset: 0; z-index: 80;
+  position: fixed; inset: 0; z-index: 95;
   background: rgba(4, 4, 6, 0.75); backdrop-filter: blur(4px);
   display: flex; align-items: center; justify-content: center; padding: 1rem;
 }
@@ -521,10 +527,10 @@ body.on-home { overflow: hidden; }
 .auth-field input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
 /* Contrasenya amb botó per mostrar/amagar */
 .password-wrap { position: relative; display: block; }
-.password-wrap input { padding-right: 2.8rem; }
+.password-wrap input { padding-right: 3.25rem; min-height: 48px; }
 .password-eye {
   position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%);
-  width: 2.1rem; height: 2.1rem; border: none; background: none; cursor: pointer;
+  width: 2.75rem; height: 2.75rem; border: none; background: none; cursor: pointer;
   color: var(--muted); display: flex; align-items: center; justify-content: center;
   border-radius: 8px;
 }
@@ -539,7 +545,8 @@ body.on-home { overflow: hidden; }
 .auth-switch button { background: none; border: none; color: var(--amber-bright); cursor: pointer; font-weight: 600; font-size: 0.88rem; }
 .auth-switch button:hover { text-decoration: underline; }
 .auth-close {
-  position: absolute; top: 0.9rem; right: 0.9rem; background: none; border: none;
+  position: absolute; top: 0.4rem; right: 0.4rem; background: none; border: none;
+  width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px;
   color: var(--muted); font-size: 1.1rem; cursor: pointer;
 }
 .auth-close:hover { color: var(--text); }
@@ -596,7 +603,7 @@ body.on-home { overflow: hidden; }
   border-radius: 999px;
   border: none;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 1rem; text-decoration: none;
   transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
 }
 .btn-play:hover { background: var(--amber-bright); transform: translateY(-2px); box-shadow: 0 8px 28px var(--amber-glow); }
@@ -716,7 +723,7 @@ body.on-home { overflow: hidden; }
 .row-arrows { display: inline-flex; gap: 0.3rem; }
 .row-arrow {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 30px; height: 30px; border-radius: 999px;
+  width: 44px; height: 44px; border-radius: 999px;
   background: var(--surface); border: 1px solid var(--border);
   color: var(--text-soft); cursor: pointer; transition: border-color 0.15s, color 0.15s;
 }
@@ -727,7 +734,7 @@ body.on-home { overflow: hidden; }
   display: flex;
   gap: 1rem;
   overflow-x: auto;
-  padding-bottom: 0.6rem;
+  padding: 0.25rem 0.25rem 0.6rem;
   scroll-snap-type: x proximity;
 }
 .hscroll::-webkit-scrollbar { height: 8px; }
@@ -746,7 +753,12 @@ body.on-home { overflow: hidden; }
   border: 1px solid var(--border);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-.card:hover { transform: translateY(-6px); box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--amber-glow); z-index: 2; will-change: transform; }
+@media (hover: hover) and (pointer: fine) {
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--amber-glow); z-index: 2; }
+}
+.card-link, .continue-card { color: inherit; text-decoration: none; display: block; }
+.card-link:focus-visible { outline-offset: -3px; }
+.card:focus-within { box-shadow: 0 0 0 2px var(--amber-bright); }
 /* En dispositius tàctils (sense hover fiable) el cor sempre és visible */
 @media (hover: none) {
   .card .watch-btn { opacity: 1; }
@@ -754,7 +766,7 @@ body.on-home { overflow: hidden; }
 /* Botó de "la meva llista" a les targetes */
 .watch-btn {
   position: absolute; top: 0.45rem; right: 0.45rem; z-index: 3;
-  width: 30px; height: 30px; border-radius: 50%;
+  width: 44px; height: 44px; border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: rgba(11, 11, 15, 0.6);
   color: #fff; font-size: 0.85rem; line-height: 1;
@@ -763,7 +775,7 @@ body.on-home { overflow: hidden; }
   transition: transform 0.15s, background 0.15s, color 0.15s, border-color 0.15s;
   opacity: 0;
 }
-.card:hover .watch-btn, .watch-btn.saved { opacity: 1; }
+.card:hover .watch-btn, .card:focus-within .watch-btn, .watch-btn.saved { opacity: 1; }
 .watch-btn:hover { transform: scale(1.12); }
 .watch-btn.saved { color: var(--amber-bright); border-color: var(--amber-glow); background: rgba(11, 11, 15, 0.8); }
 
@@ -804,9 +816,9 @@ body.on-home { overflow: hidden; }
   filter: grayscale(0.4) opacity(0.8);
 }
 .card-body { padding: 0.7rem 0.65rem 0.8rem; }
-.card-title { font-family: var(--title-font); font-weight: 400; font-size: 0.9rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.card-title { font-family: var(--title-font); font-weight: 400; font-size: 1rem; line-height: 1.3; min-height: 2.6em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .card-title:hover { color: var(--amber-bright); }
-.card-meta { color: var(--muted); font-size: 0.76rem; margin-top: 0.25rem; }
+.card-meta { color: var(--muted); font-size: 0.82rem; margin-top: 0.25rem; }
 
 /* Badges sobre el pòster (anime / contingut lliure) */
 .card-badges {
@@ -878,7 +890,7 @@ body.on-home { overflow: hidden; }
   align-self: flex-start;
 }
 .detail-poster.placeholder { aspect-ratio: 2/3; display: flex; align-items: center; justify-content: center; color: #4a4a6a; background: var(--surface-2); }
-.detail-info { flex: 1; min-width: 260px; }
+.detail-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .detail-info h1 { font-family: var(--serif); font-size: clamp(1.8rem, 4vw, 2.8rem); margin-bottom: 0.5rem; color: #fff; }
 .detail-meta { color: var(--text-soft); margin-bottom: 1rem; display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: center; font-size: 0.92rem; }
 .detail-meta .meta-pill { background: rgba(255,255,255,0.08); border: 1px solid var(--border); padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.78rem; }
@@ -886,6 +898,12 @@ body.on-home { overflow: hidden; }
 .detail-meta .pill-rating { display: inline-flex; align-items: center; gap: 0.3rem; color: #ffe9b0; border-color: rgba(255, 220, 130, 0.4); }
 .detail-meta .pill-rating svg { color: #f5c95a; }
 /* Files de proveïdors "On veure-ho" */
+.provider-section { scroll-margin-top: 5rem; }
+.provider-explanation { color: var(--text-soft); font-size: 0.9rem; margin-bottom: 0.85rem; max-width: 70ch; line-height: 1.5; }
+.provider-section h3 { margin: 1.6rem 0 0.7rem; font-size: 1rem; color: var(--text-soft); }
+.provider-evidence { display: block; color: var(--muted); margin-top: 0.25rem; font-size: 0.78rem; line-height: 1.4; }
+.provider-item .episode-title { min-width: 0; overflow-wrap: anywhere; }
+.provider-item .episode-num { overflow-wrap: anywhere; }
 .provider-item { text-decoration: none; color: inherit; }
 .provider-item:hover { border-color: var(--amber-glow); }
 .provider-item .episode-progress { color: var(--amber); display: inline-flex; align-items: center; gap: 0.3rem; }
@@ -970,7 +988,7 @@ body.on-home { overflow: hidden; }
 .player-tools { display: flex; gap: 0.6rem; }
 .btn-close {
   background: none; border: 1px solid var(--border-strong); color: var(--text);
-  width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 0.9rem; line-height: 1;
+  width: 44px; height: 44px; border-radius: 50%; cursor: pointer; font-size: 0.9rem; line-height: 1;
   transition: border-color 0.15s, background 0.15s;
 }
 .btn-close:hover { border-color: var(--amber); color: var(--amber-bright); background: var(--amber-soft); }
@@ -1016,6 +1034,7 @@ body.on-home { overflow: hidden; }
   transition: opacity 0.25s ease;
 }
 .player-stage.controls-hidden .player-controls { opacity: 0; pointer-events: none; }
+.player-stage.controls-hidden:focus-within .player-controls { opacity: 1; pointer-events: auto; }
 
 .player-progress { width: 100%; }
 .player-progress input[type="range"] {
@@ -1038,14 +1057,14 @@ body.on-home { overflow: hidden; }
 }
 .ctrl-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 34px; height: 34px; padding: 0 0.5rem;
+  min-width: 44px; height: 44px; padding: 0 0.45rem;
   border-radius: 8px; border: none; background: transparent;
   color: #fff; font-size: 0.95rem; cursor: pointer;
   transition: background 0.15s, opacity 0.15s;
 }
 .ctrl-btn:hover { background: rgba(255,255,255,0.18); }
 .ctrl-btn.active { color: var(--amber-bright); }
-.ctrl-play { width: 42px; min-width: 42px; height: 42px; border-radius: 50%; background: var(--amber); color: #0b0b0f; font-size: 1rem; }
+.ctrl-play { width: 44px; min-width: 44px; height: 44px; border-radius: 50%; background: var(--amber); color: #0b0b0f; font-size: 1rem; }
 .ctrl-play:hover { background: var(--amber-bright); color: #0b0b0f; }
 .ctrl-time { font-size: 0.8rem; color: rgba(255,255,255,0.9); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ctrl-spacer { flex: 1; }
@@ -1085,7 +1104,7 @@ body.on-home { overflow: hidden; }
 .player-menu .menu-item {
   display: block; width: 100%; text-align: left;
   background: none; border: none; color: var(--text-soft);
-  padding: 0.45rem 0.6rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem;
+  padding: 0.65rem 0.6rem; min-height: 44px; border-radius: 6px; cursor: pointer; font-size: 0.9rem;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .player-menu .menu-item:hover { background: var(--surface-2); color: var(--text); }
@@ -1150,15 +1169,12 @@ body.on-home { overflow: hidden; }
   gap: 0.15rem;
   padding: 0.2rem 0.1rem;
   background: transparent; border: none; color: var(--muted);
-  font-size: 0.62rem; cursor: pointer; flex: 1; min-height: 48px;
+  font-size: 0.7rem; cursor: pointer; flex: 1; min-height: 52px;
   transition: color 0.15s;
   -webkit-tap-highlight-color: transparent;
 }
-/* Només icones a la barra inferior (els textos queden per a lectors de pantalla) */
-.bottom-link > span:not(.bottom-avatar) {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap;
-}
+/* Text breu sota la icona: navegar no ha de dependre de reconèixer símbols. */
+.bottom-link > span:not(.bottom-avatar) { white-space: nowrap; }
 .bottom-link:hover { color: var(--text); }
 .bottom-link.active, .bottom-link.bottom-user.active { color: var(--amber-bright); }
 .bottom-link.active { font-weight: 600; }
@@ -1168,27 +1184,46 @@ body.on-home { overflow: hidden; }
   .topbar { display: none; }
   /* Benvinguda: amb espai per a la barra inferior (el peu legal no quedi tapat) */
   .welcome-screen {
-    min-height: 100dvh;
-    padding-bottom: calc(5.6rem + env(safe-area-inset-bottom));
+    min-height: auto;
+    padding-top: 1.65rem;
+    padding-bottom: 0.5rem;
   }
   /* Barra de cerca de la benvinguda més gran al mòbil */
   .welcome-screen .search { max-width: none; width: 100%; }
   .welcome-screen .search input { font-size: 1.1rem; padding: 0.75rem 0.35rem; }
   /* (la distribució és responsiva; no cal res especial al mòbil) */
   .topbar .search { order: 10; flex-basis: 100%; max-width: none; margin-left: 0; }
-  .detail { flex-direction: column; }
-  .detail-poster { width: 100%; max-width: 220px; }
-  .hero { aspect-ratio: 16 / 9; min-height: 220px; max-height: 420px; }
-  /* Cartells petits: ~4 per fila tant a les graella com a les fileres */
-  .card { width: 86px; border-radius: 8px; }
-  .card-body { padding: 0.4rem 0.35rem 0.45rem; }
-  .card-title { font-size: 0.68rem; }
-  .card-meta { font-size: 0.6rem; margin-top: 0.1rem; }
-  .card-badges { left: 0.25rem; top: 0.25rem; gap: 0.15rem; }
-  .card-badge { font-size: 0.52rem; padding: 0.06rem 0.35rem; }
-  .watch-btn { width: 24px; height: 24px; top: 0.25rem; right: 0.25rem; }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0.55rem; }
-  .hscroll { gap: 0.55rem; }
+  .detail { flex-direction: column; gap: 1rem; }
+  .detail-poster { width: 8rem; max-width: 44%; align-self: center; }
+  .detail-info { display: flex; flex-direction: column; }
+  .detail-info h1 { line-height: 1.15; margin-bottom: 0.6rem; }
+  .detail-actions { order: 1; margin-bottom: 1rem; }
+  .detail-synopsis { order: 2; }
+  .genres { order: 3; margin-bottom: 0; }
+  .provider-section { margin-top: 1.4rem; }
+  .hero { aspect-ratio: auto; min-height: 320px; max-height: none; padding: 1rem; }
+  .hero-title { font-size: clamp(1.8rem, 8vw, 2.7rem); overflow-wrap: anywhere; }
+  .hero-meta { flex-wrap: wrap; gap: 0.4rem; }
+  .hero-synopsis { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .welcome-screen .welcome-logo { font-size: clamp(1.75rem, 7vw, 2.65rem); letter-spacing: 0.1em; gap: 0.4rem; }
+  .card { width: clamp(116px, 33vw, 162px); border-radius: 10px; }
+  .card-body { padding: 0.5rem 0.45rem 0.6rem; }
+  .card-title { font-size: 0.95rem; }
+  .card-meta { font-size: 0.8rem; margin-top: 0.2rem; }
+  .card-badges { left: 0.25rem; top: 0.25rem; gap: 0.15rem; max-width: calc(100% - 49px); }
+  .card-badge { font-size: 0.65rem; padding: 0.08rem 0.35rem; }
+  .watch-btn { top: 0.2rem; right: 0.2rem; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.75rem; }
+  .hscroll { gap: 0.75rem; }
+  .provider-section { scroll-margin-top: 1rem; }
+  .provider-item { gap: 0.6rem; padding: 0.75rem; }
+  .episode-num { min-width: 65px; }
+  .player-overlay { padding: 0; }
+  .player-buttons { gap: 0.15rem; flex-wrap: wrap; }
+  .player-controls { padding: 0.4rem; }
+  .ctrl-spacer { display: none; }
+  .player-menu { max-width: calc(100% - 1rem); }
+  .volume-pop { position: absolute; bottom: calc(100% + 0.25rem); left: 0; }
   .page-title { font-size: 1.3rem; }
 
   /* Barra inferior tipus app */
@@ -1203,4 +1238,27 @@ body.on-home { overflow: hidden; }
   /* Modal d'accés compacte i sense zoom d'iOS (inputs a 1rem ja definit) */
   .auth-box { padding: 1.4rem 1.2rem 1.2rem; border-radius: 14px; }
   .auth-logo { font-size: 1.3rem; }
+}
+
+/* Resposta immediata i accessibilitat: no esperem la navegació o la xarxa. */
+:where(button, a, input):focus-visible { outline: 2px solid #eef2f6; outline-offset: 3px; }
+:where(button, a) { -webkit-tap-highlight-color: rgba(194, 203, 213, 0.18); }
+:where(.btn, .btn-play, .btn-arrow, .btn-reveal, .btn-watch-detail, .section-link,
+  .watch-btn, .row-arrow, .search-live-item, .search-live-close, .dropdown-item,
+  .ctrl-btn, .btn-close, .auth-close, .password-eye, .user-gear, .btn-profile,
+  .btn-ghost-nav, .provider-item, .card-link):active { filter: brightness(0.83); transition-duration: 0s; }
+:where(.btn, .btn-play, .btn-arrow, .btn-reveal, .btn-watch-detail, .section-link,
+  .search-live-close, .dropdown-item, .auth-switch button, .user-gear, .btn-profile,
+  .btn-ghost-nav) { min-height: 44px; }
+.btn-play:focus-visible { outline-offset: 4px; }
+.search-live-close { min-width: 44px; }
+.toast { max-width: calc(100% - 2rem); text-align: center; }
+@media (max-width: 720px) { .toast { bottom: calc(4.5rem + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .card:hover, .episode-item:hover { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .topbar, .bottom-nav, .guest-dropdown, .account-dropdown, .player-menu { backdrop-filter: none; background: var(--bg-2); }
+  .auth-overlay { backdrop-filter: none; background: rgba(4,4,6,0.96); }
 }

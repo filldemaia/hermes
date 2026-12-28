@@ -14,6 +14,8 @@ const state = {
 };
 
 const $ = (sel) => document.querySelector(sel);
+// Un canvi de vista invalida les respostes de xarxa de l'anterior.
+let viewVersion = 0;
 
 /** Vista mòbil (barra inferior, sense topbar): mateix tall que el CSS. */
 function isMobile() {
@@ -48,7 +50,6 @@ function withPlayableEpisode(title) {
       season_number: 0,
       episode_number: 0,
       episode_title: 'Vídeo',
-      file_path: title.file_path,
       subtitle_path: null,
       progress: title.progress || null
     }];
@@ -86,10 +87,11 @@ function api(path) {
   });
 }
 
-const PROFILE_KEY = 'hermes.activeProfile';
+// La sessió real viu en una cookie HttpOnly gestionada pel servidor. L'ID
+// només identifica la sessió visual en memòria; mai s'envia com a credencial.
+let activeAccount = null;
 function requestHeaders(extra = {}) {
-  const active = localStorage.getItem(PROFILE_KEY);
-  return { 'X-User-Id': active || '', ...extra };
+  return { 'X-Hermes-Request': '1', ...extra };
 }
 
 function toast(msg, type) {
@@ -128,7 +130,7 @@ function skeletonDetail() {
 
 /** Indicador de càrrega: un caduceu gran al mig que passa de negre a platejat (<1 s per sentit). */
 function caduceusLoader() {
-  return `<div class="loader-wrap"><img class="caduceus-loader" src="/assets/caduceus.svg?v=30" alt="" aria-hidden="true"></div>`;
+  return `<div class="loader-wrap"><img class="caduceus-loader" src="/assets/caduceus.svg?v=31" alt="" aria-hidden="true"></div>`;
 }
 
 /** Targeta de "Continuar veient": porta als episodis en progrés. */
@@ -140,7 +142,7 @@ function continueCard(item) {
     ? `<img class="card-poster" src="${escapeHtml(item.poster_url)}" alt="" loading="lazy">`
     : `<div class="card-poster placeholder">${ICON_POSTER_PLACEHOLDER}</div>`;
   return `
-    <div class="card continue-card" data-episode="${item.episode_id}" role="button">
+    <a class="card continue-card" data-episode="${escapeHtml(item.episode_id)}" href="/reproductor/${encodeURIComponent(item.episode_id)}">
       <div class="card-poster-wrap">
         ${poster}
         <span class="continue-progress">${pct}%</span>
@@ -149,52 +151,56 @@ function continueCard(item) {
         <div class="card-title">${escapeHtml(item.original_title)}</div>
         <div class="card-meta">${item.type === 'movie' ? 'Pel·lícula' : 'Sèrie'}</div>
       </div>
-    </div>
+    </a>
   `;
 }
 
 function posterCard(t) {
   const poster = t.poster_url
-    ? `<img class="card-poster" src="${escapeHtml(t.poster_url)}" alt="${escapeHtml(t.original_title)}" loading="lazy">`
+    ? `<img class="card-poster" src="${escapeHtml(t.poster_url)}" alt="" loading="lazy">`
     : `<div class="card-poster placeholder">${ICON_POSTER_PLACEHOLDER}</div>`;
   const saved = state.watch.has(t.id);
   const badges = [];
   if (t.is_anime) badges.push('<span class="card-badge badge-anime">Anime</span>');
   if (t.playable) badges.push('<span class="card-badge badge-free">Lliure</span>');
   return `
-    <div class="card" data-id="${t.id}">
-      <button class="watch-btn ${saved ? 'saved' : ''}" data-watch="${t.id}" title="${saved ? 'Treure de la meva llista' : 'Desa a la meva llista'}">
+    <div class="card" data-id="${escapeHtml(t.id)}">
+      <button type="button" class="watch-btn ${saved ? 'saved' : ''}" data-watch="${escapeHtml(t.id)}" aria-label="La meva llista: ${escapeHtml(t.catalan_title || t.original_title)}" aria-pressed="${saved}" title="${saved ? 'Treure de la meva llista' : 'Desa a la meva llista'}">
         <span class="watch-ico">${saved ? ICON_HEART_FILL : ICON_HEART_EMPTY}</span>
       </button>
-      ${poster}
+      <a class="card-link" href="/detall/${encodeURIComponent(t.id)}">${poster}
       ${badges.length ? `<div class="card-badges">${badges.join('')}</div>` : ''}
       <div class="card-body">
         <div class="card-title">${escapeHtml(t.catalan_title || t.original_title)}</div>
         <div class="card-meta">${escapeHtml(t.year || '')}</div>
-      </div>
+      </div></a>
     </div>
   `;
 }
 
 /** Carrega els ids de la llista del compte actual. */
 function loadWatchlist() {
-  api('/api/me/watchlist/ids')
-    .then(ids => { state.watch = new Set(ids); })
+  const user = activeProfileId();
+  return api('/api/me/watchlist/ids')
+    .then(ids => { if (activeProfileId() === user) state.watch = new Set(ids); })
     .catch(() => {});
 }
 
 /** Alterna un títol a la llista del compte. */
 async function toggleWatch(titleId, btn) {
+  if (!activeProfileId()) { openAuth('login'); return; }
   const isSaved = state.watch.has(titleId);
   const method = isSaved ? 'DELETE' : 'POST';
   try {
     const r = await fetch(`/api/me/watchlist/${titleId}`, { method, headers: { ...requestHeaders() } });
+    if (r.status === 401) { clearLocalAccount(); openAuth('login'); return; }
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
     if (data.saved) state.watch.add(titleId); else state.watch.delete(titleId);
     if (btn) {
       btn.classList.toggle('saved', data.saved);
       btn.title = data.saved ? 'Treure de la meva llista' : 'Desa a la meva llista';
+      btn.setAttribute('aria-pressed', String(data.saved));
       btn.querySelector('.watch-ico').innerHTML = data.saved ? ICON_HEART_FILL : ICON_HEART_EMPTY;
     }
     toast(data.saved ? 'Afegit a la meva llista' : 'Tret de la meva llista', 'success');
@@ -243,10 +249,11 @@ function updateAnimeToggleUI() {
 
 /** Sincronitza la preferència local amb la del compte en iniciar sessió. */
 async function loadAnimePrefFromServer() {
-  if (!activeProfileId()) return;
+  const user = activeProfileId();
+  if (!user) return;
   try {
     const prefs = await api('/api/me/preferences');
-    if (prefs && typeof prefs.show_anime === 'boolean') {
+    if (activeProfileId() === user && prefs && typeof prefs.show_anime === 'boolean') {
       localStorage.setItem(ANIME_PREF_KEY, prefs.show_anime ? '1' : '0');
       updateAnimeToggleUI();
     }
@@ -254,6 +261,7 @@ async function loadAnimePrefFromServer() {
 }
 
 async function renderLibrary() {
+  const version = ++viewVersion;
   const content = $('#content');
   const sectionTitle = {
     'inici': 'Inici',
@@ -263,27 +271,27 @@ async function renderLibrary() {
     'continuar': 'Continuar veient'
   }[state.section];
 
-  if (state.section === 'inici') { renderWelcome(); return; }
+  if (state.section === 'inici') { renderWelcome(version); return; }
 
   content.innerHTML = skeletonGrid(12);
 
   try {
     if (state.section === 'meva-llista') {
-      await renderMyList();
+      await renderMyList(version);
       return;
     }
     if (state.section === 'usuari') {
-      await renderUserPage();
+      await renderUserPage(version);
       return;
     }
     if (state.section === 'continuar') {
-      await renderContinueWatching();
+      await renderContinueWatching(version);
       return;
     }
 
     // Pel·lícules / sèries sense cerca: fileres agrupades per categoria
     if ((state.section === 'pel·lícules' || state.section === 'sèries') && !state.search) {
-      await renderCategoryPage(state.section === 'pel·lícules' ? 'movie' : 'series', sectionTitle);
+      await renderCategoryPage(state.section === 'pel·lícules' ? 'movie' : 'series', sectionTitle, version);
       return;
     }
 
@@ -295,16 +303,17 @@ async function renderLibrary() {
       data = await api(`/api/titles?${buildQuery()}`);
     }
 
+    if (version !== viewVersion) return;
     if (state.section === 'cataleg' && !state.search) {
-      await renderHome(data.data);
+      await renderHome(data.data, version);
     } else {
       // Cerca: graella amb scroll infinit (les pòsters carreguen en entrar a la vista)
       const searchBar = isMobile() ? `
         <div class="search-inline">
-          <input type="search" id="inlineSearch" value="${escapeHtml(state.search)}" placeholder="Cerca una pel·lícula, sèrie o programa emès en català..." enterkeyhint="search" autocomplete="off">
+          <input type="search" id="inlineSearch" aria-label="Cerca produccions catalanes" value="${escapeHtml(state.search)}" placeholder="Cerca una producció catalana…" enterkeyhint="search" autocomplete="off">
         </div>` : '';
       content.innerHTML = `${searchBar}<h1 class="page-title">${state.search ? 'Resultats de la cerca' : sectionTitle}</h1>`;
-      setupInfiniteGrid(content, data);
+      setupInfiniteGrid(content, data, version);
       const inline = $('#inlineSearch');
       if (inline) {
         inline.addEventListener('keydown', (e) => {
@@ -317,53 +326,51 @@ async function renderLibrary() {
       }
     }
   } catch (e) {
+    if (version !== viewVersion) return;
     console.error(e);
     content.innerHTML = `<div class="empty">No s'ha pogut carregar el catàleg: ${escapeHtml(e.message)}</div>`;
   }
 }
 
 /** Pàgina de secció (Pel·lícules / Sèries) amb fileres per categoria. */
-async function renderCategoryPage(type, title) {
+async function renderCategoryPage(type, title, version) {
   const content = $('#content');
-  content.innerHTML = `<h1 class="page-title">${title}</h1><div id="catRows">${caduceusLoader()}</div>`;
-  const container = $('#catRows');
-  const tType = type === 'movie' ? 'movie' : 'series';
+  content.innerHTML = `<h1 class="page-title">${escapeHtml(title)}</h1><div id="catRows"><div id="popularRow">${caduceusLoader()}</div><div id="genreRows"></div></div>`;
+  const popular = $('#popularRow');
+  const genreRows = $('#genreRows');
   const animeQ = showAnimeEnabled() ? '' : '&anime=0';
-
-  let genres = [];
-  try {
-    genres = await api(`/api/genres?type=${tType}`);
-  } catch { /* sense gèneres: només la filera de populars */ }
-
-  const rowsSpec = [
-    { label: 'Més populars', query: `type=${tType}&sort=popularity&limit=40${animeQ}` },
-    ...genres.map(g => ({
-      label: `${g.genre}`,
-      query: `type=${tType}&genre=${encodeURIComponent(g.genre)}&sort=popularity&limit=36${animeQ}`
-    }))
-  ];
-
-  // Carreguem cada filera i l'anem afegint a mesura que arriba
+  const base = `type=${type}&sort=popularity${animeQ}`;
   let added = 0;
-  for (const spec of rowsSpec) {
+  let failed = false;
+  async function fillRow(slot, label, query) {
     try {
-      const d = await api(`/api/titles?${spec.query}`);
-      if (d.data && d.data.length) {
-        if (!added) container.innerHTML = ''; // fora el "Carregant..."
-        container.insertAdjacentHTML('beforeend', rowSection(spec.label, d.data));
+      const d = await api(`/api/titles?${query}`);
+      if (version !== viewVersion) return;
+      if (d.data.length) {
+        slot.innerHTML = rowSection(label, d.data);
+        wireRowArrows(slot);
         added++;
-      }
-    } catch { /* fila opcional: la saltem */ }
+      } else slot.remove();
+    } catch { failed = true; slot.remove(); }
   }
-  if (!added) {
-    container.innerHTML = '<div class="empty">No hi ha títols encara.</div>';
-    return;
+  // Populars i gèneres no depenen l'un de l'altre; cada filera apareix tan aviat com arriba.
+  const popularTask = fillRow(popular, 'Més populars', `${base}&limit=40`);
+  const genreTask = api(`/api/genres?type=${type}`).then(async genres => {
+    if (version !== viewVersion) return;
+    await Promise.allSettled(genres.map(g => {
+      const slot = document.createElement('div');
+      genreRows.appendChild(slot);
+      return fillRow(slot, g.genre, `${base}&genre=${encodeURIComponent(g.genre)}&limit=36`);
+    }));
+  }).catch(() => { failed = true; });
+  await Promise.allSettled([popularTask, genreTask]);
+  if (version === viewVersion && !added) {
+    $('#catRows').innerHTML = `<div class="empty">${failed ? 'No s’ha pogut carregar el catàleg. Torna-ho a provar.' : 'No hi ha títols encara.'}</div>`;
   }
-  wireRowArrows(content);
 }
 
 /** Bloc de filera horitzontal de pòsters (amb fletxes de desplaçament). */
-function rowSection(label, items) {
+function rowSection(label, items, card = posterCard) {
   return `
     <section class="row">
       <div class="row-head">
@@ -375,7 +382,7 @@ function rowSection(label, items) {
           </span>
         </div>
       </div>
-      <div class="hscroll">${items.map(posterCard).join('')}</div>
+      <div class="hscroll">${items.map(card).join('')}</div>
     </section>
   `;
 }
@@ -389,13 +396,13 @@ function wireRowArrows(root) {
       if (!scroller) return;
       const dir = Number(btn.dataset.dir);
       const step = Math.max(220, scroller.clientWidth * 0.8);
-      scroller.scrollBy({ left: dir * step, behavior: 'smooth' });
+      scroller.scrollBy({ left: dir * step, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     });
   });
 }
 
 /** Graella amb scroll infinit: afegeix pàgines quan l'usuari s'apropa al final. */
-function setupInfiniteGrid(content, firstPage) {
+function setupInfiniteGrid(content, firstPage, version) {
   if (!firstPage.data.length) {
     content.insertAdjacentHTML('beforeend', '<div class="empty">No hi ha títols amb aquests filtres.</div>');
     return;
@@ -410,12 +417,14 @@ function setupInfiniteGrid(content, firstPage) {
   content.appendChild(sentinel);
 
   const observer = new IntersectionObserver(async (entries) => {
+    if (version !== viewVersion) { observer.disconnect(); return; }
     if (!entries[0].isIntersecting) return;
     if (sentinel.dataset.busy || sentinel.dataset.done) return;
     sentinel.dataset.busy = '1';
     try {
       const next = Number(state.page) + 1;
       const d = await api(`/api/titles?${buildQuery({ page: next })}`);
+      if (version !== viewVersion) { observer.disconnect(); return; }
       state.page = next;
       sentinel.insertAdjacentHTML('beforebegin', `<div class="grid">${d.data.map(posterCard).join('')}</div>`);
       if (next >= d.totalPages || !d.data.length) {
@@ -440,18 +449,21 @@ function groupRows(titles) {
   ].filter(r => r.list.length);
 }
 
-/** Pàgina inicial (/): només benvinguda amb cerca gran i botó cap al catàleg. */
-function renderWelcome() {
+/** Inici: cerca i descoberta del cinema i les sèries de producció catalana. */
+function renderWelcome(version) {
   const content = $('#content');
   content.innerHTML = `
     <section class="welcome welcome-revealed welcome-screen">
       <div class="welcome-inner">
-        <span class="welcome-logo"><img class="caduceus-lg" src="/assets/caduceus.svg?v=30" alt="" aria-hidden="true">HERMES<img class="caduceus-lg caduceus-lg-trailing" src="/assets/caduceus.svg?v=30" alt="" aria-hidden="true"></span>
+        <span class="welcome-logo"><img class="caduceus-lg" src="/assets/caduceus.svg?v=31" alt="" aria-hidden="true">HERMES<img class="caduceus-lg caduceus-lg-trailing" src="/assets/caduceus.svg?v=31" alt="" aria-hidden="true"></span>
+        <h1 class="welcome-heading">Cinema i sèries de producció catalana</h1>
+        <p class="welcome-tagline">Descobreix on veure cada títol legalment.</p>
         <div class="search">
-          <input type="search" id="searchInput" placeholder="Cerca una pel·lícula, sèrie o programa emès en català..." autocomplete="off" enterkeyhint="search">
+          <input type="search" id="searchInput" aria-label="Cerca produccions catalanes" placeholder="Cerca una pel·lícula, una sèrie…" autocomplete="off" enterkeyhint="search">
         </div>
-        <button class="btn-reveal" id="revealBtn">Veure més contingut</button>
+        <button class="btn-reveal" id="revealBtn">Explora el catàleg</button>
       </div>
+      <div id="welcomeDiscover" class="welcome-discover" aria-busy="true"><h2 class="row-title">Descobreix produccions catalanes</h2>${caduceusLoader()}</div>
       <footer class="legal-footer">
         <p class="legal-note">
           Hermes no allotja ni distribueix contingut protegit: és un catàleg que enllaça
@@ -491,23 +503,27 @@ function renderWelcome() {
       content.insertAdjacentHTML('beforeend', `
         <div class="search-live hidden" id="searchLive">
           <div class="search-live-bar">
-            <input type="search" id="searchLiveInput" placeholder="Cerca una pel·lícula, sèrie o programa emès en català..." autocomplete="off" enterkeyhint="search">
+            <input type="search" id="searchLiveInput" aria-label="Cerca produccions catalanes" placeholder="Cerca una producció catalana…" autocomplete="off" enterkeyhint="search">
             <button class="search-live-close" id="searchLiveClose" aria-label="Tanca la cerca">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
-          <div class="search-live-results" id="searchLiveResults"></div>
+          <div class="search-live-results" id="searchLiveResults" aria-live="polite"></div>
         </div>
       `);
 
       const liveWrap = $('#searchLive');
       const liveInput = $('#searchLiveInput');
       const resultsEl = $('#searchLiveResults');
-      let liveTimer, liveSeq = 0;
+      let liveTimer, liveSeq = 0, restoringSearchFocus = false;
 
       const closeSearchLive = () => {
+        clearTimeout(liveTimer); liveSeq++;
         liveWrap.classList.add('hidden');
         resultsEl.innerHTML = '';
+        restoringSearchFocus = true;
+        $('#searchInput')?.focus({ preventScroll: true });
+        restoringSearchFocus = false;
       };
 
       const runLiveSearch = async () => {
@@ -516,7 +532,7 @@ function renderWelcome() {
         if (!q) { resultsEl.innerHTML = ''; return; }
         try {
           const d = await api(`${searchQueryUrl(q)}&limit=14`);
-          if (seq !== liveSeq) return;
+          if (seq !== liveSeq || version !== viewVersion || liveWrap.classList.contains('hidden')) return;
           resultsEl.innerHTML = d.data.length
             ? d.data.map(searchItemHtml).join('')
             : `<div class="search-live-empty">Cap resultat per «${escapeHtml(q)}»</div>`;
@@ -526,12 +542,15 @@ function renderWelcome() {
 
       // Tocar la barra de la benvinguda → cerca a pantalla completa
       $('#searchInput').addEventListener('focus', () => {
+        if (restoringSearchFocus) return;
         $('#searchInput').blur(); // aquest input és només el gallet
         liveWrap.classList.remove('hidden');
         liveInput.value = $('#searchInput').value;
         liveInput.focus();
       });
+      $('#searchInput').addEventListener('click', () => { if (liveWrap.classList.contains('hidden')) { $('#searchInput').blur(); $('#searchInput').focus(); } });
       liveInput.addEventListener('input', () => {
+        liveSeq++;
         clearTimeout(liveTimer);
         liveTimer = setTimeout(runLiveSearch, 220);
       });
@@ -549,6 +568,7 @@ function renderWelcome() {
       const wrap = input.closest('.search');
       const drop = document.createElement('div');
       drop.className = 'search-dropdown hidden';
+      drop.setAttribute('aria-live', 'polite');
       wrap.appendChild(drop);
 
       let pcTimer, pcSeq = 0;
@@ -558,7 +578,7 @@ function renderWelcome() {
         if (!q) { drop.classList.add('hidden'); drop.innerHTML = ''; return; }
         try {
           const d = await api(`${searchQueryUrl(q)}&limit=8`);
-          if (seq !== pcSeq) return;
+          if (seq !== pcSeq || version !== viewVersion) return;
           drop.innerHTML = d.data.length
             ? d.data.map(searchItemHtml).join('')
             : `<div class="search-live-empty">Cap resultat per «${escapeHtml(q)}»</div>`;
@@ -568,18 +588,19 @@ function renderWelcome() {
       };
 
       input.addEventListener('input', () => {
+        pcSeq++;
         clearTimeout(pcTimer);
         pcTimer = setTimeout(runPcSearch, 220);
       });
       input.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { drop.classList.add('hidden'); return; }
+        if (e.key === 'Escape') { clearTimeout(pcTimer); pcSeq++; drop.classList.add('hidden'); return; }
         if (e.key !== 'Enter') return;
         e.preventDefault();
         const q = input.value.trim();
         if (q) { drop.classList.add('hidden'); state.search = q; setSection('cataleg', { keepSearch: true }); }
       });
-      document.addEventListener('click', (e) => {
-        if (!wrap.contains(e.target)) drop.classList.add('hidden');
+      wrap.addEventListener('focusout', (e) => {
+        if (!wrap.contains(e.relatedTarget)) { clearTimeout(pcTimer); pcSeq++; drop.classList.add('hidden'); }
       });
     }
   }
@@ -589,79 +610,19 @@ function renderWelcome() {
     state.search = '';
     setSection('cataleg');
   });
-
+  const discovery = $('#welcomeDiscover');
+  api(`/api/titles?sort=popularity&limit=12${showAnimeEnabled() ? '' : '&anime=0'}`).then(d => {
+    if (version !== viewVersion) return;
+    discovery.innerHTML = d.data.length ? rowSection('Descobreix produccions catalanes', d.data) : '<div class="empty">El catàleg encara no té títols.</div>';
+    wireRowArrows(discovery);
+  }).catch(() => {
+    if (version === viewVersion) discovery.innerHTML = '<div class="empty">No s’ha pogut carregar la selecció. Pots utilitzar la cerca o explorar el catàleg.</div>';
+  }).finally(() => discovery.removeAttribute('aria-busy'));
 }
 
 /** Render de la pàgina d'Inici: continuar veient + hero destacat + fileres de contingut. */
-async function renderHome(titles) {
+async function renderHome(titles, version) {
   const content = $('#content');
-
-  // La meva llista: títols desats del compte
-  let watchRow = '';
-  try {
-    const saved = await api('/api/me/watchlist');
-    if (saved.length) {
-      watchRow = `
-        <section class="row">
-          <div class="row-head">
-            <h2 class="row-title">La meva llista</h2>
-            <div class="row-side">
-              <span class="row-arrows">
-                <button class="row-arrow" data-dir="-1" aria-label="Enrere">${ICON_CHEV_L}</button>
-                <button class="row-arrow" data-dir="1" aria-label="Endavant">${ICON_CHEV_R}</button>
-              </span>
-            </div>
-          </div>
-          <div class="hscroll">${saved.map(posterCard).join('')}</div>
-        </section>
-      `;
-    }
-  } catch (e) { /* sense llista */ }
-
-  // Últimes incorporacions al catàleg
-  let newRows = '';
-  try {
-    const news = await api(`/api/titles?sort=new&limit=24${showAnimeEnabled() ? '' : '&anime=0'}`);
-    if (news.data && news.data.length) {
-      newRows = `
-        <section class="row" data-group="nou">
-          <div class="row-head">
-            <h2 class="row-title">Nou al catàleg</h2>
-            <div class="row-side">
-              <span class="row-arrows">
-                <button class="row-arrow" data-dir="-1" aria-label="Enrere">${ICON_CHEV_L}</button>
-                <button class="row-arrow" data-dir="1" aria-label="Endavant">${ICON_CHEV_R}</button>
-              </span>
-            </div>
-          </div>
-          <div class="hscroll">${news.data.map(posterCard).join('')}</div>
-        </section>
-      `;
-    }
-  } catch (e) { /* sense novetats */ }
-
-  // Continuar veient: episodis en progrés a l'Inici
-  let contRow = '';
-  try {
-    const items = await api('/api/continue-watching');
-    if (items.length) {
-      contRow = `
-        <section class="row">
-          <div class="row-head">
-            <h2 class="row-title">Continuar veient</h2>
-            <span class="row-arrows">
-              <button class="row-arrow" data-dir="-1" aria-label="Enrere">${ICON_CHEV_L}</button>
-              <button class="row-arrow" data-dir="1" aria-label="Endavant">${ICON_CHEV_R}</button>
-            </span>
-          </div>
-          <div class="hscroll">
-            ${items.map(item => continueCard(item)).join('')}
-          </div>
-        </section>
-      `;
-    }
-  } catch (e) { /* sense dades de progrés */ }
-
   const featured = titles.find(t => t.backdrop_url && (t.synopsis_ca || t.synopsis_fallback))
     || titles.find(t => t.backdrop_url)
     || titles.find(t => t.poster_url && (t.synopsis_ca || t.synopsis_fallback))
@@ -684,8 +645,8 @@ async function renderHome(titles) {
         </div>
         <p class="hero-synopsis">${escapeHtml((featured.synopsis_ca || featured.synopsis_fallback || '').slice(0, 220))}${(featured.synopsis_ca || featured.synopsis_fallback || '').length > 220 ? '…' : ''}</p>
         <div class="hero-actions">
-          <button class="btn-play ${featured.playable ? '' : 'btn-unavailable'}" id="${featured.playable ? 'heroPlay' : 'heroPlayOff'}" data-id="${featured.id}" ${featured.playable ? '' : `title="${escapeHtml(PLAY_UNAVAILABLE_TIP)}"`}>${ICON_PLAY_SMALL} Reproductor</button>
-          <button class="btn-arrow" id="heroDetails" data-id="${featured.id}">Detalls</button>
+          <button class="btn-play" id="heroDetails" data-id="${escapeHtml(featured.id)}">On veure-ho ${ICON_CHEV_R}</button>
+          ${featured.playable ? `<button class="btn-arrow" id="heroPlay" data-id="${escapeHtml(featured.id)}">${ICON_PLAY_SMALL} Reprodueix</button>` : ''}
         </div>
       </div>
     </section>
@@ -712,40 +673,47 @@ async function renderHome(titles) {
       ${hero ? '' : '<h1 class="page-title">Catàleg</h1>'}
       ${rows || '<div class="empty">No hi ha títols encara.</div>'}
     </div>
-    ${watchRow}
-    ${newRows}
-    ${contRow}
+    <div id="homeContinue"></div>
+    <div id="homeWatch"></div>
+    <div id="homeNew"></div>
   `;
 
   $('#heroPlay')?.addEventListener('click', async (e) => {
     const id = e.currentTarget.dataset.id;
-    const title = withPlayableEpisode(await api(`/api/titles/${id}`));
+    const title = withPlayableEpisode(await api(`/api/titles/${encodeURIComponent(id)}`));
+    if (version !== viewVersion) return;
     const playTarget = (title.episodes?.find(ep => !ep.progress || ep.progress.completed !== true) || title.episodes?.[0]);
     if (playTarget) openPlayer(playTarget.id, title);
     else toast(PLAY_UNAVAILABLE_TIP, 'error');
   });
-  $('#heroPlayOff')?.addEventListener('click', () => toast(PLAY_UNAVAILABLE_TIP, 'error'));
   $('#heroDetails')?.addEventListener('click', (e) => renderDetail(e.currentTarget.dataset.id));
 
   // Fletxes de filera: mou el scroll horitzontal
   wireRowArrows(content);
 
-  const search = $('#searchInput');
-  if (search) {
-    let t;
-    search.addEventListener('input', () => {
-      clearTimeout(t);
-      t = setTimeout(() => { state.search = search.value.trim(); state.page = 1; renderLibrary(); }, 350);
-    });
+  // Les fileres personals i les novetats no bloquegen el catàleg principal.
+  function appendRow(slot, label, request, card = posterCard) {
+    request.then(items => {
+      if (version !== viewVersion || !items.length) return;
+      slot.innerHTML = rowSection(label, items, card);
+      wireRowArrows(slot);
+    }).catch(() => {});
   }
+  if (activeProfileId()) {
+    appendRow($('#homeContinue'), 'Continuar veient', api('/api/continue-watching'), continueCard);
+    appendRow($('#homeWatch'), 'La meva llista', api('/api/me/watchlist'));
+  }
+  appendRow($('#homeNew'), 'Nou al catàleg', api(`/api/titles?sort=new&limit=24${showAnimeEnabled() ? '' : '&anime=0'}`).then(d => d.data));
+
 }
 
 
 
-async function renderContinueWatching() {
+async function renderContinueWatching(version = viewVersion) {
   const content = $('#content');
   try {
     const items = await api('/api/continue-watching');
+    if (version !== viewVersion) return;
     if (!items.length) {
       content.innerHTML = '<h1 class="page-title">Continuar veient</h1><div class="empty">Encara no tens episodis en progrés.</div>';
       return;
@@ -754,22 +722,24 @@ async function renderContinueWatching() {
     const list = document.createElement('div');
     list.className = 'episode-list';
     list.innerHTML = items.map(it => `
-      <div class="episode-item" data-episode="${it.episode_id}" data-titleid="${it.title_id}">
+      <a class="episode-item" href="/reproductor/${encodeURIComponent(it.episode_id)}" data-episode="${escapeHtml(it.episode_id)}" data-titleid="${escapeHtml(it.title_id)}">
         <span class="episode-num">${it.type === 'movie' ? 'Pel·lícula' : 'Sèrie'}</span>
         <span class="episode-title"><strong>${escapeHtml(it.catalan_title || it.original_title)}</strong></span>
         <span class="episode-progress">${formatSeconds(it.position_seconds)}</span>
-      </div>
+      </a>
     `).join('');
     content.appendChild(list);
     list.querySelectorAll('.episode-item[data-episode]').forEach(el => {
-      el.onclick = async () => {
+      el.onclick = async (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
         const title = withPlayableEpisode(await api(`/api/titles/${el.dataset.titleid}`));
         if (title.episodes?.length) openPlayer(el.dataset.episode, title);
         else toast('Aquest contingut encara no és reproduïble', 'error');
       };
     });
   } catch (e) {
-    content.innerHTML = `<div class="empty">Error: ${escapeHtml(e.message)}</div>`;
+    if (version === viewVersion) content.innerHTML = `<div class="empty">Error: ${escapeHtml(e.message)}</div>`;
   }
 }
 
@@ -783,10 +753,11 @@ function formatSeconds(sec) {
   return `${s}s`;
 }
 
-async function renderMyList() {
+async function renderMyList(version = viewVersion) {
   const content = $('#content');
   try {
     const saved = await api('/api/me/watchlist');
+    if (version !== viewVersion) return;
     if (!saved.length) {
       content.innerHTML = '<h1 class="page-title">La meva llista</h1><div class="empty">Encara no has desat cap títol. Toca el cor d\'un pòster per desar-lo aquí.</div>';
       return;
@@ -796,12 +767,12 @@ async function renderMyList() {
       <div class="grid">${saved.map(posterCard).join('')}</div>
     `;
   } catch (e) {
-    content.innerHTML = `<div class="empty">Error carregant la llista: ${escapeHtml(e.message)}</div>`;
+    if (version === viewVersion) content.innerHTML = `<div class="empty">Error carregant la llista: ${escapeHtml(e.message)}</div>`;
   }
 }
 
 /** Pàgina d'usuari: perfil + la seva llista + accés a la configuració. */
-async function renderUserPage() {
+async function renderUserPage(version = viewVersion) {
   const content = $('#content');
   const uid = activeProfileId();
 
@@ -838,15 +809,21 @@ async function renderUserPage() {
       <div id="userListWrap">${skeletonGrid(8)}</div>
     </div>`;
 
+  const watchTask = api('/api/me/watchlist').then(saved => ({ saved }), error => ({ error }));
+  $('#userGearBtn').onclick = () => openSettings();
   try {
     const me = await api('/api/me');
+    if (version !== viewVersion || activeProfileId() !== uid || state.section !== 'usuari') return;
+    if (!me) { clearLocalAccount(); renderUserPage(version); return; }
     applyMeToUI(me);
     $('#userPageName').textContent = me.display_name;
     renderUserAvatar($('#userPageAvatar'), me);
   } catch { /* sessió caducada: seguim amb el cache local */ }
 
   try {
-    const saved = await api('/api/me/watchlist');
+    const { saved, error } = await watchTask;
+    if (version !== viewVersion || activeProfileId() !== uid || state.section !== 'usuari') return;
+    if (error) throw error;
     const wrap = $('#userListWrap');
     if (!saved.length) {
       wrap.innerHTML = '<h2 class="row-title" style="margin-top:1.4rem;">La meva llista</h2><div class="empty">Encara no has desat cap títol. Toca el cor d\'un pòster per desar-lo aquí.</div>';
@@ -854,10 +831,8 @@ async function renderUserPage() {
       wrap.innerHTML = `<h2 class="row-title" style="margin-top:1.4rem;">La meva llista</h2><div class="grid">${saved.map(posterCard).join('')}</div>`;
     }
   } catch (e) {
-    $('#userListWrap').innerHTML = `<div class="empty">Error carregant la llista: ${escapeHtml(e.message)}</div>`;
+    if (version === viewVersion && $('#userListWrap') && activeProfileId() === uid) $('#userListWrap').innerHTML = `<div class="empty">Error carregant la llista: ${escapeHtml(e.message)}</div>`;
   }
-
-  $('#userGearBtn').onclick = () => openSettings();
 }
 
 /** Pinta un avatar (foto o inicial) en un contenidor. */
@@ -867,7 +842,7 @@ function renderUserAvatar(el, me) {
     el.innerHTML = `<img src="${escapeHtml(me.photo)}" alt="">`;
     el.classList.add('has-photo');
   } else {
-    const name = (me && me.display_name) || localStorage.getItem('hermes.activeName') || '?';
+    const name = (me && me.display_name) || '?';
     el.textContent = profileInitial(name);
     el.classList.remove('has-photo');
   }
@@ -875,48 +850,65 @@ function renderUserAvatar(el, me) {
 
 /** Aplica nom/foto de l'usuari a la navbar (PC) i a la barra inferior (mòbil). */
 function applyMeToUI(me) {
-  if (!me) return;
-  localStorage.setItem('hermes.activeName', me.display_name);
-  localStorage.setItem('hermes.activePhoto', me.photo || '');
+  if (!me) { clearLocalAccount(); return; }
+  activeAccount = me;
   updateAuthUI();
 }
 
 /* ── Modal de configuració del compte ── */
 
 let settingsMe = null;
+let settingsRequest = 0;
 
 function openSettings() {
   const overlay = $('#settingsOverlay');
+  const version = ++settingsRequest;
+  const snapshot = activeAccount;
+  if (!snapshot) return;
+  settingsMe = snapshot;
+  // Pinta el compte que ja ha verificat el servidor de seguida. Una resposta
+  // posterior no ha de sobreescriure el que l'usuari acaba d'escriure.
+  $('#settingsName').value = snapshot.display_name;
   $('#settingsError').textContent = '';
   $('#settingsPassword').value = '';
   $('#settingsPassword2').value = '';
+  $('#settingsCurrentPassword').value = '';
   $('#settingsNameHint').textContent = '';
   $('#settingsPasswordHint').textContent = '';
   $('#settingsConfirmHint').textContent = '';
+  $('#photoRemove').hidden = !snapshot.photo;
+  renderUserAvatar($('#settingsAvatar'), snapshot);
+  $('#settingsAnimeState').textContent = showAnimeEnabled() ? 'Activat' : 'Desactivat';
   overlay.classList.remove('hidden');
   void (async () => {
     try {
-      settingsMe = await api('/api/me');
+      const me = await api('/api/me');
+      if (version !== settingsRequest || overlay.classList.contains('hidden') || activeProfileId() !== snapshot.id) return;
+      if (!me) { clearLocalAccount(); closeSettings(); renderLibrary(); return; }
+      if ($('#settingsName').value === snapshot.display_name) $('#settingsName').value = me.display_name;
+      settingsMe = me;
+      $('#photoRemove').hidden = !me.photo;
+      renderUserAvatar($('#settingsAvatar'), me);
     } catch {
-      settingsMe = null;
+      if (version === settingsRequest) $('#settingsError').textContent = 'No s’ha pogut actualitzar el compte. Torna-ho a provar.';
     }
-    if (!settingsMe) { overlay.classList.add('hidden'); return; }
-    $('#settingsName').value = settingsMe.display_name;
-    $('#photoRemove').hidden = !settingsMe.photo;
-    renderUserAvatar($('#settingsAvatar'), settingsMe);
-    $('#settingsAnimeState').textContent = showAnimeEnabled() ? 'Activat' : 'Desactivat';
   })();
 }
 function closeSettings() {
+  settingsRequest++;
+  $('#settingsPassword').value = '';
+  $('#settingsPassword2').value = '';
+  $('#settingsCurrentPassword').value = '';
   $('#settingsOverlay').classList.add('hidden');
 }
 
 function settingsValidate() {
   const name = $('#settingsName').value.trim();
-  if (!USERNAME_RE.test(name)) return 'El nom ha de tenir 3-20 caràcters: lletres, números, punt, guió o guió baix';
+  if (name !== settingsMe?.display_name && !USERNAME_RE.test(name)) return 'El nom ha de tenir 3-20 caràcters: lletres, números, punt, guió o guió baix';
   const p1 = $('#settingsPassword').value;
   const p2 = $('#settingsPassword2').value;
-  if (p1 && p1.length < 6) return 'La contrasenya ha de tenir com a mínim 6 caràcters';
+  if (p1 && (p1.length < 8 || p1.length > 128)) return 'La contrasenya ha de tenir entre 8 i 128 caràcters';
+  if ((p1 || name !== settingsMe?.display_name) && !$('#settingsCurrentPassword').value) return 'Introdueix la contrasenya actual per confirmar el canvi';
   if (p1 && p1 !== p2) return 'Les contrasenyes no coincideixen';
   return null;
 }
@@ -931,6 +923,7 @@ async function saveSettings() {
     const body = { displayName: $('#settingsName').value.trim() };
     const pwd = $('#settingsPassword').value;
     if (pwd) body.password = pwd;
+    if ($('#settingsCurrentPassword').value) body.currentPassword = $('#settingsCurrentPassword').value;
     const me = await fetch('/api/me', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', ...requestHeaders() },
@@ -942,6 +935,7 @@ async function saveSettings() {
     if (state.section === 'usuari') renderLibrary();
     $('#settingsPassword').value = '';
     $('#settingsPassword2').value = '';
+    $('#settingsCurrentPassword').value = '';
     toast('Canvis desats', 'success');
   } catch (e) {
     $('#settingsError').textContent = e.message || 'No s\'han pogut desar els canvis';
@@ -1006,8 +1000,8 @@ function initSettingsModal() {
     const p2 = $('#settingsPassword2').value;
     const h1 = $('#settingsPasswordHint');
     const h2 = $('#settingsConfirmHint');
-    if (p1 && p1.length < 6) {
-      h1.textContent = 'Mínim 6 caràcters';
+    if (p1 && p1.length < 8) {
+      h1.textContent = 'Mínim 8 caràcters';
       h1.classList.add('auth-hint-error');
     } else { h1.textContent = ''; h1.classList.remove('auth-hint-error'); }
     if (p2 && p1 && p1 !== p2) {
@@ -1061,11 +1055,15 @@ function initSettingsModal() {
 
 async function renderDetail(id, opts) {
   opts = opts || {};
+  const version = ++viewVersion;
   if (opts.navigate !== false) navigateTo(`/detall/${encodeURIComponent(id)}`);
+  document.body.classList.remove('on-home');
+  window.scrollTo({ top: 0, behavior: 'instant' });
   const content = $('#content');
   content.innerHTML = skeletonDetail();
   try {
-    const title = withPlayableEpisode(await api(`/api/titles/${id}`));
+    const title = withPlayableEpisode(await api(`/api/titles/${encodeURIComponent(id)}`));
+    if (version !== viewVersion) return;
     const typeLabel = TYPE_LABELS[title.type] || title.type;
     const poster = title.poster_url
       ? `<img class="detail-poster" src="${escapeHtml(title.poster_url)}" alt="">`
@@ -1076,24 +1074,27 @@ async function renderDetail(id, opts) {
       ? `<span class="meta-pill pill-rating">${ICON_STAR} ${rating.toFixed(1)}</span>`
       : '';
 
-    // Bloc "On veure-ho": proveïdors amb àudio/subtítols en català (enllaç extern)
-    const providers = title.providers || [];
+    // Una font pròpia i una disponibilitat indicada a TMDb no tenen la mateixa verificació.
+    const validLink = url => { try { return ['https:', 'http:'].includes(new URL(url).protocol); } catch { return false; } };
+    const providers = (title.providers || []).filter(p => validLink(p.url));
+    const isDirect = p => Boolean(p.source && p.source !== 'tmdb');
+    providers.sort((a, b) => Number(isDirect(b)) - Number(isDirect(a)));
     const providerRows = providers.map(p => {
       const name = PROVIDER_LABELS[p.name] || p.name;
       const kind = PROVIDER_KIND_LABELS[p.kind] || p.kind;
-      return `<a class="episode-item provider-item" href="${escapeHtml(p.url || '#')}" target="_blank" rel="noopener noreferrer">
+      const date = p.checked_at ? new Date(p.checked_at) : null;
+      const checked = date && !Number.isNaN(date.getTime()) ? ` · Revisat ${date.toLocaleDateString('ca-ES')}` : ' · Data de revisió desconeguda';
+      return `<a class="episode-item provider-item" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">
         <span class="episode-num">${escapeHtml(name)}</span>
-        <span class="episode-title">${escapeHtml(kind)}</span>
-        <span class="episode-progress">Obre-hi ${ICON_CHEV_R}</span>
+        <span class="episode-title">${escapeHtml(kind)}<small class="provider-evidence">${isDirect(p) ? 'Font directa' : 'Disponibilitat indicada a Espanya'}${escapeHtml(checked)}</small></span>
+        <span class="episode-progress">Obre ${ICON_CHEV_R}</span>
       </a>`;
     }).join('');
-
-    // Enllaços de cerca quan no tenim l'existència confirmada
-    const searchLinks = (title.search_links || []).map(l => `
+    const searchLinks = (title.search_links || []).filter(l => validLink(l.url)).map(l => `
       <a class="episode-item provider-item" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">
-        <span class="episode-num">Cerca</span>
-        <span class="episode-title">${escapeHtml(l.name)}</span>
-        <span class="episode-progress">Obre-hi ${ICON_CHEV_R}</span>
+        <span class="episode-num">${escapeHtml(l.name)}</span>
+        <span class="episode-title">Disponibilitat no confirmada</span>
+        <span class="episode-progress">Cerca ${ICON_CHEV_R}</span>
       </a>`).join('');
 
     content.innerHTML = `
@@ -1114,55 +1115,60 @@ async function renderDetail(id, opts) {
           ${(title.synopsis_ca || title.synopsis_fallback) ? `<p class="detail-synopsis">${escapeHtml(title.synopsis_ca || title.synopsis_fallback)}</p>` : ''}
           ${(title.genres && title.genres.length) ? `<div class="genres">${title.genres.map(g => `<span class="genre-tag">${escapeHtml(GENRE_LABELS[g] || g)}</span>`).join('')}</div>` : ''}
           <div class="detail-actions">
-            ${playTarget
-              ? `<button class="btn-play" id="playBtn" data-episode="${playTarget.id}">${ICON_PLAY_SMALL} Reproductor</button>`
-              : `<button class="btn-play btn-unavailable" id="playBtnOff" title="${escapeHtml(PLAY_UNAVAILABLE_TIP)}">${ICON_PLAY_SMALL} Reproductor</button>`}
-            <button class="btn-watch-detail ${state.watch.has(title.id) ? 'saved' : ''}" id="detailWatchBtn" data-watch-detail="${title.id}">
+            ${providers.length || searchLinks ? `<a class="${providers.length || !playTarget ? 'btn-play' : 'btn-arrow'}" href="#providers" id="providersBtn">On veure-ho ${ICON_CHEV_R}</a>` : ''}
+            ${playTarget ? `<button class="${providers.length ? 'btn-arrow' : 'btn-play'}" id="playBtn" data-episode="${escapeHtml(playTarget.id)}">${ICON_PLAY_SMALL} Reprodueix</button>` : ''}
+            <button class="btn-watch-detail ${state.watch.has(title.id) ? 'saved' : ''}" id="detailWatchBtn" aria-pressed="${state.watch.has(title.id)}" data-watch-detail="${escapeHtml(title.id)}">
               <span class="win-ico">${state.watch.has(title.id) ? ICON_HEART_FILL : ICON_HEART_EMPTY}</span>
               <span class="win-txt">${state.watch.has(title.id) ? 'A la meva llista' : 'Desa a la meva llista'}</span>
             </button>
           </div>
         </div>
       </div>
-      ${providers.length ? `
-      <div class="episodes">
-        <h2>On veure-ho en català</h2>
-        <div class="episode-list">${providerRows}</div>
-      </div>` : ''}
-      ${searchLinks ? `
-      <div class="episodes">
-        <h2>No el trobes? Cerca'l aquí</h2>
-        <div class="episode-list">${searchLinks}</div>
-      </div>` : ''}
+      <section class="episodes provider-section" id="providers" tabindex="-1">
+        <h2>On veure-ho legalment</h2>
+        ${providerRows ? `<p class="provider-explanation">Comprova l’idioma disponible a la plataforma abans de veure el títol.</p><div class="episode-list">${providerRows}</div>` : `<p class="provider-explanation">No tenim cap plataforma confirmada per a aquest títol.</p>`}
+        ${!playTarget ? `<p class="provider-explanation">La reproducció integrada només està disponible per a obres amb drets lliures.</p>` : ''}
+        ${searchLinks ? `<h3>Altres llocs on cercar</h3><div class="episode-list">${searchLinks}</div>` : ''}
+      </section>
     `;
 
     $('#backBtn').onclick = () => {
     if (history.state && history.state.h && location.pathname !== '/') history.back();
-    else if (history.length > 1) history.back();
     else setSection('inici');
   };
     $('#playBtn')?.addEventListener('click', (e) => openPlayer(e.currentTarget.dataset.episode, title));
-    $('#playBtnOff')?.addEventListener('click', () => toast(PLAY_UNAVAILABLE_TIP, 'error'));
+    $('#providersBtn')?.addEventListener('click', e => {
+      e.preventDefault();
+      $('#providers').focus({ preventScroll: true });
+      $('#providers').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+    });
     $('#detailWatchBtn')?.addEventListener('click', async (e) => {
-      const id = e.currentTarget.dataset.watchDetail;
+      const btn = e.currentTarget;
+      const id = btn.dataset.watchDetail;
       await toggleWatch(id, null);
+      if (!btn.isConnected) return;
       const saved = state.watch.has(id);
-      e.currentTarget.classList.toggle('saved', saved);
-      e.currentTarget.querySelector('.win-ico').innerHTML = saved ? ICON_HEART_FILL : ICON_HEART_EMPTY;
-      e.currentTarget.querySelector('.win-txt').textContent = saved ? 'A la meva llista' : 'Desa a la meva llista';
+      btn.classList.toggle('saved', saved);
+      btn.setAttribute('aria-pressed', String(saved));
+      btn.querySelector('.win-ico').innerHTML = saved ? ICON_HEART_FILL : ICON_HEART_EMPTY;
+      btn.querySelector('.win-txt').textContent = saved ? 'A la meva llista' : 'Desa a la meva llista';
     });
   } catch (e) {
+    if (version !== viewVersion) return;
     content.innerHTML = `<div class="empty">Error carregant el títol: ${escapeHtml(e.message)}</div>`;
   }
 }
 
 /** Reproducció directa des d'una targeta de "Continuar veient". */
 async function openPlayerDirect(episodeId) {
+  const version = ++viewVersion;
   try {
     const items = await api('/api/continue-watching');
+    if (version !== viewVersion) return;
     const item = items.find(x => x.episode_id === episodeId);
     if (item) {
-      const title = withPlayableEpisode(await api(`/api/titles/${item.title_id}`));
+      const title = withPlayableEpisode(await api(`/api/titles/${encodeURIComponent(item.title_id)}`));
+      if (version !== viewVersion) return;
       if (title.episodes?.length) {
         openPlayer(episodeId, title);
         return;
@@ -1172,7 +1178,7 @@ async function openPlayerDirect(episodeId) {
     console.error('Error obrint episodi:', e);
   }
   // Episodi no trobat o no reproduïble (per exemple en recarregar una URL directa)
-  if (location.pathname.startsWith('/reproductor/')) navigateTo('/');
+  if (version === viewVersion && location.pathname.startsWith('/reproductor/')) setSection('inici');
 }
 
 function stageEnterFullscreen() {
@@ -1560,6 +1566,7 @@ function closePlayerMenus() {
 }
 
 function savePrefs(prefs) {
+  if (!activeProfileId()) return;
   fetch('/api/me/preferences', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...requestHeaders() },
@@ -1860,6 +1867,7 @@ function refreshSpeedMenu(state, video) {
 }
 
 function postProgress(episodeId, positionSeconds, completed) {
+  if (!activeProfileId()) return;
   fetch('/api/progress', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...requestHeaders() },
@@ -1893,7 +1901,7 @@ function closePlayer() {
 
 // ——— Perfils (RF-13) ———
 // ——— Gestió del compte (perfils) ———
-function activeProfileId() { return localStorage.getItem(PROFILE_KEY) || ''; }
+function activeProfileId() { return activeAccount?.id || ''; }
 
 function profileInitial(name) { return (name || '?').trim().charAt(0).toUpperCase() || '?'; }
 
@@ -1909,6 +1917,7 @@ function setAuthMode(mode) {
   $('#authSubmit').textContent = isSignup ? 'Registra\'t' : 'Inicia sessió';
   $('#authSwitch').textContent = isSignup ? 'Ja tens compte? Inicia sessió' : 'No tens compte? Registra\'t';
   $('#authPassword').autocomplete = isSignup ? 'new-password' : 'current-password';
+  $('#authName').maxLength = isSignup ? 20 : 128;
   $('#confirmField').hidden = !isSignup;
 }
 
@@ -1938,6 +1947,8 @@ function openAuth(mode) {
   setTimeout(() => $('#authName').focus(), 30);
 }
 function closeAuth() {
+  $('#authPassword').value = '';
+  $('#authPassword2').value = '';
   $('#authOverlay').classList.add('hidden');
 }
 
@@ -1946,9 +1957,10 @@ function validateAuthForm() {
   const name = $('#authName').value.trim();
   const password = $('#authPassword').value;
   if (!name) return "Omple el nom d'usuari.";
-  if (!USERNAME_RE.test(name)) return "El nom d'usuari ha de tenir 3-20 caràcters (lletres, números, punt, guió o guió baix).";
+  if (authMode === 'signup' && !USERNAME_RE.test(name)) return "El nom d'usuari ha de tenir 3-20 caràcters (lletres, números, punt, guió o guió baix).";
   if (!password) return 'Omple la contrasenya.';
-  if (password.length < 6) return 'La contrasenya ha de tenir com a mínim 6 caràcters.';
+  if (authMode === 'signup' && password.length < 8) return 'La contrasenya ha de tenir com a mínim 8 caràcters.';
+  if (password.length > (authMode === 'signup' ? 128 : 1024)) return 'La contrasenya és massa llarga.';
   if (authMode === 'signup') {
     const confirm = $('#authPassword2').value;
     if (!confirm) return 'Confirma la contrasenya.';
@@ -1961,7 +1973,7 @@ function setAuthFieldHints() {
   // Missatges només quan el camp no compleix (res de text per defecte)
   const name = $('#authName').value.trim();
   const nameHint = $('#authNameHint');
-  if (name && !USERNAME_RE.test(name)) {
+  if (authMode === 'signup' && name && !USERNAME_RE.test(name)) {
     nameHint.textContent = "El nom ha de tenir 3-20 caràcters: lletres, números, punt, guió o guió baix";
     nameHint.classList.add('auth-hint-error');
   } else {
@@ -1971,8 +1983,8 @@ function setAuthFieldHints() {
 
   const p1 = $('#authPassword').value;
   const p1Hint = $('#authPasswordHint');
-  if (p1 && p1.length < 6) {
-    p1Hint.textContent = 'La contrasenya ha de tenir com a mínim 6 caràcters';
+  if (authMode === 'signup' && p1 && p1.length < 8) {
+    p1Hint.textContent = 'La contrasenya ha de tenir com a mínim 8 caràcters';
     p1Hint.classList.add('auth-hint-error');
   } else {
     p1Hint.textContent = '';
@@ -1991,20 +2003,30 @@ function setAuthFieldHints() {
     }
   }
 }
-function setSession(id, name) {
-  localStorage.setItem(PROFILE_KEY, id);
-  localStorage.setItem('hermes.activeName', name);
-  loadWatchlist();
-  loadAnimePrefFromServer();
-  updateAuthUI();
+async function setSession(me) {
+  state.watch.clear();
+  state.prefs = {};
+  applyMeToUI(me);
+  await Promise.all([loadWatchlist(), loadAnimePrefFromServer()]);
   setSection('inici');
 }
-function logout() {
-  localStorage.removeItem(PROFILE_KEY);
-  localStorage.removeItem('hermes.activeName');
-  localStorage.removeItem('hermes.activePhoto');
+function clearLocalAccount() {
+  activeAccount = null;
+  settingsMe = null;
+  state.watch.clear();
+  state.prefs = {};
+  localStorage.removeItem(ANIME_PREF_KEY);
   updateAuthUI();
-  applyRoute();
+}
+async function logout() {
+  try {
+    const r = await fetch('/api/logout', { method: 'POST', headers: requestHeaders() });
+    if (!r.ok) throw new Error(r.status);
+    clearLocalAccount();
+    applyRoute();
+  } catch {
+    toast('No s’ha pogut tancar la sessió. Torna-ho a provar.', 'error');
+  }
 }
 async function submitAuth() {
   const clientError = validateAuthForm();
@@ -2027,7 +2049,7 @@ async function submitAuth() {
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
     closeAuth();
-    setSession(data.id, data.display_name || name);
+    await setSession(data);
   } catch (e) {
     $('#authError').textContent = e.message || 'Ha fallat la connexió. Torna-ho a provar.';
   } finally {
@@ -2038,9 +2060,9 @@ function updateAuthUI() {
   const logged = activeProfileId();
   $('#guestMenu').toggleAttribute('hidden', !!logged);
   $('#accountMenu').toggleAttribute('hidden', !logged);
-  const photo = localStorage.getItem('hermes.activePhoto') || '';
+  const photo = activeAccount?.photo || '';
   if (logged) {
-    const name = localStorage.getItem('hermes.activeName') || 'Compte';
+    const name = activeAccount?.display_name || 'Compte';
     renderUserAvatar($('#avatarLetter'), { display_name: name, photo });
     $('#profileName').textContent = name;
     const bu = $('#bottomUserLabel');
@@ -2097,8 +2119,11 @@ function setSection(section, opts) {
   state.section = section;
   state.page = 1;
   document.body.classList.toggle('on-home', section === 'inici');
-  document.querySelectorAll('.section-link').forEach(b =>
-    b.classList.toggle('active', b.dataset.section === section));
+  document.querySelectorAll('.section-link').forEach(b => {
+    const current = b.dataset.section === section;
+    b.classList.toggle('active', current);
+    if (current) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   // Canviar de secció netega la cerca activa (excepte quan venim de buscar)
   if (!opts.keepSearch) {
     state.search = '';
@@ -2112,14 +2137,41 @@ function setSection(section, opts) {
   renderLibrary();
 }
 
+/** Manté els diàlegs de compte accessibles per teclat sense canviar l'autenticació. */
+function initAccountDialogAccessibility() {
+  const dialogs = [$('#authOverlay'), $('#settingsOverlay')];
+  const background = [$('.topbar'), $('#app'), $('#bottomNav')];
+  let previousFocus = null;
+  let current = null;
+  const controls = dialog => [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])')]
+    .filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0);
+  function sync() {
+    const next = dialogs.find(dialog => !dialog.classList.contains('hidden'));
+    if (next === current || (!next && !current)) return;
+    if (next && !current) previousFocus = document.activeElement;
+    current = next || null;
+    background.forEach(el => { if (el) el.inert = Boolean(current); });
+    if (current) { if (!current.contains(document.activeElement)) controls(current)[0]?.focus(); }
+    else if (previousFocus?.isConnected) { previousFocus.focus({ preventScroll: true }); previousFocus = null; }
+  }
+  const observer = new MutationObserver(sync);
+  dialogs.forEach(dialog => observer.observe(dialog, { attributes: true, attributeFilter: ['class'] }));
+  document.addEventListener('keydown', e => {
+    if (!current) return;
+    if (e.key === 'Escape') { e.preventDefault(); current === dialogs[0] ? closeAuth() : closeSettings(); return; }
+    if (e.key !== 'Tab') return;
+    const items = controls(current);
+    if (!items.length) return;
+    if (e.shiftKey && document.activeElement === items[0]) { e.preventDefault(); items.at(-1).focus(); }
+    else if (!e.shiftKey && document.activeElement === items.at(-1)) { e.preventDefault(); items[0].focus(); }
+  });
+}
+
 // Inicialització
 function init() {
-  loadAnimePrefFromServer();
+  // Neteja l'antiga identitat local que permetia suplantar comptes.
+  for (const key of ['hermes.activeProfile', 'hermes.activeName', 'hermes.activePhoto']) localStorage.removeItem(key);
   updateAnimeToggleUI();
-  // Sincronitza nom/foto del compte actiu (la foto viva a la navbar)
-  if (activeProfileId()) {
-    api('/api/me').then(applyMeToUI).catch(() => {});
-  }
   document.querySelectorAll('.section-link').forEach(btn => {
     btn.onclick = () => setSection(btn.dataset.section);
   });
@@ -2157,7 +2209,10 @@ function init() {
   });
 
   // ── Cerca de la navbar (barra fixa) ──
+  let navSearchTimer;
   $('#navbarSearch').addEventListener('input', () => {
+    clearTimeout(navSearchTimer);
+    const version = ++viewVersion;
     state.search = $('#navbarSearch').value.trim();
     state.page = 1;
     if (state.section === 'inici') {
@@ -2166,7 +2221,7 @@ function init() {
       document.body.classList.remove('on-home');
       navigateTo('/cataleg');
     }
-    renderLibrary();
+    navSearchTimer = setTimeout(() => { if (version === viewVersion) renderLibrary(); }, 140);
   });
 
   // Perfil: obre la secció d'usuari (PC i mòbil)
@@ -2179,6 +2234,7 @@ function init() {
     $('#guestDropdown').setAttribute('hidden', '');
   });
   initSettingsModal();
+  initAccountDialogAccessibility();
 
   // Botó de cerca a la barra inferior (mòbil): porta a la benvinguda i, si ja hi som, enfoca la barra
   $('#bottomSearchBtn').addEventListener('click', (e) => {
@@ -2186,12 +2242,11 @@ function init() {
     if (state.section !== 'inici') {
       state.search = '';
       setSection('inici');
-      return;
     }
     const input = $('#searchInput');
     if (input) {
       input.focus();
-      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      input.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
     }
   });
 
@@ -2208,6 +2263,8 @@ function init() {
     // Targetes de "Continuar veient": reproducció directa
     const cont = e.target.closest('.continue-card[data-episode]');
     if (cont) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
       openPlayerDirect(cont.dataset.episode);
       return;
     }
@@ -2222,7 +2279,11 @@ function init() {
       return;
     }
 
-    if (card) return renderDetail(card.dataset.id);
+    if (card && e.target.closest('.card-link')) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      return renderDetail(card.dataset.id);
+    }
   });
 
   // Router: el botó "endarrere" del navegador navega dins l'app.
@@ -2278,8 +2339,14 @@ function init() {
 }
 
 /** Mostra la vista segons la ruta actual de la URL (amb router). */
-function initLibrary() {
-  if (activeProfileId()) loadWatchlist();
+async function initLibrary() {
+  try {
+    const me = await api('/api/me');
+    if (me) {
+      applyMeToUI(me);
+      await Promise.all([loadWatchlist(), loadAnimePrefFromServer()]);
+    }
+  } catch { /* el catàleg no exigeix sessió */ }
   applyRoute();
 }
 
