@@ -1,0 +1,33 @@
+name: Importació temporal Google i PQC
+on:
+  push:
+    branches: [google-pqc-2026-12-28]
+    paths: ['.github/workflows/hermes-one-time.yml']
+permissions:
+  contents: write
+jobs:
+  apply-verified-patch:
+    if: github.actor == 'filldemaia'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - name: Aplica la revisió verificada només a la branca de Google i PQC
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'filldemaia/hermes'
+          test "$GITHUB_REF" = 'refs/heads/google-pqc-2026-12-28'
+          git merge-base --is-ancestor 8e4cf30c52f6c33680baed6d5735c7fbc4e7d292 HEAD
+          echo '9915273d2d712b643192e8b860b3715fb2ba99b45b5e873d21a1cb440638d01e  hermes-google-pqc.patch' | sha256sum -c -
+          git apply --index --check hermes-google-pqc.patch
+          git apply --index hermes-google-pqc.patch
+          git rm hermes-google-pqc.patch
+          git diff --cached --check
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Integra Google OpenID Connect i preparació postquàntica'
+          git push origin HEAD:refs/heads/google-pqc-2026-12-28
