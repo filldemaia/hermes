@@ -1,30 +1,32 @@
 # Hermes
 
-**Catàleg audiovisual de produccions catalanes.** Un catàleg de pel·lícules i sèries
-**amb idioma original català**, excloent-ne les produccions estrangeres doblades al català, pensat per dir-te **on pots veure cada contingut
-legalment** — 3Cat, FilminCAT, plataformes de subscripció, lloguer o compra —
-amb la possibilitat de reproduir directament el contingut de **drets lliures**
-que tinguis al disc.
+**Catàleg audiovisual de produccions catalanes.** Descobreix pel·lícules i sèries
+amb **idioma original català**, excloent-ne les produccions estrangeres doblades, i
+consulta on pots veure-les legalment. Hermes també permet reproduir contingut de
+drets lliures que tinguis al disc.
+
+## Estat del projecte
+
+Les dues fases de desenvolupament estan integrades a la branca principal. El 28/12/2026 es van superar les 47 proves automatitzades i les comprovacions de navegació en mòbil i escriptori. El desplegament al servidor públic encara no s'ha verificat.
+
+- **Accés amb Google:** implementat i provat amb identitats simulades; pendent de configurar un client OAuth real. L'accés local continua disponible.
+- **Criptografia postquàntica:** preparació del TLS híbrid i comprovador inclosos; pendent de verificar la negociació real entre el navegador, Cloudflare i l'origen. [Guia postquàntica](docs/post-quantum.md).
 
 ## Què fa
 
-- **Catàleg TMDb sincronitzat**: baixa automàticament totes les pel·lícules i
-  sèries amb idioma original català, amb títols, sinopsi, pòsters i fons. Es redescobreixen noves obres diàriament i es revisen regularment les fitxes i els proveïdors.
-- **On veure-ho**: cada fitxa mostra on és disponible (proveïdors de TMDb per a
-  la regió ES, que no confirma l’idioma de la pista) i fonts directes 3Cat quan hi ha una coincidència fiable. Es distingeixen les fonts directes, les dades de proveïdor i les cerques sense disponibilitat confirmada.
-- **Reproducció de contingut lliure**: els títols marcats com a `is_free` amb un
-  fitxer local es reprodueixen al reproductor integrat (àudio alternatiu via
-  remux ffmpeg, subtítols incrustats, velocitats, dreceres de teclat...).
-- **Animació:** la preferència d’anime existent es conserva, però mai incorpora obres estrangeres doblades.
-- **Comptes locals**: perfils amb contrasenya (scrypt), llista personal,
-  continuació de reproducció i preferències; sessions de servidor amb cookies HttpOnly i reautenticació en canvis sensibles. Vegeu [seguretat i desplegament](docs/security.md).
+- **Catàleg TMDb sincronitzat**: sincronitza les pel·lícules i sèries amb idioma original català, amb títols, sinopsi, pòsters i fons. Es redescobreixen noves obres diàriament i es revisen regularment les fitxes i els proveïdors.
+- **On veure-ho**: cada fitxa diferencia les fonts directes 3Cat amb coincidència fiable, els proveïdors de TMDb de la regió ES (que no confirmen l'idioma de la pista) i les cerques sense disponibilitat confirmada.
+- **Reproducció de contingut lliure**: els títols marcats com a `is_free` amb un fitxer local es reprodueixen al reproductor integrat (àudio alternatiu via remux ffmpeg, subtítols incrustats, velocitats, dreceres de teclat...).
+- **Animació:** la preferència d'anime existent es conserva, però mai incorpora obres estrangeres doblades.
+- **Comptes locals**: perfils amb contrasenya (scrypt), llista personal, continuació de reproducció i preferències; sessions de servidor amb cookies HttpOnly i reautenticació en canvis sensibles. Vegeu [seguretat i desplegament](docs/security.md).
+- **Accés amb Google opcional**: OpenID Connect amb el SDK oficial, sense vinculació automàtica de comptes ni emmagatzematge de tokens de Google.
 - **PWA**: instal·lable al mòbil amb icona pròpia i càrrega offline bàsica.
 
 ## Stack
 
 | Capa | Tecnologia |
 |------|------------|
-| Backend | Node.js + TypeScript + Express |
+| Backend | Node.js (22 o superior) + TypeScript + Express |
 | Base de dades | SQLite (better-sqlite3, WAL) |
 | Metadades | [The Movie Database (TMDb)](https://www.themoviedb.org/) API v3 |
 | Transcodificació | ffmpeg/ffprobe (remux per a àudio alternatiu) |
@@ -34,18 +36,22 @@ que tinguis al disc.
 
 ## Posada en marxa
 
-```bash
-# 1. Dependències
-npm ci
-apt install ffmpeg sqlite3
+Requisits: Node.js 22 o superior, npm i ffmpeg. Exemple per a una instal·lació nova en un entorn local; no sobreescriviu un `.env` existent ni hi publiqueu secrets.
 
-# 2. Variables d'entorn (cp .env.example .env si n'hi ha)
-cat > .env <<'EOF'
+```bash
+# 1. Dependències (Debian/Ubuntu)
+npm ci
+sudo apt install ffmpeg sqlite3
+
+# 2. Variables d'entorn: només si encara no existeix .env
+(umask 077; set -C; cat > .env <<'EOF'
+HOST=127.0.0.1
 PORT=3000
-DB_PATH=/opt/hermes/data/hermes.db
-REMUX_DIR=/opt/hermes/data/remux
+DB_PATH=./data/hermes.db
+REMUX_DIR=./data/remux
 TMDB_API_KEY=LA_TEVA_CLAU
 EOF
+)
 
 # 3. Base de dades + catàleg
 npm run db:init
@@ -53,15 +59,19 @@ npm run build && npm start
 # El sincronitzador TMDb corre en segon pla: originals en català primer,
 # després enriquiment (providers, detalls) i fonts externes (3Cat).
 
-# 4. Proves
+# 4. Proves (en un altre terminal)
 npm test
 ```
 
-Les proves automàtiques s’executen amb GitHub Actions. També es proven la navegació i els comptes reals en Chromium a mides de mòbil i escriptori (`node scripts/ui-smoke.cjs` i `node scripts/ui-auth-smoke.cjs`, amb una instal·lació local de Playwright).
+Obriu `http://127.0.0.1:3000` al navegador. Per omplir el catàleg cal una clau de TMDb vàlida.
+
+Les proves automàtiques s'executen amb GitHub Actions. També es proven la navegació i els comptes reals en Chromium a mides de mòbil i escriptori (`node scripts/ui-smoke.cjs` i `node scripts/ui-auth-smoke.cjs`, amb una instal·lació local de Playwright).
 
 ### Desplegament en producció
 
-Abans d’actualitzar, feu una còpia de seguretat de la base de dades; llegiu [seguretat i desplegament](docs/security.md). Els comptes existents amb contrasenya es conserven, però caldrà tornar a iniciar sessió. Configureu HTTPS i el proxy de confiança seguint la guia. L’accés amb Google és opcional i només es mostra amb un client OAuth web configurat; vegeu [la configuració de Google](docs/security.md#accés-opcional-amb-google).
+La configuració pressuposa que el projecte està instal·lat a `/opt/hermes`, existeix l'usuari de servei `hermes` i aquest té accés d'escriptura al directori de dades. Els directoris de la base de dades i remux han de correspondre a aquesta instal·lació.
+
+Abans d'actualitzar, feu una còpia de seguretat de la base de dades; llegiu [seguretat i desplegament](docs/security.md). Els comptes existents amb contrasenya es conserven, però caldrà tornar a iniciar sessió. Configureu HTTPS i el proxy de confiança seguint la guia. L'accés amb Google és opcional i només es mostra amb un client OAuth web configurat; vegeu [la configuració de Google](docs/security.md#accés-opcional-amb-google).
 
 ```bash
 cp deploy/hermes.service /etc/systemd/system/
@@ -98,18 +108,13 @@ deploy/
 
 ## Notes legals
 
-- Hermes **no distribueix ni allotja** cap obra protegida per drets d'autor.
-  És un catàleg que **enllaça** on veure cada contingut legalment.
-- La reproducció integrada queda reservada a contingut de **drets lliures**
-  (domini públic o llicències lliures) que l'explotador del servei allotgi.
-- Les marques i catàlegs citats (3Cat, FilminCAT, Prime Video, Netflix...)
-  pertanyen als seus titulars; els enllaços redirigeixen a les seves plataformes.
+- Hermes **no distribueix ni allotja** cap obra protegida per drets d'autor. És un catàleg que **enllaça** on veure cada contingut legalment.
+- La reproducció integrada queda reservada a contingut de **drets lliures** (domini públic o llicències lliures) que l'explotador del servei allotgi.
+- Les marques i catàlegs citats (3Cat, FilminCAT, Prime Video, Netflix...) pertanyen als seus titulars; els enllaços redirigeixen a les seves plataformes.
 
 ## Llicència
 
-El **codi font** es publica sota llicència **MIT** (vegeu [LICENSE](LICENSE)).
-Els continguts del catàleg (metadades, pòsters, obres) queden fora d'aquesta
-llicència i pertanyen als seus respectius titulars.
+El **codi font** es publica sota llicència **MIT** (vegeu [LICENSE](LICENSE)). Els continguts del catàleg (metadades, pòsters, obres) queden fora d'aquesta llicència i pertanyen als seus respectius titulars.
 
 ## Atribució
 
@@ -121,4 +126,4 @@ Aquest producte fa servir l'API de TMDb però no està avalat ni certificat per 
 
 ## Marca i desenvolupament
 
-El caduceu de Hermes (`public/assets/caduceus.svg`) deriva de la referència oficial escollida pel propietari; la silueta es conserva a les icones, favicon i càrrega. La interfície és fosca i platejada amb disseny accessible i adaptat al mòbil. Les regles d'Apple Design, Ponytail i el graf de Graphify s'integren al flux descrit a `AGENTS.md` i a les skills de projecte, sense dependències de producció d'IA.
+El caduceu de Hermes (`public/assets/caduceus.svg`) deriva de la referència oficial escollida pel propietari; la silueta es conserva a les icones, favicon i càrrega. La interfície és fosca i platejada amb disseny accessible i adaptat al mòbil. Les regles d'Apple Design, Ponytail i el graf de Graphify s'integren al flux descrit a `AGENTS.md` i a les skills de projecte, sense dependències de producció d'IA. OmniRoute queda documentat com a opció de l'entorn de desenvolupament, no com a integració activa del servei.
