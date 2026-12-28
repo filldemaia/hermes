@@ -16,7 +16,7 @@ upsertCatalogTitle(db, { tmdbId: 999001, type: 'movie', originalTitle: 'Pel·lí
 db.close();
 const port = 20000 + Math.floor(Math.random() * 30000);
 const base = `http://127.0.0.1:${port}`;
-const server = spawn(process.execPath, ['dist/index.js'], { cwd: join(__dirname, '..'), env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), DB_PATH: dbPath, TMDB_API_KEY: '', REMUX_DIR: join(temp, 'remux') }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['dist/index.js'], { cwd: join(__dirname, '..'), env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), DB_PATH: dbPath, TMDB_API_KEY: '', RATE_LIMIT: '1000', REMUX_DIR: join(temp, 'remux') }, stdio: 'ignore' });
 let browser;
 async function ready() {
   for (let i = 0; i < 80; i++) {
@@ -29,8 +29,8 @@ async function ready() {
   await ready();
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const password = 'Prova-local-2026!';
-  for (const [name, width, height] of [['mobile', 390, 844], ['desktop', 1440, 900]]) {
-    const page = await browser.newPage({ viewport: { width, height }, isMobile: name === 'mobile', hasTouch: name === 'mobile' });
+  for (const [name, width, height] of [['mobile320', 320, 640], ['mobile360', 360, 800], ['mobile390', 390, 844], ['mobile412', 412, 915], ['desktop', 1440, 900]]) {
+    const page = await browser.newPage({ viewport: { width, height }, isMobile: name.startsWith('mobile'), hasTouch: name.startsWith('mobile') });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(base + '/usuari');
@@ -60,11 +60,13 @@ async function ready() {
     assert.equal(await page.locator('#userListWrap .card').count(), 1);
     // Introduïm el canvi immediatament després d'obrir configuració per
     // detectar una resposta tardana que sobreescrigui el formulari.
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${name}: profile overflow`);
     await page.locator('#userGearBtn').click();
     await page.locator('#settingsName').fill('renamed_' + name);
     await page.locator('#settingsCurrentPassword').fill(password);
     await page.locator('#settingsSave').click();
     await page.waitForFunction(n => document.querySelector('#userPageName')?.textContent === n, 'renamed_' + name);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${name}: renamed profile overflow`);
     await page.locator('#settingsLogout').click();
     await page.locator('#userLoginBtn').waitFor();
     assert.ok(!(await page.context().cookies()).some(c => c.name === 'hermes_session'));
