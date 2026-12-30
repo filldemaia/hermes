@@ -28,3 +28,4 @@ jobs:
           export PLAYWRIGHT_MODULE="$RUNNER_TEMP/hermes-browser/node_modules/playwright"
           node scripts/ui-smoke.cjs
           node scripts/ui-auth-smoke.cjs
+          node scripts/ui-direct-smoke.cjs

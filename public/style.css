@@ -720,6 +720,7 @@ body.on-home { overflow-x: hidden; }
 .row-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.9rem; }
 .row-title { font-family: var(--title-font); font-size: 1.35rem; font-weight: 400; }
 .row-side { display: inline-flex; align-items: center; gap: 0.7rem; }
+.row-more { min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; padding: 0 0.4rem; font-size: 0.9rem; color: inherit; text-decoration: underline; text-underline-offset: 0.18em; }
 .row-arrows { display: inline-flex; gap: 0.3rem; }
 .row-arrow {
   display: inline-flex; align-items: center; justify-content: center;
@@ -849,6 +850,7 @@ body.on-home { overflow-x: hidden; }
 
 /* Barra de cerca incrustada a la vista de resultats (només mòbil: la topbar hi és amagada) */
 .search-inline { display: none; margin: 0.6rem 0 0.2rem; }
+.search-inline.search-direct { display: block; max-width: 40rem; }
 .search-inline input {
   width: 100%; padding: 0.7rem 1rem; border-radius: 12px;
   border: 1px solid var(--border); background: var(--surface); color: var(--text);

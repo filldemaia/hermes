@@ -213,6 +213,7 @@ async function toggleWatch(titleId, btn) {
 function buildQuery(extra = {}) {
   const params = new URLSearchParams();
   if (state.search) params.set('q', state.search);
+  if (state.section === '3cat') { params.set('direct', '1'); params.set('provider', '3cat'); }
   if (state.type) params.set('type', state.type);
   if (state.genre) params.set('genre', state.genre);
   if (state.year) params.set('year', state.year);
@@ -266,6 +267,7 @@ async function renderLibrary() {
   const sectionTitle = {
     'inici': 'Inici',
     'cataleg': 'Catàleg',
+    '3cat': 'Disponibles a 3Cat',
     'pel·lícules': 'Pel·lícules',
     'sèries': 'Sèries',
     'continuar': 'Continuar veient'
@@ -308,8 +310,8 @@ async function renderLibrary() {
       await renderHome(data.data, version);
     } else {
       // Cerca: graella amb scroll infinit (les pòsters carreguen en entrar a la vista)
-      const searchBar = isMobile() ? `
-        <div class="search-inline">
+      const searchBar = isMobile() || state.section === '3cat' ? `
+        <div class="search-inline${state.section === '3cat' ? ' search-direct' : ''}">
           <input type="search" id="inlineSearch" aria-label="Cerca produccions catalanes" value="${escapeHtml(state.search)}" placeholder="Cerca una producció catalana…" enterkeyhint="search" autocomplete="off">
         </div>` : '';
       content.innerHTML = `${searchBar}<h1 class="page-title">${state.search ? 'Resultats de la cerca' : sectionTitle}</h1>`;
@@ -320,8 +322,8 @@ async function renderLibrary() {
           if (e.key !== 'Enter') return;
           e.preventDefault();
           const q = inline.value.trim();
-          if (q) { state.search = q; renderLibrary(); }
-          else { state.search = ''; setSection('cataleg'); return; }
+          if (q) { state.search = q; state.page = 1; renderLibrary(); }
+          else { state.search = ''; setSection(state.section === '3cat' ? '3cat' : 'cataleg'); return; }
         });
       }
     }
@@ -370,12 +372,13 @@ async function renderCategoryPage(type, title, version) {
 }
 
 /** Bloc de filera horitzontal de pòsters (amb fletxes de desplaçament). */
-function rowSection(label, items, card = posterCard) {
+function rowSection(label, items, card = posterCard, browse = false) {
   return `
     <section class="row">
       <div class="row-head">
         <h2 class="row-title">${escapeHtml(label)}</h2>
         <div class="row-side">
+          ${browse ? '<a class="row-more" href="/3cat" data-section-link="3cat">Veure totes</a>' : ''}
           <span class="row-arrows">
             <button class="row-arrow" data-dir="-1" aria-label="Enrere">${ICON_CHEV_L}</button>
             <button class="row-arrow" data-dir="1" aria-label="Endavant">${ICON_CHEV_R}</button>
@@ -389,6 +392,10 @@ function rowSection(label, items, card = posterCard) {
 
 /** Activa les fletxes de totes les fileres del contenidor. */
 function wireRowArrows(root) {
+  root.querySelectorAll('[data-section-link]').forEach(link => link.addEventListener('click', e => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); setSection(link.dataset.sectionLink);
+  }));
   root.querySelectorAll('.row-arrow').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -416,11 +423,11 @@ function setupInfiniteGrid(content, firstPage, version) {
   sentinel.innerHTML = '<div class="loading">Carregant més títols…</div>';
   content.appendChild(sentinel);
 
-  const observer = new IntersectionObserver(async (entries) => {
+  async function loadNext() {
     if (version !== viewVersion) { observer.disconnect(); return; }
-    if (!entries[0].isIntersecting) return;
     if (sentinel.dataset.busy || sentinel.dataset.done) return;
     sentinel.dataset.busy = '1';
+    sentinel.innerHTML = '<div class="loading">Carregant m\u00e9s t\u00edtols...</div>';
     try {
       const next = Number(state.page) + 1;
       const d = await api(`/api/titles?${buildQuery({ page: next })}`);
@@ -433,10 +440,19 @@ function setupInfiniteGrid(content, firstPage, version) {
         sentinel.remove();
       }
     } catch {
-      sentinel.dataset.done = '1';
+      if (version !== viewVersion) { observer.disconnect(); return; }
+      observer.disconnect();
+      sentinel.innerHTML = '<button type="button" class="btn-arrow">Torna-ho a provar</button>';
+      sentinel.querySelector('button').addEventListener('click', async () => {
+        await loadNext();
+        if (version === viewVersion && sentinel.isConnected && !sentinel.querySelector('button')) observer.observe(sentinel);
+      }, { once: true });
     } finally {
       delete sentinel.dataset.busy;
     }
+  }
+  const observer = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) void loadNext();
   }, { rootMargin: '900px 0px' });
   observer.observe(sentinel);
 }
@@ -613,18 +629,25 @@ function renderWelcome(version) {
   const discovery = $('#welcomeDiscover');
   const direct = document.createElement('div');
   discovery.before(direct);
-  api('/api/titles?direct=1&provider=3cat&limit=12').then(d => {
-    if (version !== viewVersion || !d.data.length) return;
-    direct.className = 'welcome-discover';
-    direct.innerHTML = rowSection('Disponibles a 3Cat', d.data);
-    wireRowArrows(direct);
-  }).catch(() => {});
-  api(`/api/titles?sort=popularity&limit=12${showAnimeEnabled() ? '' : '&anime=0'}`).then(d => {
+  Promise.allSettled([
+    api('/api/titles?direct=1&provider=3cat&limit=12'),
+    api(`/api/titles?sort=popularity&limit=36${showAnimeEnabled() ? '' : '&anime=0'}`)
+  ]).then(([available, popular]) => {
     if (version !== viewVersion) return;
-    discovery.innerHTML = d.data.length ? rowSection('Descobreix produccions catalanes', d.data) : '<div class="empty">El catàleg encara no té títols.</div>';
-    wireRowArrows(discovery);
-  }).catch(() => {
-    if (version === viewVersion) discovery.innerHTML = '<div class="empty">No s’ha pogut carregar la selecció. Pots utilitzar la cerca o explorar el catàleg.</div>';
+    const directItems = available.status === 'fulfilled' ? available.value.data : [];
+    if (directItems.length) {
+      direct.className = 'welcome-discover';
+      direct.innerHTML = rowSection('Disponibles a 3Cat', directItems, posterCard, true);
+      wireRowArrows(direct);
+    }
+    const seen = new Set(directItems.map(t => t.id));
+    if (popular.status === 'fulfilled') {
+      const other = popular.value.data.filter(t => !seen.has(t.id)).slice(0, 12);
+      if (other.length) { discovery.innerHTML = rowSection('Descobreix produccions catalanes', other); wireRowArrows(discovery); }
+      else if (directItems.length) discovery.remove();
+      else discovery.innerHTML = '<div class="empty">El cat\u00e0leg encara no t\u00e9 t\u00edtols.</div>';
+    } else if (directItems.length) discovery.remove();
+    else discovery.innerHTML = '<div class="empty">No s\'ha pogut carregar la selecci\u00f3. Pots utilitzar la cerca o explorar el cat\u00e0leg.</div>';
   }).finally(() => discovery.removeAttribute('aria-busy'));
 }
 
@@ -701,14 +724,14 @@ async function renderHome(titles, version) {
   wireRowArrows(content);
 
   // Les fileres personals i les novetats no bloquegen el catàleg principal.
-  function appendRow(slot, label, request, card = posterCard) {
+  function appendRow(slot, label, request, card = posterCard, browse = false) {
     request.then(items => {
       if (version !== viewVersion || !items.length) return;
-      slot.innerHTML = rowSection(label, items, card);
+      slot.innerHTML = rowSection(label, items, card, browse);
       wireRowArrows(slot);
     }).catch(() => {});
   }
-  appendRow($('#homeDirect'), 'Disponibles a 3Cat', api('/api/titles?direct=1&provider=3cat&limit=24').then(d => d.data));
+  appendRow($('#homeDirect'), 'Disponibles a 3Cat', api('/api/titles?direct=1&provider=3cat&limit=24').then(d => d.data), posterCard, true);
   if (activeProfileId()) {
     appendRow($('#homeContinue'), 'Continuar veient', api('/api/continue-watching'), continueCard);
     appendRow($('#homeWatch'), 'La meva llista', api('/api/me/watchlist'));
@@ -2104,6 +2127,7 @@ function updateAuthUI() {
 const SECTION_ROUTES = {
   'inici': '/',
   'cataleg': '/cataleg',
+  '3cat': '/3cat',
   'pel·lícules': '/pelicules',
   'sèries': '/series',
   'continuar': '/continuar',
