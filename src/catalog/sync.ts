@@ -78,6 +78,10 @@ function key(): string {
   return k;
 }
 
+class TmdbHttpError extends Error {
+  constructor(readonly status: number, path: string) { super(`TMDb HTTP ${status} a ${path}`); }
+}
+
 async function tmdbJson(path: string, params: Record<string, string> = {}, retries = 2): Promise<any> {
   const qs = new URLSearchParams({ api_key: key(), language: 'ca-ES', ...params });
   const res = await fetch(`${BASE}${path}?${qs}`, { signal: AbortSignal.timeout(15000) });
@@ -86,7 +90,7 @@ async function tmdbJson(path: string, params: Record<string, string> = {}, retri
     await sleep(Math.min(30, Math.max(0, Number.isFinite(retry) ? retry : 2)) * 1000 + 250);
     return tmdbJson(path, params, retries - 1);
   }
-  if (!res.ok) throw new Error(`TMDb HTTP ${res.status} a ${path}`);
+  if (!res.ok) throw new TmdbHttpError(res.status, path);
   return res.json();
 }
 
@@ -247,8 +251,9 @@ async function syncDetails(db: Database.Database): Promise<number> {
           detailsSynced: 1,
         });
       }
-    } catch {
-      failed++;
+    } catch (e) {
+      if (e instanceof TmdbHttpError && e.status === 404) dbq.markMissingDetails(db, row.id);
+      else failed++;
     }
     await sleep(REQ_DELAY_MS);
   }
@@ -307,6 +312,7 @@ export function syncStatus(db: Database.Database): Record<string, unknown> {
     lastOk: dbq.getSyncState(db, 'sync_last_ok'),
     lastError: dbq.getSyncState(db, 'sync_last_error') || null,
     pendingDetails: dbq.countPendingDetails(db),
+    missingDetails: dbq.countMissingDetails(db),
     originalsMoviePage: dbq.getSyncState(db, 'originals_movie_page'),
     originalsMovieLastOk: dbq.getSyncState(db, 'originals_movie_last_ok'),
     originalsSeriesPage: dbq.getSyncState(db, 'originals_series_page'),

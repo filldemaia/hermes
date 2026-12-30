@@ -15,6 +15,7 @@ Les dues fases de desenvolupament estan integrades a la branca principal. El 28/
 ## Què fa
 
 - **Catàleg TMDb sincronitzat**: sincronitza les pel·lícules i sèries amb idioma original català, amb títols, sinopsi, pòsters i fons. Es redescobreixen noves obres diàriament i es revisen regularment les fitxes i els proveïdors.
+- **Fitxes retirades de TMDb:** es conserven les dades i llistes personals, s'amaga la disponibilitat antiga i es reintenta la verificació al cap de set dies.
 - **Disponibles a 3Cat:** selecció i pàgina completa de les fonts directes recents, amb cerca de títols sense accents i cap doblatge estranger.
 - **On veure-ho**: cada fitxa diferencia les fonts directes 3Cat amb coincidència fiable, els proveïdors de TMDb de la regió ES (que no confirmen l'idioma de la pista) i les cerques sense disponibilitat confirmada.
 - **Reproducció de contingut lliure**: els títols marcats com a `is_free` amb un fitxer local es reprodueixen al reproductor integrat (àudio alternatiu via remux ffmpeg, subtítols incrustats, velocitats, dreceres de teclat...).

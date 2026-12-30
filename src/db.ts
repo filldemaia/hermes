@@ -156,6 +156,7 @@ CREATE INDEX IF NOT EXISTS idx_watchlist_user ON watchlist(user_id);
   }
   if (!tcol.includes('details_checked_at')) db.exec('ALTER TABLE titles ADD COLUMN details_checked_at TEXT');
   if (!tcol.includes('providers_checked_at')) db.exec('ALTER TABLE titles ADD COLUMN providers_checked_at TEXT');
+  if (!tcol.includes('details_missing_at')) db.exec('ALTER TABLE titles ADD COLUMN details_missing_at TEXT');
   db.exec('CREATE INDEX IF NOT EXISTS idx_titles_original_language ON titles(original_language)');
 
   migrateGenresToCa(db);
@@ -276,6 +277,7 @@ export function upsertCatalogTitle(db: Database.Database, t: CatalogUpsert): voi
                                   AND COALESCE(titles.original_language, '') != 'ca' THEN 0
                              ELSE MAX(titles.details_synced, excluded.details_synced) END,
        details_checked_at = COALESCE(excluded.details_checked_at, titles.details_checked_at),
+       details_missing_at = CASE WHEN excluded.details_synced = 1 THEN NULL ELSE titles.details_missing_at END,
        providers_checked_at = COALESCE(excluded.providers_checked_at, titles.providers_checked_at),
        updated_at = datetime('now')`
   ).run(
@@ -303,9 +305,10 @@ export function upsertCatalogTitle(db: Database.Database, t: CatalogUpsert): voi
 }
 
 /** Noves fitxes i originals amb metadades o disponibilitat antigues. */
-const DETAILS_DUE = `details_synced = 0 OR (original_language = 'ca' AND (
+const DETAILS_DUE = `(details_synced = 0 OR (original_language = 'ca' AND (
   details_checked_at IS NULL OR datetime(details_checked_at) <= datetime('now', '-7 days') OR
-  providers_checked_at IS NULL OR datetime(providers_checked_at) <= datetime('now', '-7 days')))`;
+  providers_checked_at IS NULL OR datetime(providers_checked_at) <= datetime('now', '-7 days'))))
+  AND (details_missing_at IS NULL OR datetime(details_missing_at) <= datetime('now', '-7 days'))`;
 
 export function pendingDetails(db: Database.Database): { id: string; tmdb_id: number; type: string }[] {
   return db.prepare(`SELECT id, tmdb_id, type FROM titles WHERE ${DETAILS_DUE}
@@ -317,8 +320,16 @@ export function countPendingDetails(db: Database.Database): number {
 }
 
 /** Refresca la classificació sense esborrar la llista o el progrés d'usuaris. */
+export function markMissingDetails(db: Database.Database, id: string): void {
+  db.prepare('UPDATE titles SET details_missing_at = ? WHERE id = ?').run(new Date().toISOString(), id);
+}
+
+export function countMissingDetails(db: Database.Database): number {
+  return (db.prepare("SELECT COUNT(*) AS c FROM titles WHERE original_language = 'ca' AND details_missing_at IS NOT NULL").get() as { c: number }).c;
+}
+
 export function markNonCatalanTitle(db: Database.Database, id: string, language: string): void {
-  db.prepare(`UPDATE titles SET original_language = ?, details_synced = 1, details_checked_at = ? WHERE id = ?`)
+  db.prepare(`UPDATE titles SET original_language = ?, details_synced = 1, details_checked_at = ?, details_missing_at = NULL WHERE id = ?`)
     .run(language, new Date().toISOString(), id);
 }
 
@@ -376,7 +387,7 @@ export function listTitles(db: Database.Database, f: TitleFilters): { data: Reco
     params.push(f.free ? 1 : 0);
   }
   if (f.provider && !f.direct) {
-    where.push("(t.provider_data LIKE ? OR EXISTS (SELECT 1 FROM title_sources s WHERE s.title_id = t.id AND s.provider = lower(?)))");
+    where.push("((t.details_missing_at IS NULL AND t.provider_data LIKE ?) OR EXISTS (SELECT 1 FROM title_sources s WHERE s.title_id = t.id AND s.provider = lower(?)))");
     params.push(`%${f.provider}%`, f.provider);
   }
   if (f.q) {
@@ -397,6 +408,7 @@ export function listTitles(db: Database.Database, f: TitleFilters): { data: Reco
 function parseRow(r: Record<string, unknown>): Record<string, unknown> {
   const row: Record<string, unknown> = { ...r, genres: JSON.parse(String(r.genres || '[]')), episode_count: 0 };
   row.playable = !!row.is_free && !!row.file_path;
+  if (row.details_missing_at) row.provider_data = null;
   return row;
 }
 
@@ -405,7 +417,7 @@ export function getTitle(db: Database.Database, id: string): Record<string, unkn
   if (!t) return null;
   const row = parseRow(t);
   const displayTitle = String(t.catalan_title || t.original_title || '');
-  row.providers = getProvidersFor(db, id, String(t.provider_data || ''), displayTitle, typeof t.providers_checked_at === 'string' ? t.providers_checked_at : null);
+  row.providers = getProvidersFor(db, id, String(row.provider_data || ''), displayTitle, typeof t.providers_checked_at === 'string' ? t.providers_checked_at : null);
   row.search_links = getSearchLinksFor(db, id, displayTitle);
   return row;
 }

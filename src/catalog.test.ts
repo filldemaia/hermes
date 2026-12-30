@@ -233,3 +233,37 @@ test('search includes missing artwork and folds accents without treating wildcar
   assert.deepEqual(query("l'altra"), [201]);
   assert.deepEqual(query('%'), [202]);
 });
+
+
+test('a removed TMDb record is deferred, preserves the list, hides old providers and recovers', async (t) => {
+  const db = fixture(t); withKey(t); noDiscover(db);
+  add(db, 401, 'Previously indexed film', 'movie', 'ca', OLD_PROVIDER);
+  db.prepare('UPDATE titles SET details_checked_at = ?, providers_checked_at = ?').run(STALE, STALE);
+  db.prepare("INSERT INTO users (id, display_name) VALUES ('u', 'User')").run();
+  dbq.setWatchlist(db, 'u', 'tmdb-movie-401', true);
+  let removed = true, attempts = 0;
+  mocked(t, url => {
+    if (url.pathname === '/3/movie/401') {
+      attempts++;
+      return removed ? new Response('{}', { status: 404 }) : Response.json({ ...details(401, 'Previously indexed film'), 'watch/providers': { results: { ES: { link: 'https://www.themoviedb.org/movie/401/watch', free: [{provider_name:'3Cat'}] } } } });
+    }
+    return url.pathname.includes('pellicules') ? html([item('Previously indexed film', 'film')]) : html([item('Other series', 'series', 'series')]);
+  });
+  await runCatalogSync(db);
+  assert.equal(syncStatus(db).lastError, null);
+  assert.equal(syncStatus(db).missingDetails, 1);
+  assert.equal(dbq.countPendingDetails(db), 0);
+  assert.deepEqual(dbq.getWatchlistIds(db, 'u'), ['tmdb-movie-401']);
+  assert.equal(dbq.getTitle(db, 'tmdb-movie-401')?.provider_data, null);
+  assert.equal(dbq.listTitles(db, {provider:'Netflix', page:1, limit:20}).total, 0);
+  assert.equal((dbq.getTitle(db, 'tmdb-movie-401')?.providers as dbq.ProviderEntry[])[0].source, '3cat');
+  await runCatalogSync(db);
+  assert.equal(attempts, 1);
+  db.prepare('UPDATE titles SET details_missing_at = ?').run(STALE);
+  removed = false;
+  await runCatalogSync(db);
+  assert.equal(attempts, 2);
+  assert.equal(syncStatus(db).missingDetails, 0);
+  assert.ok(dbq.getTitle(db, 'tmdb-movie-401')?.provider_data);
+  assert.equal(dbq.countPendingDetails(db), 0);
+});

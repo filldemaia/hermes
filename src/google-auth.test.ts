@@ -79,7 +79,14 @@ OAuth2Client.prototype.getToken = async function(opts) {
   for(let i=0;i<80;i++) { try { if ((await fetch(base)).ok) return; } catch {} await new Promise(r=>setTimeout(r,100)); }
   throw new Error('Test server not ready: ' + logs);
 });
-after(() => { child?.kill('SIGTERM'); fs.rmSync(tmp, { recursive: true, force: true }); });
+after(async () => {
+  if (child && child.exitCode === null && child.signalCode === null) {
+    const exited = new Promise<void>(resolve => child.once('exit', () => resolve()));
+    child.kill('SIGTERM');
+    await exited;
+  }
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+});
 const proxyHeaders = { Host: 'hermes.example.test', 'X-Forwarded-Proto': 'https' };
 const send = (route: string, extra: { method?: string; headers?: Record<string, string>; body?: string } = {}) => new Promise<Response>((resolve, reject) => {
   const request = http.request(base+route, { method: extra.method || 'GET', headers: { ...proxyHeaders, ...extra.headers, ...(extra.body ? { 'Content-Length': Buffer.byteLength(extra.body).toString() } : {}) } }, response => {

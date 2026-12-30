@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,10 +17,7 @@ const Database = require('better-sqlite3') as typeof import('better-sqlite3');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hermes-it-'));
 const dbPath = path.join(tmp, 'test.db');
-let server: {
-  kill(signal?: NodeJS.Signals | number): void;
-  stderr: NodeJS.ReadableStream | null;
-} | null = null;
+let server: ChildProcess | null = null;
 let port = 0;
 let base = '';
 let errLog = '';
@@ -205,13 +202,14 @@ before(async () => {
   cookie = login.headers.get('set-cookie')!.split(';')[0];
 });
 
-after(() => {
-  server?.kill('SIGTERM');
-  try {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  } catch {
-    /* best effort */
+after(async () => {
+  const child = server;
+  if (child && child.exitCode === null && child.signalCode === null) {
+    const exited = new Promise<void>(resolve => child.once('exit', () => resolve()));
+    child.kill('SIGTERM');
+    await exited;
   }
+  fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 // ── Catàleg ─────────────────────────────────────────────────────────────────

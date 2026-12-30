@@ -1170,6 +1170,7 @@ async function renderDetail(id, opts) {
       </div>
       <section class="episodes provider-section" id="providers" tabindex="-1">
         <h2>On veure-ho legalment</h2>
+        ${title.details_missing_at ? '<p class="provider-explanation">TMDb ja no retorna aquesta fitxa. Conservem les dades anteriors; les fonts directes es comproven per separat.</p>' : ''}
         ${providerRows ? `<p class="provider-explanation">Comprova l’idioma disponible a la plataforma abans de veure el títol.</p><div class="episode-list">${providerRows}</div>` : `<p class="provider-explanation">No tenim cap plataforma confirmada per a aquest títol.</p>`}
         ${!playTarget ? `<p class="provider-explanation">La reproducció integrada només està disponible per a obres amb drets lliures.</p>` : ''}
         ${searchLinks ? `<h3>Altres llocs on cercar</h3><div class="episode-list">${searchLinks}</div>` : ''}
