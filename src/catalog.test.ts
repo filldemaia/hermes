@@ -32,7 +32,10 @@ function withKey(t: TestContext): void {
 function html(items: unknown[]): Response {
   return new Response(`<script type="application/json" id="__NEXT_DATA__">${JSON.stringify({ props: { items } })}</script>`);
 }
-const item = (titol: string, nom_friendly: string) => ({ titol, nom_friendly });
+const item = (titol: string, slug: string, type: 'movie' | 'series' = 'movie') => ({
+  titol, id: 1234, idiomes: [{ id: 'PU_CATALA' }],
+  ...(type === 'movie' ? { nom_friendly: slug, tipologia: 'DTY_VIDEO_MM' } : { nombonic: slug, tipologia: 'PTVC_PROGRAMA' }),
+});
 function mocked(t: TestContext, fn: (url: URL) => Response) {
   return t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => fn(new URL(typeof input === 'string' || input instanceof URL ? input : input.url)));
 }
@@ -81,7 +84,7 @@ test('descobreix de nou després d’un estat done antic, ignora doblatges i rev
     if (url.pathname === '/3/movie/5') return Response.json(details(5, 'Filme incorrectament classificat', 'pt'));
     if (url.pathname === '/3/tv/3') return Response.json({ ...details(3, 'Sèrie catalana'), 'watch/providers': { results: { ES: { link: 'https://www.themoviedb.org/tv/3/watch', rent: [{ provider_name: 'Apple TV Store' }] } } } });
     if (url.pathname.includes('pellicules')) return html([item('Film català renovat', 'film-catala')]);
-    if (url.pathname.includes('series')) return html([item('Sèrie catalana', 'serie-catalana')]);
+    if (url.pathname.includes('series')) return html([item('Sèrie catalana', 'serie-catalana', 'series')]);
     assert.fail(`Petició inesperada: ${url.pathname}`);
   });
   await runCatalogSync(db);
@@ -124,7 +127,7 @@ test('discover reprèn la pàgina fallida sense congelar altres tipus de catàle
       const id = Number(url.pathname.split('/').pop());
       return Response.json({ ...details(id, ['','Film català','Segon film català','Sèrie catalana'][id]), 'watch/providers': { results: {} } });
     }
-    return html([item('Film català', 'film-catala'), item('Sèrie catalana', 'serie-catalana')]);
+    return html([item('Film català', 'film-catala'), item('Sèrie catalana', 'serie-catalana', 'series')]);
   });
   await runCatalogSync(db);
   assert.equal(dbq.getSyncState(db, 'originals_movie_page'), '2');
@@ -177,7 +180,7 @@ test('3Cat substitueix fonts atòmicament, no enllaça doblatges/ambigüitats i 
   let broken = true;
   mocked(t, url => url.pathname.includes('pellicules')
     ? broken ? new Response('<html>error</html>') : html([item('Film català', 'nou'), item('Doblada', 'foreign'), item('Ambigua', 'ambigu')])
-    : html([item('Sèrie catalana', 'serie')]));
+    : html([item('Sèrie catalana', 'serie', 'series')]));
   await assert.rejects(sync3CatSources(db), /catàleg estructurat/);
   assert.equal(sourceSyncStatus(db).last3CatOk, STALE);
   const oldSource = db.prepare("SELECT url FROM title_sources WHERE title_id = 'tmdb-movie-1'").get();
@@ -190,8 +193,43 @@ test('3Cat substitueix fonts atòmicament, no enllaça doblatges/ambigüitats i 
   db.exec('DROP TRIGGER abort_new_source');
   assert.deepEqual(await sync3CatSources(db), { movies: 3, series: 1, matched: 2 });
   assert.deepEqual(db.prepare('SELECT title_id, url FROM title_sources ORDER BY title_id').all(), [
-    { title_id: 'tmdb-movie-1', url: 'https://www.3cat.cat/3cat/nou/' },
+    { title_id: 'tmdb-movie-1', url: 'https://www.3cat.cat/3cat/nou/video/1234/' },
     { title_id: 'tmdb-series-5', url: 'https://www.3cat.cat/3cat/serie/' },
   ]);
   assert.notEqual(sourceSyncStatus(db).last3CatOk, STALE);
+});
+
+
+test('3Cat grouped programmes and film video IDs require Catalan and reject ambiguous titles', async (t) => {
+  const db = fixture(t);
+  add(db, 101, 'Original film');
+  add(db, 102, 'Original series', 'series');
+  add(db, 103, 'Wrong audio');
+  add(db, 104, 'Duplicate');
+  add(db, 105, 'No poster');
+  db.prepare("UPDATE titles SET poster_url = NULL WHERE tmdb_id = 105").run();
+  mocked(t, url => url.pathname.includes('pellicules')
+    ? html([item('Original film', 'original-film'), { ...item('Wrong audio', 'wrong'), idiomes: [{ id: 'PU_CASTELLA' }] },
+      item('Duplicate', 'dup1'), item('Duplicate', 'dup2'), item('No poster', 'no-poster')])
+    : html([{ valor: 'O', item: [item('Original series', 'original-series', 'series')] }]));
+  const stats = await sync3CatSources(db);
+  assert.equal(stats.matched, 3);
+  assert.equal(dbq.getTitle(db, 'tmdb-movie-101')?.providers instanceof Array, true);
+  assert.equal((dbq.getTitle(db, 'tmdb-movie-101')?.providers as dbq.ProviderEntry[])[0].url, 'https://www.3cat.cat/3cat/original-film/video/1234/');
+  assert.equal((dbq.getTitle(db, 'tmdb-series-102')?.providers as dbq.ProviderEntry[])[0].url, 'https://www.3cat.cat/3cat/original-series/');
+  assert.equal(dbq.listTitles(db, { direct: true, provider: '3cat', page: 1, limit: 20 }).total, 3);
+  assert.equal(dbq.listTitles(db, { q: 'No poster', page: 1, limit: 20 }).total, 1);
+  assert.equal(dbq.listTitles(db, { page: 1, limit: 20 }).total, 4);
+});
+
+
+test('search includes missing artwork and folds accents without treating wildcards specially', (t) => {
+  const db = fixture(t);
+  add(db, 200, 'Merl\u00ed');
+  add(db, 201, 'L\u2019altra obra');
+  add(db, 202, '100% literal');
+  const query = (q: string) => dbq.listTitles(db, { q, page: 1, limit: 20 }).data.map(r => r.tmdb_id);
+  assert.deepEqual(query('MERLI'), [200]);
+  assert.deepEqual(query("l'altra"), [201]);
+  assert.deepEqual(query('%'), [202]);
 });

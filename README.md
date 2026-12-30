@@ -7,7 +7,7 @@ drets lliures que tinguis al disc.
 
 ## Estat del projecte
 
-Les dues fases de desenvolupament estan integrades a la branca principal. El 28/12/2026 es van superar les 47 proves automatitzades i les comprovacions de navegació en mòbil i escriptori. El desplegament al servidor públic encara no s'ha verificat.
+Les dues fases de desenvolupament estan integrades a la branca principal. El 28/12/2026 es van superar les 47 proves automatitzades i les comprovacions de navegació en mòbil i escriptori. El servidor públic (https://filldemaia.cat) es va desplegar i verificar el 30/12/2026.
 
 - **Accés amb Google:** implementat i provat amb identitats simulades; pendent de configurar un client OAuth real. L'accés local continua disponible.
 - **Criptografia postquàntica:** preparació del TLS híbrid i comprovador inclosos; pendent de verificar la negociació real entre el navegador, Cloudflare i l'origen. [Guia postquàntica](docs/post-quantum.md).

@@ -2,6 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
+import { once } from 'node:events';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -66,7 +67,13 @@ before(async () => {
   }
   throw new Error('No ha arrencat el servidor de proves: ' + logs);
 });
-after(() => { server?.kill('SIGTERM'); fs.rmSync(tmp, { recursive: true, force: true }); });
+async function stopChild(child: ChildProcess | undefined): Promise<void> {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  const exited = once(child, 'exit');
+  child.kill('SIGTERM');
+  await exited;
+}
+after(async () => { await stopChild(server); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); });
 
 
 
@@ -211,5 +218,5 @@ test('darrere del proxy local configurat, la cookie pública és Secure i l’or
     assert.match(r.headers.get('set-cookie')!, /; Secure(?:;|$)/i);
     const insecure = await fetch(url + '/api/login', { method: 'POST', headers: { ...headers, 'X-Forwarded-Proto': 'http', Origin: url }, body: JSON.stringify({ displayName: 'proxyuser', password: 'strong-123' }) });
     assert.equal(insecure.status, 403);
-  } finally { proxyServer.kill('SIGTERM'); }
+  } finally { await stopChild(proxyServer); }
 });

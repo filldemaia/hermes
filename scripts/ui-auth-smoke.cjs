@@ -84,6 +84,10 @@ async function ready() {
   }
 })().catch(err => { console.error(err); process.exitCode = 1; }).finally(async () => {
   if (browser) await browser.close();
-  server.kill();
-  rmSync(temp, { recursive: true, force: true });
+  if (server.exitCode === null && server.signalCode === null) {
+    const exited = require('node:events').once(server, 'exit');
+    server.kill();
+    await exited;
+  }
+  rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });

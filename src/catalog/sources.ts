@@ -19,6 +19,9 @@ const KIND = 'free'; // tot el catàleg de 3Cat és gratuït
 interface T3CatItem {
   titol?: string;
   nom_friendly?: string;
+  nombonic?: string;
+  id?: number;
+  idiomes?: { id?: string }[];
   entradeta?: string;
   tipologia?: string;
   imatges?: { text?: string; rel_name?: string }[];
@@ -38,7 +41,7 @@ async function fetchPage(url: string): Promise<string> {
   return res.text();
 }
 
-function extractItems(html: string): T3CatItem[] {
+function extractItems(html: string, type: 'movie' | 'series'): T3CatItem[] {
   const m = html.match(/<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>(.*?)<\/script>/s);
   if (!m) throw new Error("3Cat: no s'ha trobat el catàleg estructurat");
   let data: unknown;
@@ -76,7 +79,8 @@ function extractItems(html: string): T3CatItem[] {
   const collect = (r: Record<string, unknown>): void => {
     if (r && typeof r.titol === 'string' && r.titol.trim() && (r.tipologia || r.nom_friendly || r.entradeta)) {
       const it = r as T3CatItem;
-      items.set(`${norm(it.titol || '')}|${it.nom_friendly || ''}`, it);
+      const url = urlOf(it, type);
+      if (url) items.set(`${norm(it.titol || '')}|${url}`, it);
     }
   };
   walk(data);
@@ -84,10 +88,17 @@ function extractItems(html: string): T3CatItem[] {
 }
 
 /** Només un slug vàlid és un enllaç directe; una cerca no prova disponibilitat. */
-function urlOf(it: T3CatItem): string | null {
-  const slug = it.nom_friendly;
-  return typeof slug === 'string' && /^[a-z0-9][a-z0-9_-]*$/i.test(slug)
-    ? `https://www.3cat.cat/3cat/${slug}/` : null;
+function urlOf(it: T3CatItem, type: 'movie' | 'series'): string | null {
+  // 3Cat lists programmes with nombonic and films with a video ID.
+  // Never construct a direct link from a title or a search result alone.
+  if (!Array.isArray(it.idiomes) || !it.idiomes.some(l => l?.id === 'PU_CATALA')) return null;
+  const slug = type === 'series' ? it.nombonic : it.nom_friendly;
+  if (typeof slug !== 'string' || !/^[a-z0-9][a-z0-9_-]*$/i.test(slug)) return null;
+  if (type === 'series') {
+    return it.tipologia === 'PTVC_PROGRAMA' ? `https://www.3cat.cat/3cat/${slug}/` : null;
+  }
+  return it.tipologia === 'DTY_VIDEO_MM' && Number.isSafeInteger(it.id) && Number(it.id) > 0
+    ? `https://www.3cat.cat/3cat/${slug}/video/${it.id}/` : null;
 }
 
 function norm(s: string): string {
@@ -104,7 +115,7 @@ async function scrape3Cat(): Promise<ScrapeResult> {
     fetchPage('https://www.3cat.cat/3cat/tot-cataleg/pellicules/'),
     fetchPage('https://www.3cat.cat/3cat/tot-cataleg/series/'),
   ]);
-  return { movies: extractItems(moviesHtml), series: extractItems(seriesHtml) };
+  return { movies: extractItems(moviesHtml, 'movie'), series: extractItems(seriesHtml, 'series') };
 }
 
 /** Índex de matching: títol normalitzat → llista de títols del catàleg local. */
@@ -141,7 +152,7 @@ export async function sync3CatSources(db: Database.Database): Promise<{ movies: 
   const prev = JSON.parse(dbq.getSyncState(db, 'sources_3cat_stats') || '{}');
   // Una resposta buida o una davallada excepcional del catàleg normalment
   // indica una pàgina parcial o un canvi de format. Conservem l'última còpia.
-  if (!movies.some(urlOf) || !series.some(urlOf) ||
+  if (!movies.length || !series.length ||
       (Number.isFinite(prev.movies) && movies.length < prev.movies * 0.6) ||
       (Number.isFinite(prev.series) && series.length < prev.series * 0.6)) {
     throw new Error('3Cat: catàleg buit o incomplet; es conserven les fonts prèvies');
@@ -156,7 +167,7 @@ export async function sync3CatSources(db: Database.Database): Promise<{ movies: 
     }
     for (const it of items) {
       const titleId = matchItem(it, type, index);
-      const url = urlOf(it);
+      const url = urlOf(it, type);
       if (!titleId || !url || titleCounts.get(norm(it.titol || '')) !== 1) continue;
       const urls = matched.get(titleId) || new Set<string>();
       urls.add(url);

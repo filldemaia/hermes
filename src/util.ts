@@ -5,10 +5,6 @@ export function uuid(): string {
   return crypto.randomUUID();
 }
 
-export function escLike(s: string): string {
-  return s.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
-
 /** Carrega KEY=VALUE d'un fitxer .env sense sobreescriure variables ja presents. */
 export function loadEnvFile(filePath: string): void {
   let raw: string;

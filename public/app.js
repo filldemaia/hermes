@@ -611,6 +611,14 @@ function renderWelcome(version) {
     setSection('cataleg');
   });
   const discovery = $('#welcomeDiscover');
+  const direct = document.createElement('div');
+  discovery.before(direct);
+  api('/api/titles?direct=1&provider=3cat&limit=12').then(d => {
+    if (version !== viewVersion || !d.data.length) return;
+    direct.className = 'welcome-discover';
+    direct.innerHTML = rowSection('Disponibles a 3Cat', d.data);
+    wireRowArrows(direct);
+  }).catch(() => {});
   api(`/api/titles?sort=popularity&limit=12${showAnimeEnabled() ? '' : '&anime=0'}`).then(d => {
     if (version !== viewVersion) return;
     discovery.innerHTML = d.data.length ? rowSection('Descobreix produccions catalanes', d.data) : '<div class="empty">El catàleg encara no té títols.</div>';
@@ -670,6 +678,7 @@ async function renderHome(titles, version) {
   content.innerHTML = `
     ${hero}
     <div class="hero-rows">
+      <div id="homeDirect"></div>
       ${hero ? '' : '<h1 class="page-title">Catàleg</h1>'}
       ${rows || '<div class="empty">No hi ha títols encara.</div>'}
     </div>
@@ -699,6 +708,7 @@ async function renderHome(titles, version) {
       wireRowArrows(slot);
     }).catch(() => {});
   }
+  appendRow($('#homeDirect'), 'Disponibles a 3Cat', api('/api/titles?direct=1&provider=3cat&limit=24').then(d => d.data));
   if (activeProfileId()) {
     appendRow($('#homeContinue'), 'Continuar veient', api('/api/continue-watching'), continueCard);
     appendRow($('#homeWatch'), 'La meva llista', api('/api/me/watchlist'));

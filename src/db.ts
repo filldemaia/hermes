@@ -21,7 +21,13 @@ export function openDb(dbPath: string): Database.Database {
  * Els títols ja no neixen de fitxers del disc: el sincronitzador els baixa
  * de TMDb. La reproducció local queda reservada a contingut lliure (is_free).
  */
+function searchText(value: unknown): string {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[\u2018\u2019\u02bc]/g, "'");
+}
+
 export function initSchema(db: Database.Database): void {
+  db.function('search_text', { deterministic: true }, searchText);
   // Migració v1→v2 (condicional, només si hi ha esquema antic centrat en fitxers).
   // El catàleg nou el reconstrueix el sincronitzador TMDb.
   const tcols = (db.prepare('PRAGMA table_info(titles)').all() as { name: string }[]).map((c) => c.name);
@@ -326,6 +332,7 @@ export interface TitleFilters {
   anime?: boolean | null;
   free?: boolean | null;
   provider?: string;
+  direct?: boolean;
   sort?: string;
   page: number;
   limit: number;
@@ -340,10 +347,14 @@ const SORTS: Record<string, string> = {
 };
 
 export function listTitles(db: Database.Database, f: TitleFilters): { data: Record<string, unknown>[]; total: number; page: number; totalPages: number } {
-  // Només títols complets: sense portada no es mostren (TMDb no en té per
-  // a algunes obres molt obscures; l'usuari prefereix no veure-les).
-  const where: string[] = ['t.poster_url IS NOT NULL', "t.original_language = 'ca'"];
+  // Preserve poster-first browsing; expose unillustrated works in search or direct availability.
+  const where: string[] = ["t.original_language = 'ca'"];
   const params: unknown[] = [];
+  if (!f.q && !f.direct) where.push('t.poster_url IS NOT NULL');
+  if (f.direct) {
+    where.push(`EXISTS (SELECT 1 FROM title_sources s WHERE s.title_id = t.id AND s.updated_at >= datetime('now', '-7 days')${f.provider ? ' AND s.provider = lower(?)' : ''})`);
+    if (f.provider) params.push(f.provider);
+  }
   if (f.type === 'movie' || f.type === 'series') {
     where.push('t.type = ?');
     params.push(f.type);
@@ -364,13 +375,13 @@ export function listTitles(db: Database.Database, f: TitleFilters): { data: Reco
     where.push('t.is_free = ?');
     params.push(f.free ? 1 : 0);
   }
-  if (f.provider) {
-    where.push("t.provider_data LIKE ?");
-    params.push(`%${f.provider}%`);
+  if (f.provider && !f.direct) {
+    where.push("(t.provider_data LIKE ? OR EXISTS (SELECT 1 FROM title_sources s WHERE s.title_id = t.id AND s.provider = lower(?)))");
+    params.push(`%${f.provider}%`, f.provider);
   }
   if (f.q) {
-    where.push("(t.original_title LIKE ? ESCAPE '\\' OR t.catalan_title LIKE ? ESCAPE '\\')");
-    params.push(`%${f.q}%`, `%${f.q}%`);
+    where.push("(instr(search_text(t.original_title), ?) > 0 OR instr(search_text(t.catalan_title), ?) > 0)");
+    params.push(searchText(f.q), searchText(f.q));
   }
   const whereSql = where.join(' AND ');
   const orderSql = SORTS[f.sort || 'popularity'] || SORTS.popularity;

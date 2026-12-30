@@ -2,7 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import express, { Request, Response, NextFunction } from 'express';
-import { loadEnvFile, env, escLike, safeStat, ensureDir } from './util';
+import { loadEnvFile, env, safeStat, ensureDir } from './util';
 import { openDb, initSchema } from './db';
 import * as dbq from './db';
 import * as auth from './auth';
@@ -250,10 +250,11 @@ app.get('/api/titles', (req, res) => {
     }
   }
   const data = dbq.listTitles(db, {
-    q: q ? escLike(q) : undefined,
+    q: q || undefined,
     type: type || undefined,
     genre: genre || undefined,
     provider: provider || undefined,
+    direct: req.query.direct === '1',
     sort,
     year: yearRaw ? parseInt(yearRaw, 10) || null : null,
     anime: animeRaw === '' ? null : animeRaw === '1' || animeRaw === 'true',
