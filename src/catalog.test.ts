@@ -726,3 +726,24 @@ test('3Cat targeted follow-up registers ten individually audited candidates with
     assert.deepEqual(documentaryEpisode(listing,programme,72536,'El tàper de la iaia'),{url:'https://www.3cat.cat/3cat/t1xc1-un-fricando-molt-bo-de-la-dolors/video/6328453/',id:6328453});
     assert.equal(documentaryEpisode(listing,programme,72418,'El taller literari'),null);
   });
+
+  test('3Cat 721-780 audit preserves canonical full titles and short educational episodes without accepting clips',async()=>{
+    const {documentaryCandidateIds,documentaryVideoVerified,documentaryEpisode}=await import('./catalog/threecat-doc');
+    for(const id of ["tmdb-movie-1618855","tmdb-movie-667186","tmdb-movie-588718","tmdb-movie-1246689","tmdb-series-297490","tmdb-series-297484","tmdb-movie-1024523","tmdb-movie-1473630","tmdb-movie-1319579","tmdb-movie-1889648","tmdb-movie-1889649","tmdb-series-338951","tmdb-series-292894"]) assert.ok(documentaryCandidateIds.has(id),id);
+    for(const id of ['tmdb-series-303345','tmdb-movie-356637','tmdb-movie-1457428','tmdb-movie-1443122']) assert.equal(documentaryCandidateIds.has(id),false,id);
+    const page=(url:string,layout:unknown,mappingProgramaSlug?:unknown)=>'<link rel="canonical" href="'+url+'"><script id="__NEXT_DATA__">'+JSON.stringify({props:{pageProps:{layout,mappingProgramaSlug}}})+'</script>';
+    const url='https://www.3cat.cat/3cat/els-assassins-del-capitan-trueno/video/6381286/';
+    const asset={id:6381286,titol:'Els assassins del Capitán Trueno',tipologia:'DTY_VIDEO_MM',state:'PUB',directe:false,video:'asset',durada:'00:52:50:12',idiomes:[{id:'PU_CATALA'}]};
+    assert.equal(documentaryVideoVerified(page(url,[asset]),url,6381286,asset.titol,new Date(),undefined,{minDurationSeconds:3000}),true);
+    assert.equal(documentaryVideoVerified(page(url,[{...asset,state:'PUBNC'}]),url,6381286,asset.titol),false);
+    assert.equal(documentaryVideoVerified(page(url,[{...asset,durada:'00:01:06:01'}]),url,6381286,asset.titol),false);
+    const programme='https://www.3cat.cat/3cat/secrets-cos/';
+    const ep='https://www.3cat.cat/3cat/per-que-fem-pets/video/6342611/';
+    const canonical=ep.replace('/3cat/','/tv3/sx3/');
+    const p=page(programme,[{nomPrograma:'Els secrets del cos'},{programaId:73596,tipologia:'DTY_VIDEO_MM',nombonic:'per-que-fem-pets',linkId:6342611}],{id:73596});
+    assert.deepEqual(documentaryEpisode(p,programme,73596,'Els secrets del cos'),{url:ep,id:6342611});
+    const short={...asset,id:6342611,titol:'Per què fem pets?',durada:'00:01:34:02',programa:'73596'};
+    assert.equal(documentaryVideoVerified(page(canonical,[short]),ep,6342611,undefined,new Date(),73596,{allowSx3Alias:true,minDurationSeconds:30}),true);
+    assert.equal(documentaryVideoVerified(page(canonical,[short]),ep,6342611,undefined,new Date(),73596,{allowSx3Alias:true}),false);
+    assert.equal(documentaryVideoVerified(page(canonical,[short]),ep,6342611,undefined,new Date(),77096,{allowSx3Alias:true,minDurationSeconds:30}),false);
+  });

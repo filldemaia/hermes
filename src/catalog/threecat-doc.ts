@@ -9,6 +9,19 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-1618855","year":2026,"type":"movie","name":"Els assassins del Capitán Trueno","slug":"els-assassins-del-capitan-trueno","assetId":6381286,"minDurationSeconds":3000},
+  {"titleId":"tmdb-movie-667186","year":2017,"type":"movie","name":"Els dies clau","slug":"els-dies-clau","assetId":5693391,"minDurationSeconds":2700},
+  {"titleId":"tmdb-movie-588718","year":2013,"type":"movie","name":"Els homes que volien pujar una muntanya de més de 8.000 metres","slug":"els-homes-que-volien-pujar-una-muntanya-de-mes-de-8000-metres","assetId":5346271,"minDurationSeconds":3600},
+  {"titleId":"tmdb-movie-1246689","year":2024,"type":"movie","name":"Els intocables de Carles Cases","slug":"14112024","assetId":6308863,"minDurationSeconds":5400},
+  {"titleId":"tmdb-series-297490","year":2020,"type":"series","name":"Els meus fills","slug":"els-meus-fills","assetId":61356,"minDurationSeconds":2400},
+  {"titleId":"tmdb-series-297484","year":2018,"type":"series","name":"Els meus pares","slug":"els-meus-pares","assetId":58017,"minDurationSeconds":3000},
+  {"titleId":"tmdb-movie-1024523","year":2022,"type":"movie","name":"Els nens de la riuada","slug":"els-nens-de-la-riuada","assetId":6176147,"minDurationSeconds":3000},
+  {"titleId":"tmdb-movie-1473630","year":2015,"type":"movie","name":"Els oblidats de la línia Maginot","slug":"els-oblidats-de-la-linia-maginot","assetId":5553054,"minDurationSeconds":3000},
+  {"titleId":"tmdb-movie-1319579","year":2023,"type":"movie","name":"Els Pets: Bon dia, joves!","slug":"els-pets-bon-dia-joves","assetId":6206277,"minDurationSeconds":3300},
+  {"titleId":"tmdb-movie-1889648","year":2026,"type":"movie","name":"Els Pets: \"Agost\" i \"Bon dia\"","slug":"els-pets-agost-i-bon-dia","assetId":6400064,"minDurationSeconds":6300},
+  {"titleId":"tmdb-movie-1889649","year":2026,"type":"movie","name":"Els Pets: \"Som\" i \"Calla i balla!\"","slug":"els-pets-som-i-calla-i-balla","assetId":6398428,"minDurationSeconds":6000},
+  {"titleId":"tmdb-series-338951","year":2026,"type":"series","name":"Els secrets de Gaudí","slug":"els-secrets-de-gaudi","assetId":77096,"minDurationSeconds":600,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-292894","year":2025,"type":"series","name":"Els secrets del cos","slug":"secrets-cos","assetId":73596,"minDurationSeconds":30,"allowSx3Alias":true},
   {"titleId":"tmdb-movie-1689495","year":2010,"type":"movie","name":"El preu de volar","slug":"el-preu-de-volar","assetId":2240259},
   {"titleId":"tmdb-movie-1340507","year":2024,"type":"movie","name":"El riu renascut","slug":"el-riu-renascut","assetId":6297319},
   {"titleId":"tmdb-movie-230845","year":2011,"type":"movie","name":"El senyor ha fet en mi meravelles","slug":"el-senyor-ha-fet-en-mi-meravelles","assetId":5614890,"minDurationSeconds":8760},

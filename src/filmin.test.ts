@@ -90,3 +90,19 @@ test('El Testament de la Rosa and El vent és això require exact current Catala
     assert.equal(filminVerification(direct(film).replace('</body>','<p>No s’ha trobat disponible</p></body>').replace(film.directUrl,film.directUrl+'-wrong'),film),'unrecognized');
   }
 });
+
+
+test('reviewed 721–780 Filmin sources require exact identity, dates, path and Catalan audio',()=>{
+  const cases=[{"id":1258557,"expires":"31 de desembre de 2031"},{"id":612857,"expires":"13 d'octubre de 2027"},{"id":1216566,"expires":"31 de desembre de 2031"},{"id":1482458,"expires":"30 de novembre de 2028"},{"id":814608,"expires":"14 de gener de 2030"},{"id":110207,"expires":"20 de novembre de 2027"},{"id":294433,"expires":"9 de juny de 2027"},{"id":770120,"expires":"17 d'abril de 2027"}];
+  for(const entry of cases){
+    const film=FILMIN_CANDIDATES.find(x=>x.tmdbId===entry.id)!;
+    assert.ok(film);
+    const good=row(film.directUrl,'Filmin','Àudio en català','31 de desembre de 2026 a les 11:00',entry.expires);
+    assert.equal(goitaVerification(wrap(film,good),film,now),'verified');
+    assert.equal(filminVerification(direct(film),film),'verified');
+    assert.equal(goitaVerification(wrap(film,row(film.directUrl,'Filmin','Subtítols en català')),film,now),'negative');
+    assert.equal(goitaVerification(wrap(film,good.replace(film.directUrl,film.directUrl+'-other')),film,now),'negative');
+    assert.equal(goitaVerification(wrap(film,good).replace('>'+film.year+'<','>2000<'),film,now),'unrecognized');
+    assert.equal(filminVerification(direct(film).replace(film.directUrl,film.directUrl+'-other'),film),'unrecognized');
+  }
+});

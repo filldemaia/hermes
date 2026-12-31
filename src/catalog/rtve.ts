@@ -10,6 +10,8 @@ type Candidate = {
 // Individually reviewed official edition URLs, not search results or recommendations.
 export const RTVE_SEGO_CAFE: Candidate = {titleId:"tmdb-series-307728",year:2025,type:"series",name:"El segon cafè",path:"el-segon-cafe/",programmeId:1001587,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:1800};
 export const RTVE_VENTILADOR: Candidate = {titleId:"tmdb-movie-1321756",year:2023,type:"movie",name:"El ventilador. Una història de rumba",path:"docu2/ventilador-documental-rumba/6919345/",assetId:6919345,minDurationSeconds:3300,requireCanonical:true,expectedDateYear:2023};
+// Production premiered in December 2025; RTVE broadcast on 18 January 2026.
+export const RTVE_ELS_GIRONA: Candidate = {titleId:"tmdb-movie-1607260",year:2025,type:"movie",name:"Els Girona",path:"docu2/els-girona/16892496/",assetId:16892496,minDurationSeconds:3000,requireCanonical:true,expectedDateYear:2026};
 const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-325062","year":1979,"type":"series","name":"Doctor Caparrós, medicina general","path":"doctor-caparros-medicina-general/","programmeId":59291},
   {"titleId":"tmdb-series-307724","year":2025,"type":"series","name":"Cuina Brutal","path":"cuina-brutal/","programmeId":1001529},
@@ -37,7 +39,7 @@ const CANDIDATES: readonly Candidate[] = [
   { titleId:'tmdb-movie-286250', year:2014, type:'movie', name:'Rastres de Sàndal', path:'cinema-en-catala/cinema-2-rastres-sandal/16880550/', assetId:16880550 },
   { titleId:'tmdb-movie-1007644', year:2022, type:'movie', name:'El techo amarillo', path:'el-techo-amarillo/techo-amarillo/6795513/', assetId:6795513 },
   { titleId:'tmdb-series-334867', year:2019, type:'series', name:'Bany compartit', path:'bany-compartit/', programmeId:125570 },
-  RTVE_SEGO_CAFE, RTVE_VENTILADOR,
+  RTVE_SEGO_CAFE, RTVE_VENTILADOR, RTVE_ELS_GIRONA,
 ];
 const BASE = 'https://www.rtve.es/play/videos/';
 

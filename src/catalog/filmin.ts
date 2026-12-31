@@ -35,6 +35,16 @@ export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
     title:'Bronko', directUrl:'https://www.filmin.cat/pelicula/bronko',
     directTitles:['Bronko, veure ara a Filmincat','Bronko | Filmin'] },
 
+  // Catalogue release year vs Filmin production year: Els esvaïts (2020/2019, RTVE 2020 festival); Els ulls... (2019/2018, same documentary and Goita TMDb identity).
+  {"titleId":"tmdb-movie-1258557","tmdbId":1258557,"slug":"els-dies-que-no-oblidarem","year":2020,"title":"Els dies que no oblidarem","directUrl":"https://www.filmin.cat/curt/els-dies-que-no-oblidarem","goitaOfferUrl":"https://www.filmin.cat/curt/els-dies-que-no-oblidarem","directTitles":["Els dies que no oblidarem, veure ara a Filmincat","Els dies que no oblidarem | Filmin"]},
+  {"titleId":"tmdb-movie-612857","tmdbId":612857,"slug":"els-ulls-s-aturen-de-creixer","year":2019,"title":"Els ulls s'aturen de créixer","directUrl":"https://www.filmin.cat/pelicula/els-ulls-saturen-de-creixer","goitaOfferUrl":"https://www.filmin.cat/pelicula/els-ulls-saturen-de-creixer","directTitles":["Els ulls s'aturen de créixer, veure ara a Filmincat","Els ulls s'aturen de créixer | Filmin"]},
+  {"titleId":"tmdb-movie-1216566","tmdbId":1216566,"slug":"els-esvaits","year":2020,"title":"Els esvaïts","directUrl":"https://www.filmin.cat/curt/els-esvaits","goitaOfferUrl":"https://www.filmin.cat/curt/els-esvaits","directTitles":["Els esvaïts, veure ara a Filmincat","Els esvaïts | Filmin"]},
+  {"titleId":"tmdb-movie-1482458","tmdbId":1482458,"slug":"els-simiots-els-homes-salvatges-dels-pirineus","year":2025,"title":"Els simiots, els homes salvatges dels pirineus","directUrl":"https://www.filmin.cat/curt/els-simiots-els-homes-salvatges-dels-pirineus","goitaOfferUrl":"https://www.filmin.cat/curt/els-simiots-els-homes-salvatges-dels-pirineus","directTitles":["Els simiots, els homes salvatges dels pirineus, veure ara a Filmincat","Els simiots, els homes salvatges dels pirineus | Filmin"]},
+  {"titleId":"tmdb-movie-814608","tmdbId":814608,"slug":"el-ventre-del-mar","year":2021,"title":"El ventre del mar","directUrl":"https://www.filmin.cat/pelicula/el-ventre-del-mar","goitaOfferUrl":"https://www.filmin.cat/pelicula/el-ventre-del-mar","directTitles":["El ventre del mar, veure ara a Filmincat","El ventre del mar | Filmin"]},
+  {"titleId":"tmdb-movie-110207","tmdbId":110207,"slug":"elisa-k","year":2010,"title":"Elisa K","directUrl":"https://www.filmin.cat/pelicula/elisa-k","goitaOfferUrl":"https://www.filmin.cat/pelicula/elisa-k","directTitles":["Elisa K., veure ara a Filmincat","Elisa K. | Filmin"]},
+  {"titleId":"tmdb-movie-294433","tmdbId":294433,"slug":"els-noms-de-crist","year":2010,"title":"Els noms de Crist","directUrl":"https://www.filmin.cat/pelicula/els-noms-de-crist","goitaOfferUrl":"https://www.filmin.cat/pelicula/els-noms-de-crist","directTitles":["Els noms de Crist, veure ara a Filmincat","Els noms de Crist | Filmin"]},
+  {"titleId":"tmdb-movie-770120","tmdbId":770120,"slug":"els-que-callen","year":2020,"title":"Els que callen","directUrl":"https://www.filmin.cat/curt/els-que-callen","goitaOfferUrl":"https://www.filmin.cat/curt/els-que-callen","directTitles":["Els que callen, veure ara a Filmincat","Els que callen | Filmin"]},
+
 ];
 const GOITA = 'https://goitaquefanara.cat/item/';
 const filminCat = (slug: string) => 'https://www.filmin.cat/pelicula/'+slug;
