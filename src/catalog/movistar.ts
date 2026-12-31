@@ -12,6 +12,7 @@ export const MOVISTAR_CANDIDATES: readonly MovistarCandidate[] = [
     directCanonical:'https://www.movistarplus.es/cine/cap-al-cel/ficha?tipo=E&id=4445910',
     watchUrl:'https://ver.movistarplus.es/ficha?id=4445910' },
   { titleId:'tmdb-movie-1025389', tmdbId:1025389, slug:'estrany-riu', year:2025, title:'Estrany riu', directTitle:'Extraño río (Estrany riu)', director:'Jaume Claret Muxart', directUrl:'https://www.movistarplus.es/cine/extrano-rio-estrany-riu/ficha?id=4141274&tipo=E', directCanonical:'https://www.movistarplus.es/cine/extrano-rio-estrany-riu/ficha?tipo=E&id=4141274', watchUrl:'https://ver.movistarplus.es/ficha?id=4141274' },
+  {"titleId":"tmdb-movie-1634140","tmdbId":1634140,"slug":"mala-bestia","year":2026,"title":"Mala bèstia","directTitle":"Mala bestia","director":"Bàrbara Farré","directUrl":"https://www.movistarplus.es/cine/mala-bestia/ficha?id=4050227&tipo=E","directCanonical":"https://www.movistarplus.es/cine/mala-bestia/ficha?tipo=E&id=4050227","watchUrl":"https://ver.movistarplus.es/ficha?id=4050227"},
 ];
 const GOITA = 'https://goitaquefanara.cat/item/';
 const normalize = (s: string) => s.normalize('NFC').replace(/\s+/g,' ').trim();

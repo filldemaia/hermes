@@ -32,8 +32,9 @@ export const PRIME_SOMNI_CANDIDATE = {
 } as const;
 export const PRIME_VAMPIRA_CANDIDATE = {"titleId":"tmdb-movie-742472","asin":"0KC3LU5HN595DFMQ6TYT8OUALT","gti":"amzn1.dv.gti.57805def-12e5-46f6-bd31-4c5b94d01931","title":"La vampira de Barcelona","year":2020,"duration":6349,"kind":"flatrate","url":"https://www.primevideo.com/-/es/detail/0KC3LU5HN595DFMQ6TYT8OUALT"} as const;
 export const PRIME_IRRESPONSABLES_CANDIDATE = {"titleId":"tmdb-movie-1396371","asin":"0JBUQJGAC10LBUJO7BUJ1LZMZJ","gti":"amzn1.dv.gti.467ea05e-968f-4d5e-9900-7b25b30ee81f","title":"Las irresponsables","year":2025,"duration":5455,"kind":"rent","url":"https://www.primevideo.com/-/es/detail/0JBUQJGAC10LBUJO7BUJ1LZMZJ"} as const;
-type Candidate = typeof PRIME_CANDIDATE | typeof PRIME_TVOD_CANDIDATE | typeof PRIME_EIXAM_CANDIDATE | typeof PRIME_SOMNI_CANDIDATE | typeof PRIME_VAMPIRA_CANDIDATE | typeof PRIME_IRRESPONSABLES_CANDIDATE;
-const CANDIDATES: readonly Candidate[] = [PRIME_CANDIDATE, PRIME_TVOD_CANDIDATE, PRIME_EIXAM_CANDIDATE, PRIME_SOMNI_CANDIDATE, PRIME_VAMPIRA_CANDIDATE, PRIME_IRRESPONSABLES_CANDIDATE];
+export const PRIME_MALA_CANDIDATE = {"titleId":"tmdb-movie-1634140","asin":"0FSG2N8DJP1CQTCMT8WSOG5QMY","gti":"amzn1.dv.gti.0ab71198-b9da-4928-b6f0-08a94b47461a","title":"Mala bèstia","year":2026,"duration":5622,"kind":"rent","url":"https://www.primevideo.com/-/es/detail/0FSG2N8DJP1CQTCMT8WSOG5QMY"} as const;
+type Candidate = typeof PRIME_CANDIDATE | typeof PRIME_TVOD_CANDIDATE | typeof PRIME_EIXAM_CANDIDATE | typeof PRIME_SOMNI_CANDIDATE | typeof PRIME_VAMPIRA_CANDIDATE | typeof PRIME_IRRESPONSABLES_CANDIDATE | typeof PRIME_MALA_CANDIDATE;
+const CANDIDATES: readonly Candidate[] = [PRIME_CANDIDATE, PRIME_TVOD_CANDIDATE, PRIME_EIXAM_CANDIDATE, PRIME_SOMNI_CANDIDATE, PRIME_VAMPIRA_CANDIDATE, PRIME_IRRESPONSABLES_CANDIDATE, PRIME_MALA_CANDIDATE];
 
 // This reviewed offer is explicitly standard Amazon Prime, not a paid channel.
 // The signup is inspected as inert metadata; nothing is clicked or purchased.
