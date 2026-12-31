@@ -26,8 +26,9 @@ export const RTVE_1201: readonly Candidate[] = [{"titleId":"tmdb-movie-1800693",
 export const RTVE_CLAROR: Candidate = {titleId:'tmdb-series-335864',year:1989,type:'series',name:'La claror daurada',path:'la-claror-daurada/',programmeId:133110,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:1400};
 export const RTVE_1321: readonly Candidate[] = [{"titleId":"tmdb-series-221518","year":1983,"type":"series","name":"La plaça del diamant","path":"la-placa-del-diamant/","programmeId":59290,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":3000},{"titleId":"tmdb-series-307766","year":2022,"type":"series","name":"La recepta perduda","path":"la-recepta-perduda/","programmeId":145611,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":2400}];
 export const RTVE_1341: readonly Candidate[] = [{"titleId":"tmdb-series-335854","year":1984,"type":"series","name":"La Setmana Tràgica","path":"la-setmana-tragica/","programmeId":127933,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1300},{"titleId":"tmdb-series-327590","year":2024,"type":"series","name":"La Trampa","path":"la-trampa/","programmeId":1000529,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1100}];
+export const RTVE_TIETA: Candidate = {"titleId":"tmdb-series-335831","year":1980,"type":"series","name":"Les nits de la tieta Rosa","path":"les-nits-de-la-tieta-rosa/","programmeId":118210,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1500};
 const CANDIDATES: readonly Candidate[] = [
-  ...RTVE_1321, ...RTVE_1341,
+  ...RTVE_1321, ...RTVE_1341, RTVE_TIETA,
   RTVE_BOSNIA, ...RTVE_1121, ...RTVE_1201, RTVE_CLAROR,
   RTVE_I_ARA_QUE, RTVE_JAVIER_CERCAS,
   RTVE_HISTORIES_CREU,
