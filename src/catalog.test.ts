@@ -293,7 +293,8 @@ test('Netflix requires exact heading and year, original audio, availability, not
   assert.equal(netflixVerified(card,'Casa en flames',2020),false);
   assert.equal(netflixVerified(card.replace('<h4>Audio','<h4>Subt\u00edtulos'),'Casa en flames',2024),false);
   assert.equal(netflixVerified(card+'Este t\u00edtulo no puede verse en tu pa\u00eds','Casa en flames',2024),false);
-  assert.equal(netflixVerified(card.replace('[V.O.]',''),'Casa en flames',2024),false);
+  assert.equal(netflixVerified(card.replace('[V.O.]',''),'Casa en flames',2024),true);
+  assert.equal(netflixVerified(card.replace('[V.O.]','- Audiodescripci\u00f3n'),'Casa en flames',2024),false);
 });
 test('Netflix sync removes a verified link as soon as the platform reports unavailable', async t => {
   const db=fixture(t);
