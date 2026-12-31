@@ -36,6 +36,7 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
   if (provider === 'rtve' && kind === 'free') return Number(type === 'movie'
     ? /^https:\/\/www\.rtve\.es\/play\/videos\/[a-z0-9-]+\/[a-z0-9-]+\/[1-9][0-9]*\/$/.test(url)
     : type === 'series' && /^https:\/\/www\.rtve\.es\/play\/videos\/[a-z0-9-]+\/$/.test(url));
+  if (provider === 'cccb' && kind === 'free') return Number(type === 'movie' && url === 'https://www.cccb.org/ca/w/videos/el-bon-auguri');
   if (provider === 'caixaforum' && kind === 'free') return Number(type === 'movie'
     ? /^https:\/\/caixaforumplus\.org\/v\/[a-z0-9-]+$/.test(url)
     : type === 'series' && /^https:\/\/caixaforumplus\.org\/c\/[a-z0-9-]+$/.test(url));
@@ -53,7 +54,7 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
   return Number(provider === 'netflix' && kind === 'flatrate' &&
     /^https:\/\/www\.netflix\.com\/es\/title\/[1-9][0-9]*$/.test(url));
 }
-const VERIFIED_SOURCE = "s.updated_at >= datetime('now', CASE WHEN s.provider IN ('primevideo','filmin','movistar') THEN '-2 days' ELSE '-7 days' END) AND verified_source(s.provider, t.type, s.kind, s.url) = 1";
+const VERIFIED_SOURCE = "s.updated_at >= datetime('now', CASE WHEN s.provider IN ('primevideo','filmin','movistar','cccb') THEN '-2 days' ELSE '-7 days' END) AND verified_source(s.provider, t.type, s.kind, s.url) = 1";
 
 export function registerCatalogueFunctions(db: Database.Database): void {
   db.function('verified_source', { deterministic: true }, verifiedSource);
@@ -579,6 +580,7 @@ const SOURCE_NAMES: Record<string, string> = {
   'apple': 'Apple TV Store',
   'rtve': 'RTVE Play',
   'mubi': 'MUBI',
+  'cccb': 'CCCB',
   'caixaforum': 'CaixaForum+',
   'primevideo': 'Prime Video',
   'filmin': 'Filmin',

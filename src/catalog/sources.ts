@@ -206,6 +206,7 @@ export function sourceSyncStatus(db: Database.Database): Record<string, unknown>
     last3CatOk: dbq.getSyncState(db, 'sources_3cat_last_ok'),
     last3CatError: dbq.getSyncState(db, 'sources_3cat_last_error') || null,
     stats3Cat: JSON.parse(dbq.getSyncState(db, 'sources_3cat_stats') || '{}'),
+    lastCccbError: dbq.getSyncState(db, 'sources_cccb_last_error') || null,
     lastCaixaForumError: dbq.getSyncState(db, 'sources_caixaforum_last_error') || null,
     lastMubiError: dbq.getSyncState(db, 'sources_mubi_last_error') || null,
     lastRtveError: dbq.getSyncState(db, 'sources_rtve_last_error') || null,

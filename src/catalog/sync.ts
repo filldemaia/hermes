@@ -7,6 +7,7 @@ import { syncAppleSources } from './apple';
 import { syncRtveSources } from './rtve';
 import { syncMubiSources } from './mubi';
 import { syncCaixaSources } from './caixaforum';
+import { syncCccbSources } from './cccb';
 import { syncPrimeSources } from './primevideo';
 import { syncFilminSources } from './filmin';
 import { syncMovistarSources } from './movistar';
@@ -321,6 +322,12 @@ export async function runCatalogSync(db: Database.Database): Promise<void> {
       dbq.setSyncState(db, 'sources_caixaforum_last_error', '');
     } catch (e) {
       dbq.setSyncState(db, 'sources_caixaforum_last_error', String((e as Error).message || e));
+    }
+    try {
+      await syncCccbSources(db);
+      dbq.setSyncState(db, 'sources_cccb_last_error', '');
+    } catch (e) {
+      dbq.setSyncState(db, 'sources_cccb_last_error', String((e as Error).message || e));
     }
     try {
       await syncPrimeSources(db);
