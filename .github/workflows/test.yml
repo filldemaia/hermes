@@ -29,3 +29,4 @@ jobs:
           node scripts/ui-smoke.cjs
           node scripts/ui-auth-smoke.cjs
           node scripts/ui-direct-smoke.cjs
+          node scripts/ui-player-smoke.cjs

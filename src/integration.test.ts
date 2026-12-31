@@ -280,12 +280,12 @@ test('GET /api/titles/:id: detall amb providers i playable', async () => {
   assert.equal(d.has_ca, 1);
 });
 
-test('GET /api/titles/:id: títol lliure marcat com a reproduïble', async () => {
+test('GET /api/titles/:id: títol lliure sense fitxer no anuncia reproducció', async () => {
   const r = await fetch(`${base}/api/titles/tmdb-movie-1003`);
   const d = await json(r);
   assert.equal(r.status, 200);
   assert.equal(d.is_free, 1);
-  assert.equal(d.playable, true);
+  assert.equal(d.playable, false);
 });
 
 test('Fonts pròpies: 3Cat apareix com a proveïdor gratuït amb URL directa', async () => {
@@ -323,6 +323,29 @@ test('GET /api/titles/:id/tracks: 404 quan el fitxer lliure no existeix', async 
 });
 
 // ── Progrés ─────────────────────────────────────────────────────────────────
+
+test('Range requests: normal, suffix, open end and invalid ranges on a free fixture', async () => {
+  const file=path.join(tmp,'range-fixture.mp4'); fs.writeFileSync(file, Buffer.from('0123456789'));
+  const conn=new Database(dbPath);
+  conn.prepare("UPDATE titles SET file_path=? WHERE id='tmdb-movie-1003'").run(file); conn.close();
+  try {
+    const url=base+'/api/stream/tmdb-movie-1003';
+    assert.equal((await json(await fetch(base+'/api/titles/tmdb-movie-1003'))).playable,true);
+    for (const [range,want,body] of [['bytes=2-4','bytes 2-4/10','234'],['bytes=-3','bytes 7-9/10','789'],['bytes=8-','bytes 8-9/10','89']]) {
+      const r=await fetch(url,{headers:{Range:range}}); assert.equal(r.status,206);assert.equal(r.headers.get('content-range'),want);assert.equal(await r.text(),body);
+    }
+    for(const range of ['bytes=9-2','bytes=-0','bytes=-','bytes=10-','bytes=0-1,4-5','bytes=1-2x']){
+      const r=await fetch(url,{headers:{Range:range}});assert.equal(r.status,416,range);assert.equal(r.headers.get('content-range'),'bytes */10');await r.text();
+    }
+    assert.equal((await fetch(url+'?audio=invalid')).status,400);
+  } finally {const c=new Database(dbPath);c.prepare("UPDATE titles SET file_path='/tmp/opencode/inexistent.mp4' WHERE id='tmdb-movie-1003'").run();c.close();}
+});
+
+test('Unknown sort keys fall back to a deterministic catalogue order',async()=>{
+  for(const sort of ['toString','constructor','__proto__','invalid']){
+    const r=await fetch(base+'/api/titles?sort='+sort);assert.equal(r.status,200);assert.equal((await json(r)).total,4);
+  }
+});
 
 test('POST/GET /api/progress: desa i recupera el progrés per títol', async () => {
   const post = await fetch(`${base}/api/progress`, {

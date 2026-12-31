@@ -358,10 +358,9 @@ const SORTS: Record<string, string> = {
 };
 
 export function listTitles(db: Database.Database, f: TitleFilters): { data: Record<string, unknown>[]; total: number; page: number; totalPages: number } {
-  // Preserve poster-first browsing; expose unillustrated works in search or direct availability.
+  // Include all Catalan originals, including works with no poster.
   const where: string[] = ["t.original_language = 'ca'"];
   const params: unknown[] = [];
-  if (!f.q && !f.direct) where.push('t.poster_url IS NOT NULL');
   if (f.direct) {
     where.push(`EXISTS (SELECT 1 FROM title_sources s WHERE s.title_id = t.id AND s.updated_at >= datetime('now', '-7 days')${f.provider ? ' AND s.provider = lower(?)' : ''})`);
     if (f.provider) params.push(f.provider);
@@ -395,7 +394,8 @@ export function listTitles(db: Database.Database, f: TitleFilters): { data: Reco
     params.push(searchText(f.q), searchText(f.q));
   }
   const whereSql = where.join(' AND ');
-  const orderSql = SORTS[f.sort || 'popularity'] || SORTS.popularity;
+  const sort = f.sort && Object.prototype.hasOwnProperty.call(SORTS, f.sort) ? f.sort : 'popularity';
+  const orderSql = (sort === 'popularity' && !f.q ? '(t.poster_url IS NULL), ' : '') + SORTS[sort] + ', t.id ASC';
   const total = (db.prepare(`SELECT COUNT(*) AS c FROM titles t WHERE ${whereSql}`).get(...params) as { c: number }).c;
   const rows = db
     .prepare(`SELECT t.* FROM titles t WHERE ${whereSql} ORDER BY ${orderSql} LIMIT ? OFFSET ?`)
@@ -575,10 +575,12 @@ export function continueWatching(db: Database.Database, userId: string, limit = 
               t.catalan_title,
               t.poster_url,
               t.type,
-              t.year
+              t.year,
+              t.is_free,
+              t.file_path
        FROM watch_progress wp
        JOIN titles t ON t.id = wp.title_id
-       WHERE wp.user_id = ? AND t.original_language = 'ca' AND (wp.position_seconds > 0 OR wp.completed = 1)
+       WHERE wp.user_id = ? AND t.original_language = 'ca' AND (wp.position_seconds > 0 AND wp.completed = 0)
        ORDER BY wp.updated_at DESC
        LIMIT ?`
     )
@@ -649,7 +651,7 @@ export function setPreferences(db: Database.Database, userId: string, data: Reco
 }
 
 /** Gèneres disponibles amb recomptes, per a les fileres per categoria. */
-export function listGenres(db: Database.Database, type: string | undefined, minCount = 3, limit = 14): { genre: string; count: number }[] {
+export function listGenres(db: Database.Database, type: string | undefined, minCount = 3, limit = 50): { genre: string; count: number }[] {
   const where: string[] = ["t.original_language = 'ca'"];
   const params: unknown[] = [];
   if (type === 'movie' || type === 'series') {

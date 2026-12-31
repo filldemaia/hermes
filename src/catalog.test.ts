@@ -219,7 +219,7 @@ test('3Cat grouped programmes and film video IDs require Catalan and reject ambi
   assert.equal((dbq.getTitle(db, 'tmdb-series-102')?.providers as dbq.ProviderEntry[])[0].url, 'https://www.3cat.cat/3cat/original-series/');
   assert.equal(dbq.listTitles(db, { direct: true, provider: '3cat', page: 1, limit: 20 }).total, 3);
   assert.equal(dbq.listTitles(db, { q: 'No poster', page: 1, limit: 20 }).total, 1);
-  assert.equal(dbq.listTitles(db, { page: 1, limit: 20 }).total, 4);
+  assert.equal(dbq.listTitles(db, { page: 1, limit: 20 }).total, 5);
 });
 
 

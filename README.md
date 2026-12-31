@@ -7,7 +7,12 @@ drets lliures que tinguis al disc.
 
 ## Estat del projecte
 
-Les dues fases de desenvolupament estan integrades a la branca principal. El 28/12/2026 es van superar les 47 proves automatitzades i les comprovacions de navegació en mòbil i escriptori. El servidor públic (https://filldemaia.cat) es va desplegar i verificar el 30/12/2026.
+Hermes 2 replanteja l'experiència al voltant del descobriment d'obres originals catalanes i l'accés directe a les fonts legals. Manté la base SQLite, l'autenticació, els comptes, el progrés i les llistes de la versió anterior.
+
+- **Disseny renovat**: portada cinematogràfica, quatre destinacions de navegació adaptables, icones de contorn/plenes al mòbil, cerca, filtres i graella completa, fitxes amb accés directe a 3Cat, controls coherents i mode de moviment reduït.
+- **Catàleg complet**: les fitxes sense pòster no desapareixen del catàleg; els filtres i l'ordre es mantenen a la URL. Les pàgines tenen ordre determinista i reintent.
+- **Reproductor**: només per a arxius de drets lliures disponibles al servidor; accés per URL directa, controls de reproducció, pistes, progrés i peticions Range validades.
+- **Proves**: suite Node/SQLite i comprovacions Chromium en mòbil, tauleta, mode horitzontal i escriptori; test de vídeo sintètic silenciós, sense reproduir contingut protegit.
 
 - **Accés amb Google:** implementat i provat amb identitats simulades; pendent de configurar un client OAuth real. L'accés local continua disponible.
 - **Criptografia postquàntica:** preparació del TLS híbrid i comprovador inclosos; pendent de verificar la negociació real entre el navegador, Cloudflare i l'origen. [Guia postquàntica](docs/post-quantum.md).
@@ -67,7 +72,7 @@ npm test
 
 Obriu `http://127.0.0.1:3000` al navegador. Per omplir el catàleg cal una clau de TMDb vàlida.
 
-Les proves automàtiques s'executen amb GitHub Actions. També es proven la navegació i els comptes reals en Chromium a mides de mòbil i escriptori (`node scripts/ui-smoke.cjs` i `node scripts/ui-auth-smoke.cjs`, amb una instal·lació local de Playwright).
+Les proves automàtiques s'executen amb GitHub Actions. També es proven navegació, paginació, comptes de prova i reproducció en Chromium: `node scripts/ui-smoke.cjs`, `node scripts/ui-direct-smoke.cjs`, `node scripts/ui-auth-smoke.cjs` i `node scripts/ui-player-smoke.cjs` (Playwright local). `scripts/ui-live-preview.cjs` és una comprovació opcional de maquetació amb metadades públiques de producció, sense comptes ni reproducció externa.
 
 ### Desplegament en producció
 

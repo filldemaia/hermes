@@ -7,6 +7,7 @@ const state = {
   type: '',
   genre: '',
   year: '',
+  sort: 'popularity',
   page: 1,
   limit: 24,
   // Ids dels títols a la llista del compte (watchlist)
@@ -19,7 +20,7 @@ let viewVersion = 0;
 
 /** Vista mòbil (barra inferior, sense topbar): mateix tall que el CSS. */
 function isMobile() {
-  return window.matchMedia('(max-width: 720px)').matches;
+  return window.matchMedia('(max-width: 850px)').matches;
 }
 
 const GENRE_LABELS = {
@@ -111,8 +112,8 @@ function escapeHtml(s) {
 }
 
 /* ── Icones SVG compartides (en lloc d'emojis) ── */
-const ICON_HEART_FILL = '<svg class="heart" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
-const ICON_HEART_EMPTY = '<svg class="heart" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+const ICON_HEART_FILL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v17l-8-5.5L4 22V5a2 2 0 0 1 2-2z"/></svg>';
+const ICON_HEART_EMPTY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v18l-7-5-7 5V4a1 1 0 0 1 1-1z"/></svg>';
 const ICON_PLAY_SMALL = '<span class="play-tri-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,4 20,12 7,20"/></svg></span>';
 const ICON_POSTER_PLACEHOLDER = '<svg class="poster-ph" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L7 20"/></svg>';
 const ICON_CHEV_L = '<svg class="chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15,18 9,12 15,6"/></svg>';
@@ -148,7 +149,7 @@ function continueCard(item) {
         <span class="continue-progress">${pct}%</span>
       </div>
       <div class="card-body">
-        <div class="card-title">${escapeHtml(item.original_title)}</div>
+        <div class="card-title">${escapeHtml(item.catalan_title || item.original_title)}</div>
         <div class="card-meta">${item.type === 'movie' ? 'Pel·lícula' : 'Sèrie'}</div>
       </div>
     </a>
@@ -197,12 +198,13 @@ async function toggleWatch(titleId, btn) {
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
     if (data.saved) state.watch.add(titleId); else state.watch.delete(titleId);
-    if (btn) {
+    if (btn && btn.isConnected) {
       btn.classList.toggle('saved', data.saved);
       btn.title = data.saved ? 'Treure de la meva llista' : 'Desa a la meva llista';
       btn.setAttribute('aria-pressed', String(data.saved));
       btn.querySelector('.watch-ico').innerHTML = data.saved ? ICON_HEART_FILL : ICON_HEART_EMPTY;
     }
+    if (!data.saved && state.section === 'meva-llista') void renderLibrary();
     toast(data.saved ? 'Afegit a la meva llista' : 'Tret de la meva llista', 'success');
   } catch (e) {
     console.error('Error watchlist:', e);
@@ -217,6 +219,7 @@ function buildQuery(extra = {}) {
   if (state.type) params.set('type', state.type);
   if (state.genre) params.set('genre', state.genre);
   if (state.year) params.set('year', state.year);
+  params.set('sort', state.sort);
   if (!showAnimeEnabled()) params.set('anime', '0');
   params.set('page', state.page);
   params.set('limit', state.limit);
@@ -264,110 +267,42 @@ async function loadAnimePrefFromServer() {
 async function renderLibrary() {
   const version = ++viewVersion;
   const content = $('#content');
-  const sectionTitle = {
-    'inici': 'Inici',
-    'cataleg': 'Catàleg',
-    '3cat': 'Disponibles a 3Cat',
-    'pel·lícules': 'Pel·lícules',
-    'sèries': 'Sèries',
-    'continuar': 'Continuar veient'
-  }[state.section];
-
-  if (state.section === 'inici') { renderWelcome(version); return; }
-
-  content.innerHTML = skeletonGrid(12);
-
+  document.body.classList.toggle('browse-view', !['inici','usuari','meva-llista','continuar'].includes(state.section));
+  content.innerHTML = caduceusLoader();
   try {
-    if (state.section === 'meva-llista') {
-      await renderMyList(version);
-      return;
-    }
-    if (state.section === 'usuari') {
-      await renderUserPage(version);
-      return;
-    }
-    if (state.section === 'continuar') {
-      await renderContinueWatching(version);
-      return;
-    }
-
-    // Pel·lícules / sèries sense cerca: fileres agrupades per categoria
-    if ((state.section === 'pel·lícules' || state.section === 'sèries') && !state.search) {
-      await renderCategoryPage(state.section === 'pel·lícules' ? 'movie' : 'series', sectionTitle, version);
-      return;
-    }
-
-    let data;
-    if (state.section === 'cataleg' && !state.search) {
-      // Inici: carreguem més títols per omplir fileres i hero
-      data = await api(`/api/titles?${buildQuery({ limit: 120, sort: 'popularity' })}`);
-    } else {
-      data = await api(`/api/titles?${buildQuery()}`);
-    }
-
+    if (state.section === 'inici') return await renderWelcome(version);
+    if (state.section === 'meva-llista') return await renderMyList(version);
+    if (state.section === 'usuari') return await renderUserPage(version);
+    if (state.section === 'continuar') return await renderContinueWatching(version);
+    const labels = {'cataleg':'Explora','3cat':'Disponibles a 3Cat','pel·lícules':'Pel·lícules','sèries':'Sèries'};
+    const label = labels[state.section] || 'Explora';
+    const [page, genres] = await Promise.all([
+      api(`/api/titles?${buildQuery()}`),
+      api(`/api/genres?type=${encodeURIComponent(state.type)}&min=1`).catch(() => [])
+    ]);
     if (version !== viewVersion) return;
-    if (state.section === 'cataleg' && !state.search) {
-      await renderHome(data.data, version);
-    } else {
-      // Cerca: graella amb scroll infinit (les pòsters carreguen en entrar a la vista)
-      const searchBar = isMobile() || state.section === '3cat' ? `
-        <div class="search-inline${state.section === '3cat' ? ' search-direct' : ''}">
-          <input type="search" id="inlineSearch" aria-label="Cerca produccions catalanes" value="${escapeHtml(state.search)}" placeholder="Cerca una producció catalana…" enterkeyhint="search" autocomplete="off">
-        </div>` : '';
-      content.innerHTML = `${searchBar}<h1 class="page-title">${state.search ? 'Resultats de la cerca' : sectionTitle}</h1>`;
-      setupInfiniteGrid(content, data, version);
-      const inline = $('#inlineSearch');
-      if (inline) {
-        inline.addEventListener('keydown', (e) => {
-          if (e.key !== 'Enter') return;
-          e.preventDefault();
-          const q = inline.value.trim();
-          if (q) { state.search = q; state.page = 1; renderLibrary(); }
-          else { state.search = ''; setSection(state.section === '3cat' ? '3cat' : 'cataleg'); return; }
-        });
-      }
-    }
-  } catch (e) {
+    content.innerHTML = `<section class="browse-head"><h1 class="page-title">${escapeHtml(label)}</h1>
+      <form class="browse-search" id="browseForm"><label for="inlineSearch" class="sr-only">Cerca produccions catalanes</label><input id="inlineSearch" type="search" value="${escapeHtml(state.search)}" placeholder="Cerca un títol" autocomplete="off" enterkeyhint="search"><button class="btn" type="submit">Cerca</button></form>
+      <div class="browse-filters"><label><span>Gènere</span><select id="genreFilter"><option value="">Tots</option>${genres.map(g => `<option value="${escapeHtml(g.genre)}"${state.genre === g.genre ? ' selected' : ''}>${escapeHtml(g.genre)}</option>`).join('')}</select></label>
+      <label><span>Ordena</span><select id="sortFilter">${[['popularity','Popularitat'],['year','Any (recent)'],['title','Títol (A–Z)'],['rating','Valoració'],['new','Noves incorporacions']].map(([value,label])=>`<option value="${value}"${state.sort===value?' selected':''}>${label}</option>`).join('')}</select></label>
+      ${state.section==='cataleg'||state.section==='3cat'?`<label><span>Tipus</span><select id="typeFilter"><option value="">Tots</option><option value="movie"${state.type==='movie'?' selected':''}>Pel·lícules</option><option value="series"${state.type==='series'?' selected':''}>Sèries</option></select></label>`:''}</div></section>`;
+    setupInfiniteGrid(content, page, version);
+    const applyFilters = () => {
+      state.search = $('#inlineSearch').value.trim();
+      state.genre = $('#genreFilter').value;
+      state.sort = $('#sortFilter').value;
+      if ($('#typeFilter')) state.type = $('#typeFilter').value;
+      state.page = 1;
+      history.replaceState(history.state,'',browseRoute());
+      renderLibrary();
+    };
+    $('#browseForm').addEventListener('submit', e => {e.preventDefault(); applyFilters();});
+    content.querySelectorAll('.browse-filters select').forEach(el => el.addEventListener('change', applyFilters));
+    if (state.focusSearch) { state.focusSearch=false; $('#inlineSearch').focus(); }
+  } catch {
     if (version !== viewVersion) return;
-    console.error(e);
-    content.innerHTML = `<div class="empty">No s'ha pogut carregar el catàleg: ${escapeHtml(e.message)}</div>`;
-  }
-}
-
-/** Pàgina de secció (Pel·lícules / Sèries) amb fileres per categoria. */
-async function renderCategoryPage(type, title, version) {
-  const content = $('#content');
-  content.innerHTML = `<h1 class="page-title">${escapeHtml(title)}</h1><div id="catRows"><div id="popularRow">${caduceusLoader()}</div><div id="genreRows"></div></div>`;
-  const popular = $('#popularRow');
-  const genreRows = $('#genreRows');
-  const animeQ = showAnimeEnabled() ? '' : '&anime=0';
-  const base = `type=${type}&sort=popularity${animeQ}`;
-  let added = 0;
-  let failed = false;
-  async function fillRow(slot, label, query) {
-    try {
-      const d = await api(`/api/titles?${query}`);
-      if (version !== viewVersion) return;
-      if (d.data.length) {
-        slot.innerHTML = rowSection(label, d.data);
-        wireRowArrows(slot);
-        added++;
-      } else slot.remove();
-    } catch { failed = true; slot.remove(); }
-  }
-  // Populars i gèneres no depenen l'un de l'altre; cada filera apareix tan aviat com arriba.
-  const popularTask = fillRow(popular, 'Més populars', `${base}&limit=40`);
-  const genreTask = api(`/api/genres?type=${type}`).then(async genres => {
-    if (version !== viewVersion) return;
-    await Promise.allSettled(genres.map(g => {
-      const slot = document.createElement('div');
-      genreRows.appendChild(slot);
-      return fillRow(slot, g.genre, `${base}&genre=${encodeURIComponent(g.genre)}&limit=36`);
-    }));
-  }).catch(() => { failed = true; });
-  await Promise.allSettled([popularTask, genreTask]);
-  if (version === viewVersion && !added) {
-    $('#catRows').innerHTML = `<div class="empty">${failed ? 'No s’ha pogut carregar el catàleg. Torna-ho a provar.' : 'No hi ha títols encara.'}</div>`;
+    content.innerHTML='<div class="empty">No s’ha pogut carregar el catàleg.<br><button class="btn" id="retryBrowse">Torna-ho a provar</button></div>';
+    $('#retryBrowse').onclick = renderLibrary;
   }
 }
 
@@ -433,7 +368,9 @@ function setupInfiniteGrid(content, firstPage, version) {
       const d = await api(`/api/titles?${buildQuery({ page: next })}`);
       if (version !== viewVersion) { observer.disconnect(); return; }
       state.page = next;
-      sentinel.insertAdjacentHTML('beforebegin', `<div class="grid">${d.data.map(posterCard).join('')}</div>`);
+      const grid=content.querySelector('.grid');
+      const ids=new Set([...grid.querySelectorAll('[data-id]')].map(el=>el.dataset.id));
+      grid.insertAdjacentHTML('beforeend', d.data.filter(t=>!ids.has(t.id)).map(posterCard).join(''));
       if (next >= d.totalPages || !d.data.length) {
         sentinel.dataset.done = '1';
         observer.disconnect();
@@ -458,294 +395,61 @@ function setupInfiniteGrid(content, firstPage, version) {
 }
 
 /** Agrupa els títols en fileres (per tipus) per a la vista Inici. */
-function groupRows(titles) {
-  return [
-    { key: 'pel·lícules', label: 'Pel·lícules', list: titles.filter(t => t.type === 'movie') },
-    { key: 'sèries', label: 'Sèries', list: titles.filter(t => t.type === 'series') }
-  ].filter(r => r.list.length);
-}
-
-/** Inici: cerca i descoberta del cinema i les sèries de producció catalana. */
-function renderWelcome(version) {
+async function renderWelcome(version) {
   const content = $('#content');
-  content.innerHTML = `
-    <section class="welcome welcome-revealed welcome-screen">
-      <div class="welcome-inner">
-        <span class="welcome-logo"><img class="caduceus-lg" src="/assets/caduceus.svg?v=31" alt="" aria-hidden="true">HERMES<img class="caduceus-lg caduceus-lg-trailing" src="/assets/caduceus.svg?v=31" alt="" aria-hidden="true"></span>
-        <h1 class="welcome-heading">Cinema i sèries de producció catalana</h1>
-        <p class="welcome-tagline">Descobreix on veure cada títol legalment.</p>
-        <div class="search">
-          <input type="search" id="searchInput" aria-label="Cerca produccions catalanes" placeholder="Cerca una pel·lícula, una sèrie…" autocomplete="off" enterkeyhint="search">
-        </div>
-        <button class="btn-reveal" id="revealBtn">Explora el catàleg</button>
-      </div>
-      <div id="welcomeDiscover" class="welcome-discover" aria-busy="true"><h2 class="row-title">Descobreix produccions catalanes</h2>${caduceusLoader()}</div>
-      <footer class="legal-footer">
-        <p class="legal-note">
-          Hermes no allotja ni distribueix contingut protegit: és un catàleg que enllaça
-          la distribució legal de cada títol. Metadades i imatges per cortesia de
-          <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDb</a>.
-          <a href="https://github.com/filldemaia/hermes" target="_blank" rel="noopener noreferrer">Codi font</a> · Llicència MIT.
-        </p>
-      </footer>
-    </section>
-  `;
-
-  // ── Cerca de la benvinguda ──
-  // Mòbil: vista a pantalla completa amb la barra a dalt de tot.
-  // PC: els resultats surten en un desplegable sota la barra (el logo queda al seu lloc).
-  {
-    const searchItemHtml = (t) => `
-      <button class="search-live-item" data-id="${t.id}">
-        ${t.poster_url
-          ? `<img src="${escapeHtml(t.poster_url)}" alt="" loading="lazy">`
-          : '<span class="sl-ph"></span>'}
-        <span class="sl-info">
-          <span class="sl-title">${escapeHtml(t.catalan_title || t.original_title)}</span>
-          <span class="sl-meta">${t.year ? escapeHtml(t.year) + ' · ' : ''}${t.type === 'movie' ? 'Pel·lícula' : 'Sèrie'}</span>
-        </span>
-      </button>`;
-
-    const bindSearchItems = (container, onClose) => {
-      container.querySelectorAll('.search-live-item').forEach(el => {
-        el.onclick = () => { onClose(); renderDetail(el.dataset.id); };
-      });
-    };
-
-    const searchQueryUrl = (q) =>
-      `/api/titles?q=${encodeURIComponent(q)}&sort=popularity${showAnimeEnabled() ? '' : '&anime=0'}`;
-
-    if (isMobile()) {
-      content.insertAdjacentHTML('beforeend', `
-        <div class="search-live hidden" id="searchLive">
-          <div class="search-live-bar">
-            <input type="search" id="searchLiveInput" aria-label="Cerca produccions catalanes" placeholder="Cerca una producció catalana…" autocomplete="off" enterkeyhint="search">
-            <button class="search-live-close" id="searchLiveClose" aria-label="Tanca la cerca">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
-          <div class="search-live-results" id="searchLiveResults" aria-live="polite"></div>
-        </div>
-      `);
-
-      const liveWrap = $('#searchLive');
-      const liveInput = $('#searchLiveInput');
-      const resultsEl = $('#searchLiveResults');
-      let liveTimer, liveSeq = 0, restoringSearchFocus = false;
-
-      const closeSearchLive = () => {
-        clearTimeout(liveTimer); liveSeq++;
-        liveWrap.classList.add('hidden');
-        resultsEl.innerHTML = '';
-        restoringSearchFocus = true;
-        $('#searchInput')?.focus({ preventScroll: true });
-        restoringSearchFocus = false;
-      };
-
-      const runLiveSearch = async () => {
-        const q = liveInput.value.trim();
-        const seq = ++liveSeq;
-        if (!q) { resultsEl.innerHTML = ''; return; }
-        try {
-          const d = await api(`${searchQueryUrl(q)}&limit=14`);
-          if (seq !== liveSeq || version !== viewVersion || liveWrap.classList.contains('hidden')) return;
-          resultsEl.innerHTML = d.data.length
-            ? d.data.map(searchItemHtml).join('')
-            : `<div class="search-live-empty">Cap resultat per «${escapeHtml(q)}»</div>`;
-          bindSearchItems(resultsEl, closeSearchLive);
-        } catch { /* xarxa: l'usuari seguirà escrivint */ }
-      };
-
-      // Tocar la barra de la benvinguda → cerca a pantalla completa
-      $('#searchInput').addEventListener('focus', () => {
-        if (restoringSearchFocus) return;
-        $('#searchInput').blur(); // aquest input és només el gallet
-        liveWrap.classList.remove('hidden');
-        liveInput.value = $('#searchInput').value;
-        liveInput.focus();
-      });
-      $('#searchInput').addEventListener('click', () => { if (liveWrap.classList.contains('hidden')) { $('#searchInput').blur(); $('#searchInput').focus(); } });
-      liveInput.addEventListener('input', () => {
-        liveSeq++;
-        clearTimeout(liveTimer);
-        liveTimer = setTimeout(runLiveSearch, 220);
-      });
-      liveInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { closeSearchLive(); return; }
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const q = liveInput.value.trim();
-        if (q) { closeSearchLive(); state.search = q; setSection('cataleg', { keepSearch: true }); }
-      });
-      $('#searchLiveClose').addEventListener('click', closeSearchLive);
-    } else {
-      // PC: desplegable de resultats sota la barra de cerca
-      const input = $('#searchInput');
-      const wrap = input.closest('.search');
-      const drop = document.createElement('div');
-      drop.className = 'search-dropdown hidden';
-      drop.setAttribute('aria-live', 'polite');
-      wrap.appendChild(drop);
-
-      let pcTimer, pcSeq = 0;
-      const runPcSearch = async () => {
-        const q = input.value.trim();
-        const seq = ++pcSeq;
-        if (!q) { drop.classList.add('hidden'); drop.innerHTML = ''; return; }
-        try {
-          const d = await api(`${searchQueryUrl(q)}&limit=8`);
-          if (seq !== pcSeq || version !== viewVersion) return;
-          drop.innerHTML = d.data.length
-            ? d.data.map(searchItemHtml).join('')
-            : `<div class="search-live-empty">Cap resultat per «${escapeHtml(q)}»</div>`;
-          drop.classList.remove('hidden');
-          bindSearchItems(drop, () => drop.classList.add('hidden'));
-        } catch { /* xarxa: res */ }
-      };
-
-      input.addEventListener('input', () => {
-        pcSeq++;
-        clearTimeout(pcTimer);
-        pcTimer = setTimeout(runPcSearch, 220);
-      });
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { clearTimeout(pcTimer); pcSeq++; drop.classList.add('hidden'); return; }
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const q = input.value.trim();
-        if (q) { drop.classList.add('hidden'); state.search = q; setSection('cataleg', { keepSearch: true }); }
-      });
-      wrap.addEventListener('focusout', (e) => {
-        if (!wrap.contains(e.relatedTarget)) { clearTimeout(pcTimer); pcSeq++; drop.classList.add('hidden'); }
-      });
-    }
+  content.innerHTML = `<div id="homeFeature">${caduceusLoader()}</div><div class="home-shelves">
+    <div id="homeContinue"></div><div id="homeWatch"></div><div id="homeDirect"></div>
+    <div id="welcomeDiscover"></div><div id="homeNew"></div></div>
+    <footer class="legal-footer"><p>Hermes · Cinema i sèries de producció catalana.</p><p>Enllaços a plataformes legals. Metadades i imatges: <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDb</a> · <a href="https://github.com/filldemaia/hermes" target="_blank" rel="noopener noreferrer">Codi font</a></p></footer>`;
+  const request = (query) => api('/api/titles?' + query + (showAnimeEnabled()?'':'&anime=0')).then(d=>d.data);
+  const jobs = await Promise.allSettled([
+    request('direct=1&provider=3cat&limit=18'),
+    request('sort=popularity&limit=48'),
+    request('sort=new&limit=36'),
+    activeProfileId()?api('/api/continue-watching'):Promise.resolve([]),
+    activeProfileId()?api('/api/me/watchlist'):Promise.resolve([])
+  ]);
+  if (version !== viewVersion) return;
+  const [direct,popular,newItems,continued,saved] = jobs.map(r=>r.status==='fulfilled'&&Array.isArray(r.value)?r.value:[]);
+  const feature = direct.find(t=>t.backdrop_url) || direct[0] || popular.find(t=>t.backdrop_url) || popular[0];
+  const directIds = new Set(direct.map(t=>t.id));
+  const hero = $('#homeFeature');
+  if (feature) {
+    hero.innerHTML = `<section class="hero ${feature.backdrop_url?'has-art':'no-art'}">
+      ${feature.backdrop_url?`<img class="hero-art" src="${escapeHtml(feature.backdrop_url)}" alt="" fetchpriority="high">`:''}
+      <div class="hero-content"><p class="hero-kicker">Cinema i sèries de producció catalana</p>
+      <h1 class="hero-title">${escapeHtml(feature.catalan_title||feature.original_title)}</h1>
+      <p class="hero-meta">${escapeHtml(TYPE_LABELS[feature.type]||'Obra')}${feature.year?' · '+escapeHtml(feature.year):''}${directIds.has(feature.id)?' · Disponible a 3Cat':''}</p>
+      ${feature.synopsis_ca?`<p class="hero-synopsis">${escapeHtml(feature.synopsis_ca)}</p>`:''}
+      <div class="hero-actions"><button class="btn-play" id="heroDetails">On veure-ho ${ICON_CHEV_R}</button><button class="btn-arrow" id="revealBtn">Explora</button></div></div></section>`;
+    $('#heroDetails').onclick = ()=>renderDetail(feature.id);
+  } else {
+    hero.innerHTML=`<section class="hero no-art"><div class="hero-content"><p class="hero-kicker">HERMES</p><h1 class="hero-title">Cinema i sèries de producció catalana</h1><p class="hero-synopsis">Descobreix on veure cada títol legalment.</p><button class="btn-play" id="revealBtn">Explora el catàleg</button></div></section>`;
   }
-
-  $('#revealBtn')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    state.search = '';
-    setSection('cataleg');
-  });
-  const discovery = $('#welcomeDiscover');
-  const direct = document.createElement('div');
-  discovery.before(direct);
-  Promise.allSettled([
-    api('/api/titles?direct=1&provider=3cat&limit=12'),
-    api(`/api/titles?sort=popularity&limit=36${showAnimeEnabled() ? '' : '&anime=0'}`)
-  ]).then(([available, popular]) => {
-    if (version !== viewVersion) return;
-    const directItems = available.status === 'fulfilled' ? available.value.data : [];
-    if (directItems.length) {
-      direct.className = 'welcome-discover';
-      direct.innerHTML = rowSection('Disponibles a 3Cat', directItems, posterCard, true);
-      wireRowArrows(direct);
-    }
-    const seen = new Set(directItems.map(t => t.id));
-    if (popular.status === 'fulfilled') {
-      const other = popular.value.data.filter(t => !seen.has(t.id)).slice(0, 12);
-      if (other.length) { discovery.innerHTML = rowSection('Descobreix produccions catalanes', other); wireRowArrows(discovery); }
-      else if (directItems.length) discovery.remove();
-      else discovery.innerHTML = '<div class="empty">El cat\u00e0leg encara no t\u00e9 t\u00edtols.</div>';
-    } else if (directItems.length) discovery.remove();
-    else discovery.innerHTML = '<div class="empty">No s\'ha pogut carregar la selecci\u00f3. Pots utilitzar la cerca o explorar el cat\u00e0leg.</div>';
-  }).finally(() => discovery.removeAttribute('aria-busy'));
+  $('#revealBtn').onclick=()=>setSection('cataleg');
+  const seen = new Set([...direct.map(t=>t.id),...(feature?[feature.id]:[])]);
+  function shelf(id,label,items,card=posterCard,browse=false,dedupe=true) {
+    const selection = dedupe?items.filter(t=>!seen.has(t.id)).slice(0,12):items.slice(0,12);
+    if(dedupe) selection.forEach(t=>seen.add(t.id));
+    if(selection.length){const slot=$(id);slot.innerHTML=rowSection(label,selection,card,browse);wireRowArrows(slot);}
+  }
+  shelf('#homeContinue','Continua mirant',continued.filter(t=>t.playable),continueCard,false,false);
+  shelf('#homeWatch','La meva llista',saved,posterCard,false,false);
+  const directOthers=direct.filter(t=>t.id!==feature?.id);
+  shelf('#homeDirect','Disponibles a 3Cat',directOthers,posterCard,true,false);
+  if(direct.length && !directOthers.length){const slot=$('#homeDirect');slot.innerHTML='<a class="row-more" href="/3cat" data-section-link="3cat">Veure totes les obres disponibles a 3Cat</a>';wireRowArrows(slot);}
+  shelf('#welcomeDiscover','Descobreix',popular);
+  shelf('#homeNew','Noves incorporacions',newItems);
+  if (!direct.length && !popular.length && jobs.slice(0,2).some(r=>r.status==='rejected')){
+    $('#welcomeDiscover').innerHTML='<div class="empty">No s’ha pogut carregar la selecció. <button class="btn" id="retryHome">Torna-ho a provar</button></div>';
+    $('#retryHome').onclick=renderLibrary;
+  }
 }
-
-/** Render de la pàgina d'Inici: continuar veient + hero destacat + fileres de contingut. */
-async function renderHome(titles, version) {
-  const content = $('#content');
-  const featured = titles.find(t => t.backdrop_url && (t.synopsis_ca || t.synopsis_fallback))
-    || titles.find(t => t.backdrop_url)
-    || titles.find(t => t.poster_url && (t.synopsis_ca || t.synopsis_fallback))
-    || titles.find(t => t.poster_url)
-    || titles[0];
-
-  const heroBg = featured && (featured.backdrop_url || featured.poster_url)
-    ? `background-image:url('${escapeHtml(featured.backdrop_url || featured.poster_url)}')`
-    : '';
-
-  const hero = featured ? `
-    <section class="hero">
-      <div class="hero-bg" style="${heroBg}"></div>
-      <div class="hero-content">
-        <span class="hero-badge">${featured.type && TYPE_LABELS[featured.type] ? escapeHtml(TYPE_LABELS[featured.type]) : 'Destacat'}</span>
-        <h1 class="hero-title">${escapeHtml(featured.catalan_title || featured.original_title)}</h1>
-        <div class="hero-meta">
-          ${featured.year ? `<span>${escapeHtml(featured.year)}</span><span class="dot"></span>` : ''}
-          ${featured.genres && featured.genres.length ? `<span>${escapeHtml((featured.genres.slice(0, 3).map(g => GENRE_LABELS[g] || g)).join(' · '))}</span>` : ''}
-        </div>
-        <p class="hero-synopsis">${escapeHtml((featured.synopsis_ca || featured.synopsis_fallback || '').slice(0, 220))}${(featured.synopsis_ca || featured.synopsis_fallback || '').length > 220 ? '…' : ''}</p>
-        <div class="hero-actions">
-          <button class="btn-play" id="heroDetails" data-id="${escapeHtml(featured.id)}">On veure-ho ${ICON_CHEV_R}</button>
-          ${featured.playable ? `<button class="btn-arrow" id="heroPlay" data-id="${escapeHtml(featured.id)}">${ICON_PLAY_SMALL} Reprodueix</button>` : ''}
-        </div>
-      </div>
-    </section>
-  ` : '';
-
-  const rows = groupRows(titles).map(row => `
-    <section class="row" data-group="${escapeHtml(row.key)}">
-      <div class="row-head">
-        <h2 class="row-title">${escapeHtml(row.label)}</h2>
-        <div class="row-side">
-          <span class="row-arrows">
-            <button class="row-arrow" data-dir="-1" aria-label="Enrere">${ICON_CHEV_L}</button>
-            <button class="row-arrow" data-dir="1" aria-label="Endavant">${ICON_CHEV_R}</button>
-          </span>
-        </div>
-      </div>
-      <div class="hscroll">${row.list.map(posterCard).join('')}</div>
-    </section>
-  `).join('');
-
-  content.innerHTML = `
-    ${hero}
-    <div class="hero-rows">
-      <div id="homeDirect"></div>
-      ${hero ? '' : '<h1 class="page-title">Catàleg</h1>'}
-      ${rows || '<div class="empty">No hi ha títols encara.</div>'}
-    </div>
-    <div id="homeContinue"></div>
-    <div id="homeWatch"></div>
-    <div id="homeNew"></div>
-  `;
-
-  $('#heroPlay')?.addEventListener('click', async (e) => {
-    const id = e.currentTarget.dataset.id;
-    const title = withPlayableEpisode(await api(`/api/titles/${encodeURIComponent(id)}`));
-    if (version !== viewVersion) return;
-    const playTarget = (title.episodes?.find(ep => !ep.progress || ep.progress.completed !== true) || title.episodes?.[0]);
-    if (playTarget) openPlayer(playTarget.id, title);
-    else toast(PLAY_UNAVAILABLE_TIP, 'error');
-  });
-  $('#heroDetails')?.addEventListener('click', (e) => renderDetail(e.currentTarget.dataset.id));
-
-  // Fletxes de filera: mou el scroll horitzontal
-  wireRowArrows(content);
-
-  // Les fileres personals i les novetats no bloquegen el catàleg principal.
-  function appendRow(slot, label, request, card = posterCard, browse = false) {
-    request.then(items => {
-      if (version !== viewVersion || !items.length) return;
-      slot.innerHTML = rowSection(label, items, card, browse);
-      wireRowArrows(slot);
-    }).catch(() => {});
-  }
-  appendRow($('#homeDirect'), 'Disponibles a 3Cat', api('/api/titles?direct=1&provider=3cat&limit=24').then(d => d.data), posterCard, true);
-  if (activeProfileId()) {
-    appendRow($('#homeContinue'), 'Continuar veient', api('/api/continue-watching'), continueCard);
-    appendRow($('#homeWatch'), 'La meva llista', api('/api/me/watchlist'));
-  }
-  appendRow($('#homeNew'), 'Nou al catàleg', api(`/api/titles?sort=new&limit=24${showAnimeEnabled() ? '' : '&anime=0'}`).then(d => d.data));
-
-}
-
-
 
 async function renderContinueWatching(version = viewVersion) {
   const content = $('#content');
   try {
-    const items = await api('/api/continue-watching');
+    const items = (await api('/api/continue-watching')).filter(t=>t.playable);
     if (version !== viewVersion) return;
     if (!items.length) {
       content.innerHTML = '<h1 class="page-title">Continuar veient</h1><div class="empty">Encara no tens episodis en progrés.</div>';
@@ -788,11 +492,12 @@ function formatSeconds(sec) {
 
 async function renderMyList(version = viewVersion) {
   const content = $('#content');
+  if (!activeProfileId()) { content.innerHTML = '<h1 class="page-title">La meva llista</h1><div class="empty">Inicia sessió per desar les teves produccions preferides.<br><button id="listLogin" class="btn">Inicia sessió</button></div>'; $('#listLogin').onclick=()=>openAuth('login'); return; }
   try {
     const saved = await api('/api/me/watchlist');
     if (version !== viewVersion) return;
     if (!saved.length) {
-      content.innerHTML = '<h1 class="page-title">La meva llista</h1><div class="empty">Encara no has desat cap títol. Toca el cor d\'un pòster per desar-lo aquí.</div>';
+      content.innerHTML = '<h1 class="page-title">La meva llista</h1><div class="empty">Encara no has desat cap títol. Toca la icona de desar d\'un pòster per desar-lo aquí.</div>';
       return;
     }
     content.innerHTML = `
@@ -859,7 +564,7 @@ async function renderUserPage(version = viewVersion) {
     if (error) throw error;
     const wrap = $('#userListWrap');
     if (!saved.length) {
-      wrap.innerHTML = '<h2 class="row-title" style="margin-top:1.4rem;">La meva llista</h2><div class="empty">Encara no has desat cap títol. Toca el cor d\'un pòster per desar-lo aquí.</div>';
+      wrap.innerHTML = '<h2 class="row-title" style="margin-top:1.4rem;">La meva llista</h2><div class="empty">Encara no has desat cap títol. Toca la icona de desar d\'un pòster per desar-lo aquí.</div>';
     } else {
       wrap.innerHTML = `<h2 class="row-title" style="margin-top:1.4rem;">La meva llista</h2><div class="grid">${saved.map(posterCard).join('')}</div>`;
     }
@@ -1101,7 +806,7 @@ async function renderDetail(id, opts) {
   opts = opts || {};
   const version = ++viewVersion;
   if (opts.navigate !== false) navigateTo(`/detall/${encodeURIComponent(id)}`);
-  document.body.classList.remove('on-home');
+  document.body.classList.remove('on-home','browse-view');
   window.scrollTo({ top: 0, behavior: 'instant' });
   const content = $('#content');
   content.innerHTML = skeletonDetail();
@@ -1112,7 +817,7 @@ async function renderDetail(id, opts) {
     const poster = title.poster_url
       ? `<img class="detail-poster" src="${escapeHtml(title.poster_url)}" alt="">`
       : `<div class="detail-poster placeholder" style="aspect-ratio:2/3;background:#1f1f33;display:flex;align-items:center;justify-content:center;"><div style="width:28%;color:#4a4a6a;">${ICON_POSTER_PLACEHOLDER.replace('<svg class="poster-ph" width="40" height="40"', '<svg class="poster-ph" width="100%" height="auto"')}</div></div>`;
-    const playTarget = title.episodes?.[0];
+    const playTarget = title.episodes?.find(ep => !ep.progress?.completed) || title.episodes?.[0];
     const rating = Number(title.vote_average || 0);
     const ratingHtml = rating > 0
       ? `<span class="meta-pill pill-rating">${ICON_STAR} ${rating.toFixed(1)}</span>`
@@ -1123,6 +828,7 @@ async function renderDetail(id, opts) {
     const providers = (title.providers || []).filter(p => validLink(p.url));
     const isDirect = p => Boolean(p.source && p.source !== 'tmdb');
     providers.sort((a, b) => Number(isDirect(b)) - Number(isDirect(a)));
+    const directProvider=providers.find(p=>isDirect(p));
     const providerRows = providers.map(p => {
       const name = PROVIDER_LABELS[p.name] || p.name;
       const kind = PROVIDER_KIND_LABELS[p.kind] || p.kind;
@@ -1142,9 +848,9 @@ async function renderDetail(id, opts) {
       </a>`).join('');
 
     content.innerHTML = `
-      <button class="btn-arrow" id="backBtn" style="margin-top:1rem;">${ICON_CHEV_L} Torna</button>
-      <div class="detail" style="margin-top:0.6rem;">
-        ${title.poster_url ? `<div class="detail-bg" style="background-image:url('${escapeHtml(title.poster_url)}')"></div>` : ''}
+      <div class="detail ${title.backdrop_url?'has-art':'no-art'}">
+        <button class="detail-back" id="backBtn" aria-label="Torna">${ICON_CHEV_L}</button>
+        ${title.backdrop_url ? `<div class="detail-bg"><img src="${escapeHtml(title.backdrop_url)}" alt=""></div>` : ''}
         ${poster}
         <div class="detail-info">
           <h1>${escapeHtml(title.catalan_title || title.original_title)}</h1>
@@ -1156,14 +862,14 @@ async function renderDetail(id, opts) {
             ${ratingHtml}
             ${title.original_title !== (title.catalan_title || title.original_title) ? `<span>${escapeHtml(title.original_title)}</span>` : ''}
           </div>
-          ${(title.synopsis_ca || title.synopsis_fallback) ? `<p class="detail-synopsis">${escapeHtml(title.synopsis_ca || title.synopsis_fallback)}</p>` : ''}
+          ${(title.synopsis_ca || title.synopsis_fallback) ? `<details class="detail-description"><summary>Més informació</summary><p class="detail-synopsis">${escapeHtml(title.synopsis_ca || title.synopsis_fallback)}</p></details>` : ''}
           ${(title.genres && title.genres.length) ? `<div class="genres">${title.genres.map(g => `<span class="genre-tag">${escapeHtml(GENRE_LABELS[g] || g)}</span>`).join('')}</div>` : ''}
           <div class="detail-actions">
-            ${providers.length || searchLinks ? `<a class="${providers.length || !playTarget ? 'btn-play' : 'btn-arrow'}" href="#providers" id="providersBtn">On veure-ho ${ICON_CHEV_R}</a>` : ''}
+            ${directProvider ? `<a class="btn-play" id="directWatch" href="${escapeHtml(directProvider.url)}" target="_blank" rel="noopener noreferrer">Veure a ${escapeHtml(PROVIDER_LABELS[directProvider.name]||directProvider.name)} ${ICON_CHEV_R}</a>` : providers.length || searchLinks.length ? `<a class="${providers.length || !playTarget ? 'btn-play' : 'btn-arrow'}" href="#providers" id="providersBtn">On veure-ho ${ICON_CHEV_R}</a>` : ''}
             ${playTarget ? `<button class="${providers.length ? 'btn-arrow' : 'btn-play'}" id="playBtn" data-episode="${escapeHtml(playTarget.id)}">${ICON_PLAY_SMALL} Reprodueix</button>` : ''}
-            <button class="btn-watch-detail ${state.watch.has(title.id) ? 'saved' : ''}" id="detailWatchBtn" aria-pressed="${state.watch.has(title.id)}" data-watch-detail="${escapeHtml(title.id)}">
+            <button class="btn-watch-detail ${state.watch.has(title.id) ? 'saved' : ''}" id="detailWatchBtn" aria-label="Desa a la meva llista" aria-pressed="${state.watch.has(title.id)}" data-watch-detail="${escapeHtml(title.id)}">
               <span class="win-ico">${state.watch.has(title.id) ? ICON_HEART_FILL : ICON_HEART_EMPTY}</span>
-              <span class="win-txt">${state.watch.has(title.id) ? 'A la meva llista' : 'Desa a la meva llista'}</span>
+              <span class="win-txt">${state.watch.has(title.id) ? 'Desat' : 'Desa'}</span>
             </button>
           </div>
         </div>
@@ -1172,7 +878,7 @@ async function renderDetail(id, opts) {
         <h2>On veure-ho legalment</h2>
         ${title.details_missing_at ? '<p class="provider-explanation">TMDb ja no retorna aquesta fitxa. Conservem les dades anteriors; les fonts directes es comproven per separat.</p>' : ''}
         ${providerRows ? `<p class="provider-explanation">Comprova l’idioma disponible a la plataforma abans de veure el títol.</p><div class="episode-list">${providerRows}</div>` : `<p class="provider-explanation">No tenim cap plataforma confirmada per a aquest títol.</p>`}
-        ${!playTarget ? `<p class="provider-explanation">La reproducció integrada només està disponible per a obres amb drets lliures.</p>` : ''}
+        ${!playTarget && !providers.length ? `<p class="provider-explanation">La reproducció integrada només està disponible per a obres amb drets lliures.</p>` : ''}
         ${searchLinks ? `<h3>Altres llocs on cercar</h3><div class="episode-list">${searchLinks}</div>` : ''}
       </section>
     `;
@@ -1196,11 +902,12 @@ async function renderDetail(id, opts) {
       btn.classList.toggle('saved', saved);
       btn.setAttribute('aria-pressed', String(saved));
       btn.querySelector('.win-ico').innerHTML = saved ? ICON_HEART_FILL : ICON_HEART_EMPTY;
-      btn.querySelector('.win-txt').textContent = saved ? 'A la meva llista' : 'Desa a la meva llista';
+      btn.querySelector('.win-txt').textContent = saved ? 'Desat' : 'Desa';
     });
   } catch (e) {
     if (version !== viewVersion) return;
-    content.innerHTML = `<div class="empty">Error carregant el títol: ${escapeHtml(e.message)}</div>`;
+    content.innerHTML = '<div class="empty">No s’ha pogut carregar la fitxa.<br><button class="btn" id="retryTitle">Torna-ho a provar</button></div>';
+    $('#retryTitle').onclick=()=>renderDetail(id,{navigate:false});
   }
 }
 
@@ -1208,22 +915,14 @@ async function renderDetail(id, opts) {
 async function openPlayerDirect(episodeId) {
   const version = ++viewVersion;
   try {
-    const items = await api('/api/continue-watching');
+    const title = withPlayableEpisode(await api(`/api/titles/${encodeURIComponent(episodeId)}`));
     if (version !== viewVersion) return;
-    const item = items.find(x => x.episode_id === episodeId);
-    if (item) {
-      const title = withPlayableEpisode(await api(`/api/titles/${encodeURIComponent(item.title_id)}`));
-      if (version !== viewVersion) return;
-      if (title.episodes?.length) {
-        openPlayer(episodeId, title);
-        return;
-      }
-    }
-  } catch (e) {
-    console.error('Error obrint episodi:', e);
+    if (title.playable && title.episodes?.some(ep=>ep.id===episodeId)) {openPlayer(episodeId,title);return;}
+  } catch {}
+  if (version===viewVersion) {
+    toast('Aquest contingut no està disponible al reproductor.','error');
+    if(location.pathname.startsWith('/reproductor/'))setSection('inici');
   }
-  // Episodi no trobat o no reproduïble (per exemple en recarregar una URL directa)
-  if (version === viewVersion && location.pathname.startsWith('/reproductor/')) setSection('inici');
 }
 
 function stageEnterFullscreen() {
@@ -1243,16 +942,10 @@ function stageToggleFullscreen() {
 }
 
 function retryPlay(video) {
-  const tryPlay = () => { const p = video.play(); if (p && p.catch) p.catch(() => {}); };
-  tryPlay();
-  if (!video.paused) return;
-  const onceReady = () => { tryPlay(); video.removeEventListener('loadedmetadata', onceReady); };
-  video.addEventListener('loadedmetadata', onceReady);
-  const iv = setInterval(() => {
-    if (!video.paused) { clearInterval(iv); return; }
-    tryPlay();
-  }, 300);
-  setTimeout(() => clearInterval(iv), 4000);
+  const player=window.__player;
+  if (!player) return;
+  const tryPlay=()=>{if(window.__player===player)video.play().catch(()=>playerControlsShow(true));};
+  if(video.readyState>=1)tryPlay();else video.addEventListener('loadedmetadata',tryPlay,{once:true});
 }
 
 /* ── Comportament global de la UI del reproductor ── */
@@ -1286,9 +979,9 @@ function playerControlsScheduleHide(delay) {
   _hideTimer = setTimeout(() => {
     const p = window.__player;
     if (!p || !p.video || p.video.paused || p.video.ended) return;
-    if (menuOpen()) { playerControlsShow(true); return; }
+    if (menuOpen() || $('#volumeWrap').classList.contains('open') || $('#playerControls').querySelector(':focus-visible')) { playerControlsShow(true); return; }
     $('#playerStage').classList.add('controls-hidden');
-  }, delay || 3000);
+  }, delay ?? 2000);
 }
 
 function playerControlsToggle() {
@@ -1299,7 +992,7 @@ function playerControlsToggle() {
 
 function togglePlay(video) {
   if (!video) return;
-  if (video.paused) video.play(); else video.pause();
+  if (video.paused) video.play().catch(()=>playerControlsShow(true)); else video.pause();
   playerControlsShow();
 }
 
@@ -1391,7 +1084,7 @@ function initPlayerUI() {
   if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     stage.addEventListener('mouseleave', () => {
       const p = window.__player;
-      if (!(p && p.video && p.video.paused)) playerControlsHide();
+      if (!(p && p.video && p.video.paused)) playerControlsScheduleHide();
     });
   }
 
@@ -1441,8 +1134,9 @@ function initPlayerUI() {
     const p = window.__player;
     if (!p) return;
     if (coarse) {
+      const wasOpen=wrap.classList.contains('open');
       closePlayerMenus();
-      wrap.classList.toggle('open');
+      wrap.classList.toggle('open',!wasOpen);
       if (wrap.classList.contains('open')) playerControlsShow(true);
     } else {
       toggleMute(p.video, p.state);
@@ -1482,6 +1176,7 @@ async function openPlayer(episodeId, title) {
   const overlay = $('#playerOverlay');
   const video = $('#videoElement');
   const ep = title.episodes.find(x => x.id === episodeId);
+  if (!title.playable || !ep) { toast(PLAY_UNAVAILABLE_TIP,'error'); return; }
   const isMovie = title.type === 'movie';
   $('#playerTitle').textContent = `${title.catalan_title || title.original_title}${ep && !isMovie && ep.episode_title ? ' — ' + ep.episode_title : ''}`;
 
@@ -1511,6 +1206,7 @@ async function openPlayer(episodeId, title) {
     state.nextEp = idx > -1 && idx < list.length - 1 ? list[idx + 1] : null;
   }
 
+  $('#btnAudio').hidden = true; $('#btnSubs').hidden = true;
   const epsBtn = $('#btnEpisodes');
   epsBtn.hidden = isMovie || !title.episodes || title.episodes.length <= 1;
   buildEpisodesMenu(state);
@@ -1544,9 +1240,13 @@ async function openPlayer(episodeId, title) {
   // Carregar pistes + preferències de l'usuari (en segon pla, un cop ja reprodueix)
   let tracks = null;
   try { tracks = await api(`/api/episodes/${episodeId}/tracks`); } catch (e) { /* ignore */ }
+  if (window.__player?.state !== state) return;
   state.tracks = tracks;
+  $('#btnAudio').hidden = !(tracks?.audios?.length > 1);
+  $('#btnSubs').hidden = !(tracks?.subtitles?.length || ep?.subtitle_path);
   try { state.prefs = await api('/api/me/preferences'); } catch (e) { state.prefs = {}; }
 
+  if (window.__player?.state !== state) return;
   // Pre-generar les pistes d'àudio alternatives en background (canvi instantani)
   if (tracks && tracks.audios && tracks.audios.length > 1) {
     fetch(`/api/episodes/${episodeId}/prefetch`, { method: 'POST', headers: requestHeaders() }).catch(() => {});
@@ -1604,6 +1304,7 @@ function langLabel(lang, fallback) {
 }
 
 function closePlayerMenus() {
+  $('#volumeWrap').classList.remove('open');
   ['menuAudio', 'menuSubs', 'menuSpeed', 'menuEpisodes'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
@@ -1705,7 +1406,7 @@ function setupVideoElement(video, state, ep) {
 
   // Restaurar progrés (només just després d'obrir)
   if (ep && ep.progress && ep.progress.position_seconds > 0 && !ep.progress.completed) {
-    const onLoaded = () => { video.currentTime = ep.progress.position_seconds; };
+    const onLoaded = () => { if(window.__player?.state === state) video.currentTime = Math.min(ep.progress.position_seconds, video.duration || ep.progress.position_seconds); };
     video.addEventListener('loadedmetadata', onLoaded, { once: true });
   }
 
@@ -1729,6 +1430,7 @@ function setupVideoElement(video, state, ep) {
   const buff = $('#playerBuffering');
   video.onwaiting = () => { if (buff) buff.classList.remove('hidden'); };
   video.onplaying = () => { if (buff) buff.classList.add('hidden'); };
+  video.onerror = () => { if (buff) buff.classList.add('hidden'); if(window.__player?.state===state) { playerControlsShow(true); toast('No s’ha pogut reproduir el fitxer.','error'); } };
 
   video.onplay = () => { setPlayIcon(false); playerControlsShow(); };
   video.onpause = () => { setPlayIcon(true); playerControlsShow(true); };
@@ -1757,9 +1459,7 @@ function setupVideoElement(video, state, ep) {
   video.playbackRate = state.speed;
 
   // Autoreproducció en obrir el reproductor
-  const autoplay = () => { video.play().catch(() => {}); };
-  if (video.readyState >= 1) autoplay();
-  else video.addEventListener('loadedmetadata', autoplay, { once: true });
+
 
   video.focus();
 }
@@ -1922,9 +1622,14 @@ function postProgress(episodeId, positionSeconds, completed) {
 
 function closePlayer() {
   const video = $('#videoElement');
+  const p = window.__player;
+  if (p && video.currentTime > 0) postProgress(p.state.episodeId,video.currentTime,video.ended || (Number.isFinite(video.duration) && video.duration-video.currentTime<5));
   clearInterval(video._progressTimer);
+  clearTimeout(_hideTimer);
+  clearTimeout(_seekHintTimer);
   video.pause();
   video.removeAttribute('src');
+  video.onerror = null;
   video.load();
   const stage = $('#playerStage');
   stage.classList.remove('controls-hidden');
@@ -1940,7 +1645,7 @@ function closePlayer() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     const backState = history.state && history.state.h;
     if (backState && backState.startsWith('/')) history.back();
-    else navigateTo('/');
+    else setSection('inici');
   }
 }
 
@@ -2114,13 +1819,9 @@ function updateAuthUI() {
     const name = activeAccount?.display_name || 'Compte';
     renderUserAvatar($('#avatarLetter'), { display_name: name, photo });
     $('#profileName').textContent = name;
-    const bu = $('#bottomUserLabel');
-    if (bu) bu.textContent = name;
-    renderUserAvatar($('#bottomAvatar'), { display_name: name, photo });
+
   } else {
-    const bu = $('#bottomUserLabel');
-    if (bu) bu.textContent = 'Usuari';
-    renderUserAvatar($('#bottomAvatar'), null);
+
   }
 }
 
@@ -2138,10 +1839,20 @@ const SECTION_ROUTES = {
 const ROUTE_SECTIONS = Object.fromEntries(Object.entries(SECTION_ROUTES).map(([k, v]) => [v, k]));
 
 function routeForSection(section) { return SECTION_ROUTES[section] || '/'; }
+function browseRoute() {
+  const path = routeForSection(state.section);
+  if (!['cataleg','3cat','pel·lícules','sèries'].includes(state.section)) return path;
+  const q = new URLSearchParams();
+  if (state.search)q.set('q',state.search);
+  if (state.genre)q.set('genre',state.genre);
+  if (state.sort!=='popularity')q.set('sort',state.sort);
+  if (['cataleg','3cat'].includes(state.section)&&state.type)q.set('type',state.type);
+  return path+(q.size?'?'+q:'');
+}
 
 function navigateTo(path, replace) {
   path = path || '/';
-  if (location.pathname === path) return;
+  if (location.pathname + location.search === path) return;
   const method = replace ? 'replaceState' : 'pushState';
   history[method]({ h: path }, '', path);
 }
@@ -2168,6 +1879,8 @@ function setSection(section, opts) {
   opts = opts || {};
   state.section = section;
   state.page = 1;
+  state.genre = ''; state.year = ''; state.sort = 'popularity';
+  window.scrollTo({top:0,behavior:'instant'});
   document.body.classList.toggle('on-home', section === 'inici');
   document.querySelectorAll('.section-link').forEach(b => {
     const current = b.dataset.section === section;
@@ -2183,7 +1896,13 @@ function setSection(section, opts) {
   if (section === 'pel·lícules') { state.type = 'movie'; }
   else if (section === 'sèries') { state.type = 'series'; }
   else { state.type = ''; }
-  if (opts.navigate !== false) navigateTo(routeForSection(section));
+  if (opts.navigate === false && ['cataleg','3cat','pel·lícules','sèries'].includes(section)) {
+    const q=new URLSearchParams(location.search);
+    state.search=q.get('q')||''; state.genre=q.get('genre')||''; state.sort=['popularity','year','new','rating','title'].includes(q.get('sort'))?q.get('sort'):'popularity';
+    if(['cataleg','3cat'].includes(section)&&['movie','series'].includes(q.get('type')))state.type=q.get('type');
+  }
+  if (opts.navigate !== false) navigateTo(browseRoute());
+  $('#navbarSearch').value = state.search;
   renderLibrary();
 }
 
@@ -2218,6 +1937,25 @@ function initAccountDialogAccessibility() {
 }
 
 // Inicialització
+function initSwipeNavigation() {
+  const sections=['inici','pel·lícules','sèries','meva-llista'];
+  let start=null;
+  const content=$('#content');
+  content.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||!isMobile()||e.target.closest('.hscroll,button,input,select,textarea,[role="dialog"]')||location.pathname!==routeForSection(state.section)) {start=null;return;}
+    const t=e.touches[0]; start={x:t.clientX,y:t.clientY,time:Date.now()};
+  },{passive:true});
+  content.addEventListener('touchend',e=>{
+    if(!start)return;
+    const t=e.changedTouches[0], dx=t.clientX-start.x,dy=t.clientY-start.y,elapsed=Date.now()-start.time;
+    start=null;
+    if(Math.abs(dx)<75||Math.abs(dx)<Math.abs(dy)*1.6||elapsed>650)return;
+    const i=sections.indexOf(state.section),next=i+(dx<0?1:-1);
+    if(i>=0&&sections[next])setSection(sections[next]);
+  },{passive:true});
+  content.addEventListener('touchcancel',()=>{start=null;},{passive:true});
+}
+
 function init() {
   // Neteja l'antiga identitat local que permetia suplantar comptes.
   for (const key of ['hermes.activeProfile', 'hermes.activeName', 'hermes.activePhoto']) localStorage.removeItem(key);
@@ -2265,13 +2003,12 @@ function init() {
     const version = ++viewVersion;
     state.search = $('#navbarSearch').value.trim();
     state.page = 1;
-    if (state.section === 'inici') {
+    state.genre = ''; state.type = ''; state.sort = 'popularity';
+    if (state.section !== 'cataleg') {
       // Des de la benvinguda: salta a la vista de resultats sense netejar la cerca
-      state.section = 'cataleg';
-      document.body.classList.remove('on-home');
-      navigateTo('/cataleg');
+      setSection('cataleg', {keepSearch:true});
     }
-    navSearchTimer = setTimeout(() => { if (version === viewVersion) renderLibrary(); }, 140);
+    navSearchTimer = setTimeout(() => { if (version === viewVersion) {history.replaceState(history.state,'',browseRoute());renderLibrary();} }, 140);
   });
 
   // Perfil: obre la secció d'usuari (PC i mòbil)
@@ -2286,27 +2023,8 @@ function init() {
   initSettingsModal();
   initAccountDialogAccessibility();
 
-  // Botó de cerca a la barra inferior (mòbil): porta a la benvinguda i, si ja hi som, enfoca la barra
-  $('#bottomSearchBtn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (state.section !== 'inici') {
-      state.search = '';
-      setSection('inici');
-    }
-    const input = $('#searchInput');
-    if (input) {
-      input.focus();
-      input.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
-    }
-  });
-
-  // Botó d'usuari a la barra inferior (mòbil): pàgina d'usuari (o accés si no hi ha sessió)
-  $('#bottomUserBtn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    $('#guestDropdown').setAttribute('hidden', '');
-    if (activeProfileId()) setSection('usuari');
-    else openAuth('login');
-  });
+  $('#bottomSearchBtn').addEventListener('click', () => { state.focusSearch=true; setSection('cataleg'); });
+  initSwipeNavigation();
 
   // Delegació de clics a targetes
   $('#content').addEventListener('click', (e) => {

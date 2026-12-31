@@ -225,6 +225,7 @@ app.use(express.static(PUBLIC_DIR, { etag: false, maxAge: 0 }));
 /** Les rutes locals del reproductor no han de sortir mai de l'API pública. */
 function publicTitle(title: Record<string, unknown>): Record<string, unknown> {
   const { file_path, ...visible } = title;
+  if (visible.playable || visible.is_free) visible.playable = Boolean(visible.is_free && typeof file_path === 'string' && safeStat(file_path)?.isFile());
   return visible;
 }
 
@@ -320,7 +321,7 @@ app.get('/api/progress/:titleId', (req, res) => {
 
 app.get('/api/continue-watching', (req, res) => {
   const userId = activeUser(req);
-  res.json(userId ? dbq.continueWatching(db, userId) : []);
+  res.json(userId ? dbq.continueWatching(db, userId).map(publicTitle) : []);
 });
 
 // ── Watchlist ("La meva llista") ────────────────────────────────────────────
@@ -615,7 +616,7 @@ function playableTitle(id: string): Record<string, unknown> | null {
   const t = dbq.getTitle(db, id);
   if (!t || !t.is_free || !t.file_path) return null;
   const file = String(t.file_path);
-  return safeStat(file) ? { ...t, file } : null;
+  return safeStat(file)?.isFile() ? { ...t, file } : null;
 }
 
 async function handleTracks(req: Request, res: Response): Promise<void> {
@@ -710,24 +711,25 @@ function streamFileWithRange(res: Response, file: string, mime: string): void {
     res.set('Content-Length', String(total));
     res.status(200);
     const streamAll = fs.createReadStream(file);
+    res.on('close', () => streamAll.destroy());
     streamAll.pipe(res);
     return;
   }
-  const m = /bytes=(\d*)-(\d*)/.exec(range);
-  if (!m) {
-    res.set('Content-Range', `bytes */${total}`);
-    res.status(416).end();
-    return;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+  const unsatisfiable = () => { res.set('Content-Range', `bytes */${total}`); res.status(416).end(); };
+  if (!m || (!m[1] && !m[2]) || total === 0) { unsatisfiable(); return; }
+  let start: number, end: number;
+  if (!m[1]) {
+    const suffix = Number(m[2]);
+    if (!Number.isSafeInteger(suffix) || suffix <= 0) { unsatisfiable(); return; }
+    start = Math.max(0, total - suffix);
+    end = total - 1;
+  } else {
+    start = Number(m[1]);
+    end = m[2] ? Number(m[2]) : total - 1;
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start >= total || end < start) { unsatisfiable(); return; }
+    end = Math.min(end, total - 1);
   }
-  let start = m[1] ? parseInt(m[1], 10) : 0;
-  let end = m[2] ? parseInt(m[2], 10) : total - 1;
-  if (Number.isNaN(start) || Number.isNaN(end) || start >= total) {
-    res.set('Content-Range', `bytes */${total}`);
-    res.status(416).end();
-    return;
-  }
-  end = Math.min(end, total - 1);
-  if (start < 0) start = Math.max(0, total + start);
   res.status(206);
   res.set('Content-Range', `bytes ${start}-${end}/${total}`);
   res.set('Content-Length', String(end - start + 1));
@@ -739,7 +741,9 @@ function streamFileWithRange(res: Response, file: string, mime: string): void {
 /** Stream d'un títol lliure ja resol·lat (amb fitxer existent). */
 async function streamTitle(res: Response, t: Record<string, unknown>, audioRaw: string | null | undefined): Promise<void> {
   const file = String(t.file);
-  const audio = audioRaw != null && audioRaw !== '' ? parseInt(audioRaw, 10) : null;
+  if (audioRaw != null && audioRaw !== '' && !/^\d+$/.test(audioRaw)) { res.status(400).json({error:'Pista invàlida'}); return; }
+  const audio = audioRaw != null && audioRaw !== '' ? Number(audioRaw) : null;
+  if (audio !== null && !Number.isSafeInteger(audio)) { res.status(400).json({error:'Pista invàlida'}); return; }
 
   if (audio == null) {
     streamFileWithRange(res, file, ff.videoMime(file));
