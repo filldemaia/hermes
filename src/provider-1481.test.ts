@@ -59,7 +59,7 @@ test('Movistar Mala Bestia exact 2026 CA subscription and Plan Libre',()=>{
 });
 test('DB evidence URL remains exact for M esperaras and Mala Bestia',()=>{
  const db=new Database(':memory:');dbq.initSchema(db);
- try{for(const [id,year,provider,kind,url,evidence] of [[636356,2017,'filmin','flatrate','https://www.filmin.cat/pelicula/mesperaras','https://goitaquefanara.cat/item/m-esperaras'],[1634140,2026,'movistar','flatrate','https://www.movistarplus.es/cine/mala-bestia/ficha?id=4050227&tipo=E','https://goitaquefanara.cat/item/mala-bestia']] as const){
+ try{for(const [id,year,provider,kind,url,evidence] of [[1776569,2025,'filmin','flatrate','https://www.filmin.cat/pelicula/metode-victor-nubla-dinterpretacio-de-victor-nubla-musica-soroll-i-fantasmes','https://goitaquefanara.cat/item/metode-victor-nubla-d-interpretacio-de-victor-nubla-musica-soroll-i-fantasmes'],[636356,2017,'filmin','flatrate','https://www.filmin.cat/pelicula/mesperaras','https://goitaquefanara.cat/item/m-esperaras'],[1634140,2026,'movistar','flatrate','https://www.movistarplus.es/cine/mala-bestia/ficha?id=4050227&tipo=E','https://goitaquefanara.cat/item/mala-bestia']] as const){
  dbq.upsertCatalogTitle(db,{tmdbId:id,type:'movie',originalTitle:'Synthetic',catalanTitle:'Synthetic',year,synopsisCa:'Synthetic test',posterUrl:null,backdropUrl:null,genres:[],originalLanguage:'ca',popularity:1,voteAverage:5,hasCa:1,isAnime:0,providerData:null,detailsSynced:1});dbq.upsertTitleSource(db,{titleId:'tmdb-movie-'+id,provider,kind,url});
  const r=(dbq.getTitle(db,'tmdb-movie-'+id)?.providers as dbq.ProviderEntry[])[0];assert.equal(r.evidence_url,evidence);
  }}finally{db.close()}
