@@ -694,3 +694,19 @@ test('3Cat targeted follow-up registers ten individually audited candidates with
   assert.deepEqual(documentaryEpisode(programme,seriesUrl,68056,'Dopamina'),{url:'https://www.3cat.cat/3cat/t1xc2-morbo/video/6247161/',id:6247161});
   assert.equal(documentaryEpisode(programme,seriesUrl,54156,'Dopamina'),null);
 });
+
+  test('3Cat 601–640 audit adds only exact full-programme and public film matches',async()=>{
+    const {documentaryCandidateIds,documentaryVideoVerified,documentaryEpisode}=await import('./catalog/threecat-doc');
+    for(const id of ["tmdb-series-335947","tmdb-series-94396","tmdb-series-123863","tmdb-series-261210","tmdb-movie-1560401","tmdb-series-296975","tmdb-movie-1522147","tmdb-series-302393","tmdb-series-259402","tmdb-series-254618","tmdb-series-249994","tmdb-movie-1356256"]) assert.ok(documentaryCandidateIds.has(id),id);
+    for(const id of ['tmdb-series-297097','tmdb-series-306322','tmdb-movie-1308446','tmdb-movie-1622564']) assert.equal(documentaryCandidateIds.has(id),false,id);
+    const programme='https://www.3cat.cat/3cat/el-doble/';
+    const episode='https://www.3cat.cat/3cat/t1xc1-el-doble-capitol-1/video/6435534/';
+    const page=(url:string,layout:unknown,mappingProgramaSlug?:unknown)=>'<link rel="canonical" href="'+url+'"><script id="__NEXT_DATA__">'+JSON.stringify({props:{pageProps:{layout,mappingProgramaSlug}}})+'</script>';
+    const p=page(programme,[{nomPrograma:'El doble'},{programaId:77056,tipologia:'DTY_VIDEO_MM',nombonic:'t1xc1-el-doble-capitol-1',linkId:6435534}],{id:77056});
+    assert.deepEqual(documentaryEpisode(p,programme,77056,'El doble'),{url:episode,id:6435534});
+    assert.equal(documentaryEpisode(p,programme,68116,'El forense i Dalí'),null);
+    const asset={id:6435534,titol:'T1xC1',durada:'00:39:04:02',tipologia:'DTY_VIDEO_MM',state:'PUB',directe:false,video:'asset',programa:'77056',idiomes:[{id:'PU_CATALA'}]};
+    assert.equal(documentaryVideoVerified(page(episode,[asset]),episode,6435534,undefined,new Date(),77056),true);
+    assert.equal(documentaryVideoVerified(page(episode,[{...asset,state:'PUBNC'}]),episode,6435534,undefined,new Date(),77056),false);
+    assert.equal(documentaryVideoVerified(page(episode,[asset]),episode,6435534,undefined,new Date(),68116),false);
+  });

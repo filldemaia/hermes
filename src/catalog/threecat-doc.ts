@@ -9,6 +9,18 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-335947","year":2026,"type":"series","name":"El doble","slug":"el-doble","assetId":77056},
+  {"titleId":"tmdb-series-94396","year":2013,"type":"series","name":"El foraster","slug":"el-foraster","assetId":51576},
+  {"titleId":"tmdb-series-123863","year":2021,"type":"series","name":"El judici","slug":"el-judici","assetId":62756},
+  {"titleId":"tmdb-series-261210","year":2020,"type":"series","name":"El llenguado","slug":"el-llenguado","assetId":60176},
+  {"titleId":"tmdb-movie-1560401","year":2025,"type":"movie","name":"El llenguatge oblidat","slug":"el-llenguatge-oblidat","assetId":6342139},
+  {"titleId":"tmdb-series-296975","year":2022,"type":"series","name":"El local","slug":"el-local","assetId":64037},
+  {"titleId":"tmdb-movie-1522147","year":2025,"type":"movie","name":"El mètode Fuentes","slug":"29072025","assetId":6352255},
+  {"titleId":"tmdb-series-302393","year":2025,"type":"series","name":"El meu club, la meva vida","slug":"el-meu-club-la-meva-vida","assetId":74456},
+  {"titleId":"tmdb-series-259402","year":2024,"type":"series","name":"El millor salt","slug":"el-millor-salt","assetId":70836},
+  {"titleId":"tmdb-series-254618","year":2024,"type":"series","name":"El món de Pepe Rubianes","slug":"el-mon-de-pepe-rubianes","assetId":70296},
+  {"titleId":"tmdb-series-249994","year":2024,"type":"series","name":"El món del Pot Petit","slug":"mon-pot-petit","assetId":69497,"allowSx3Alias":true},
+  {"titleId":"tmdb-movie-1356256","year":2015,"type":"movie","name":"El pati del darrere","slug":"el-pati-del-darrere","assetId":5567858},
   {"titleId":"tmdb-series-295487","year":2023,"type":"series","name":"Dopamina","slug":"dopamina","assetId":68056},
   {"titleId":"tmdb-series-74406","year":2015,"type":"series","name":"Economia en colors","slug":"economia-en-colors","assetId":54156},
   {"titleId":"tmdb-movie-1602844","year":2025,"type":"movie","name":"Any 2025: Edició de Lux","slug":"el-monoleg-de-lany-edicio-de-lux","assetId":6377724},
