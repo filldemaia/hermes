@@ -34,3 +34,21 @@ The displayed year for multi-season series can differ from the original release 
 Gènesi, Eixam, Wolfgang (Extraordinari), L'home que ho volia veure tot, Què t'hi jugues, Mari Pili?, Swing! La vida d'un secret.
 
 No Netflix link is shown for these twelve titles. Other verified providers remain visible.
+
+## 3Cat: complete individual audit
+
+All 285 existing exact 3Cat title links were checked against first-party HTML: 285 confirmed, no mismatch. Films were checked against their exact video ID and Catalan language metadata; programmes against their exact programme page and Catalan catalogue evidence. This does not guarantee every episode remains available forever.
+
+## Apple TV Store (Spain)
+
+All 19 regional candidates were submitted to the documented Apple Search API; no exact match was returned by that search. Independent manual title-page discovery recovered five exact editions. Each was confirmed using the Spanish Apple lookup API (matching ID, title, year, regional price) and the edition-specific Audio field, rather than Original Audio or subtitles.
+
+| Film | Edition | Offer |
+|---|---|---|
+| Alcarràs | [1773439199](https://tv.apple.com/es/movie/alcarras/umc.cmc.3g6hebxy1plmpi22c7158fx6p?playableId=tvs.sbd.9001:1773439199) | Buy |
+| El 47 | [1783544077](https://tv.apple.com/es/movie/el-47/umc.cmc.4ui4pu6xe5fj30fajk7qlw20h?playableId=tvs.sbd.9001:1783544077) | Rent |
+| Els encantats | [1703988737](https://tv.apple.com/es/movie/els-encantats/umc.cmc.2stw934ert5j7guqe8u59cmbd?playableId=tvs.sbd.9001:1703988737) | Buy |
+| Saben aquell | [1721236890](https://tv.apple.com/es/movie/saben-aquell/umc.cmc.16bjvz4wpyhx4v7jmt3uivwz1?playableId=tvs.sbd.9001:1721236890) | Rent |
+| Estiu 1993 | [1773448840](https://tv.apple.com/es/movie/verano-1993/umc.cmc.4qc5uythw1thu3cvfw7m6ygb8?playableId=tvs.sbd.9001:1773448840) | Rent |
+
+The other 14 remain inconclusive and hidden pending source evidence. No purchase was made.

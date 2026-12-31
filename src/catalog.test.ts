@@ -1,3 +1,4 @@
+import { appleOffer, appleCatalanAudio } from './catalog/apple';
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
@@ -311,4 +312,29 @@ test('Netflix sync removes a verified link as soon as the platform reports unava
   missing=true;
   await syncNetflixSources(db);
   assert.deepEqual(dbq.getTitle(db,'tmdb-movie-1218193')?.providers,[]);
+});
+
+test('Apple store requires Spain identity, current offer, and explicit Catalan audio', () => {
+  const valid = {trackId:1773439199,trackName:'Alcarr\u00e0s',country:'ESP',releaseDate:'2022-03-19',trackPrice:8.99};
+  const check=(r:Record<string,unknown>)=>appleOffer(r,1773439199,'Alcarr\u00e0s',2022);
+  assert.equal(check(valid),'buy');
+  assert.equal(check({...valid,trackRentalPrice:3.99}),'rent');
+  for(const r of [{...valid,country:'USA'},{...valid,trackName:'Other'},{...valid,trackId:1},{...valid,releaseDate:'2023-01-01'},{...valid,trackPrice:0}])assert.equal(check(r),null);
+  const card='<dt data-testid="languages-audio">Audio</dt><dd><span>Espa\u00f1ol (Espa\u00f1a) (AAC), Catal\u00e1n (Espa\u00f1a) (AAC, Dolby&nbsp;5.1)</span></dd>';
+  assert.ok(appleCatalanAudio(card));
+  assert.ok(appleCatalanAudio('<dt data-testid="languages-audio">Audio</dt><dd>Catal\u00e1n (\u2068Dolby&nbsp;5.1\u2069, AAC)</dd>'));
+  assert.equal(appleCatalanAudio(card.replace('languages-audio','languages-original')),false);
+  assert.equal(appleCatalanAudio(card.replace('languages-audio','languages-subtitles')),false);
+  assert.equal(appleCatalanAudio(card.replace('Catal\u00e1n','Franc\u00e9s')),false);
+  assert.equal(appleCatalanAudio('<dt data-testid="languages-audio">Audio</dt><dd>Catal\u00e1n - Audiodescripci\u00f3n</dd>'),false);
+});
+test('Apple provider exposes only exact version-specific regional URLs', t=>{
+  const db=fixture(t);
+  add(db,804251,'Alcarr\u00e0s');add(db,804252,'Other');
+  const url='https://tv.apple.com/es/movie/alcarras/umc.cmc.3g6hebxy1plmpi22c7158fx6p?playableId=tvs.sbd.9001:1773439199';
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-804251',provider:'apple',kind:'buy',url});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-804252',provider:'apple',kind:'buy',url:url.split('?')[0]});
+  assert.equal(dbq.listTitles(db,{provider:'apple',page:1,limit:20}).total,1);
+  assert.deepEqual(dbq.getTitle(db,'tmdb-movie-804252')?.providers,[]);
+  assert.equal((dbq.getTitle(db,'tmdb-movie-804251')?.providers as dbq.ProviderEntry[])[0].url,url);
 });
