@@ -18,8 +18,9 @@ export const RTVE_GLUPS: Candidate = {titleId:"tmdb-movie-1405923",year:1985,typ
 export const RTVE_GRAN_TONINO: Candidate = {titleId:"tmdb-series-310615",year:2026,type:"series",name:"Gran Tonino. La playlist de la teva vida",path:"gran-tonino-la-playlist-de-la-teva-vida/",programmeId:1029104,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:1500};
 export const RTVE_HISTORIES_CREU: Candidate = {"titleId":"tmdb-series-335832","year":1986,"type":"series","name":"Històries de cara i creu","path":"histories-de-cara-i-creu/","programmeId":1000360,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1800};
 export const RTVE_I_ARA_QUE: Candidate = {titleId:"tmdb-series-327542",year:2026,type:"series",name:"I ara què?",path:"i-ara-que/",programmeId:1029671,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:2400};
+export const RTVE_JAVIER_CERCAS: Candidate = {"titleId":"tmdb-movie-1481003","year":2025,"type":"movie","name":"Javier Cercas i l'impostor","path":"docu2/javier-cercas-limpostor/16563025/","assetId":16563025,"minDurationSeconds":3000,"requireCanonical":true,"expectedDateYear":2025};
 const CANDIDATES: readonly Candidate[] = [
-  RTVE_I_ARA_QUE,
+  RTVE_I_ARA_QUE, RTVE_JAVIER_CERCAS,
   RTVE_HISTORIES_CREU,
   RTVE_GLUPS, RTVE_GRAN_TONINO,
   RTVE_FITMES, RTVE_FONAMENTALS,

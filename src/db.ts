@@ -36,7 +36,7 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
   if (provider === 'rtve' && kind === 'free') return Number(type === 'movie'
     ? /^https:\/\/www\.rtve\.es\/play\/videos\/[a-z0-9-]+\/[a-z0-9-]+\/[1-9][0-9]*\/$/.test(url)
     : type === 'series' && /^https:\/\/www\.rtve\.es\/play\/videos\/[a-z0-9-]+\/$/.test(url));
-  if (provider === 'ib3' && kind === 'free') return Number(type === 'series' && ['https://totib3.org/play/tv/envidateva','https://totib3.org/play/tv/favaritx'].includes(url));
+  if (provider === 'ib3' && kind === 'free') return Number(type === 'series' && ['https://totib3.org/play/tv/envidateva','https://totib3.org/play/tv/favaritx','https://totib3.org/play/tv/jahoval'].includes(url));
   if (provider === 'apunt' && kind === 'free') return Number(type === 'movie' && url === 'https://www.apuntmedia.es/documentals/hercules-cent-anys-d-un-mite_134_1603783.html');
   if (provider === 'wikimedia' && kind === 'free') return Number(type === 'movie' && url === 'https://commons.wikimedia.org/wiki/File:El_valenci%C3%A0_a_Alacant_Una_hist%C3%B2ria_amagada.ogv');
   if (provider === 'cccb' && kind === 'free') return Number(type === 'movie' && url === 'https://www.cccb.org/ca/w/videos/el-bon-auguri');
@@ -57,7 +57,7 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
   return Number(provider === 'netflix' && kind === 'flatrate' &&
     /^https:\/\/www\.netflix\.com\/es\/title\/[1-9][0-9]*$/.test(url));
 }
-const VERIFIED_SOURCE = "s.updated_at >= datetime('now', CASE WHEN s.provider IN ('primevideo','filmin','movistar','cccb','wikimedia','ib3','apunt') THEN '-2 days' ELSE '-7 days' END) AND verified_source(s.provider, t.type, s.kind, s.url) = 1 AND (s.url <> 'https://www.filmin.es/corto/finca-regia' OR (s.provider='filmin' AND t.id='tmdb-movie-848512' AND t.year=2020)) AND (s.provider <> 'apunt' OR (t.id='tmdb-movie-1314234' AND t.year=2023 AND t.original_language='ca')) AND (s.provider <> 'wikimedia' OR t.id = 'tmdb-movie-1306345') AND (s.provider <> 'ib3' OR ((t.id = 'tmdb-series-323172' AND t.year=2018 AND s.url='https://totib3.org/play/tv/envidateva') OR (t.id='tmdb-series-282772' AND t.year=2025 AND s.url='https://totib3.org/play/tv/favaritx')))";
+const VERIFIED_SOURCE = "s.updated_at >= datetime('now', CASE WHEN s.provider IN ('primevideo','filmin','movistar','cccb','wikimedia','ib3','apunt') THEN '-2 days' ELSE '-7 days' END) AND verified_source(s.provider, t.type, s.kind, s.url) = 1 AND (s.url <> 'https://www.filmin.es/corto/finca-regia' OR (s.provider='filmin' AND t.id='tmdb-movie-848512' AND t.year=2020)) AND (s.provider <> 'apunt' OR (t.id='tmdb-movie-1314234' AND t.year=2023 AND t.original_language='ca')) AND (s.provider <> 'wikimedia' OR t.id = 'tmdb-movie-1306345') AND (s.provider <> 'ib3' OR ((t.id = 'tmdb-series-323172' AND t.year=2018 AND s.url='https://totib3.org/play/tv/envidateva') OR (t.id='tmdb-series-282772' AND t.year=2025 AND s.url='https://totib3.org/play/tv/favaritx') OR (t.id='tmdb-series-338054' AND t.year=2014 AND s.url='https://totib3.org/play/tv/jahoval')))";
 
 export function registerCatalogueFunctions(db: Database.Database): void {
   db.function('verified_source', { deterministic: true }, verifiedSource);
@@ -599,7 +599,7 @@ function getProvidersFor(db: Database.Database, titleId: string): ProviderEntry[
     .all(titleId) as { provider: string; kind: ProviderEntry['kind']; url: string; checked_at: string }[];
   return rows.map(r => ({ name: SOURCE_NAMES[r.provider], kind: r.kind, url: r.url,
     source: r.provider, checked_at: r.checked_at, audio: 'ca', verified: true,
-    ...(r.provider==='filmin'?{evidence_url:'https://goitaquefanara.cat/item/'+new URL(r.url).pathname.split('/').pop()}:r.provider==='movistar'&&titleId==='tmdb-movie-1653854'?{evidence_url:'https://goitaquefanara.cat/item/WgfDRqIB1MZFvS6qsiPz'}:r.provider==='movistar'&&titleId==='tmdb-movie-1025389'?{evidence_url:'https://goitaquefanara.cat/item/estrany-riu'}:r.provider==='apunt'&&titleId==='tmdb-movie-1314234'?{evidence_url:'https://www.desdelsofa.cat/cataleg/hercules-cent-anys-dun-mite/'}:r.provider==='ib3'&&titleId==='tmdb-series-282772'?{evidence_url:'https://www.desdelsofa.cat/cataleg/favaritx/'}:r.provider==='ib3'&&titleId==='tmdb-series-323172'?{evidence_url:'https://www.desdelsofa.cat/cataleg/en-vida-teva/'}:{}), }));
+    ...(r.provider==='filmin'?{evidence_url:'https://goitaquefanara.cat/item/'+new URL(r.url).pathname.split('/').pop()}:r.provider==='movistar'&&titleId==='tmdb-movie-1653854'?{evidence_url:'https://goitaquefanara.cat/item/WgfDRqIB1MZFvS6qsiPz'}:r.provider==='movistar'&&titleId==='tmdb-movie-1025389'?{evidence_url:'https://goitaquefanara.cat/item/estrany-riu'}:r.provider==='apunt'&&titleId==='tmdb-movie-1314234'?{evidence_url:'https://www.desdelsofa.cat/cataleg/hercules-cent-anys-dun-mite/'}:r.provider==='ib3'&&titleId==='tmdb-series-338054'?{evidence_url:'https://www.desdelsofa.cat/cataleg/ja-ho-val/'}:r.provider==='ib3'&&titleId==='tmdb-series-282772'?{evidence_url:'https://www.desdelsofa.cat/cataleg/favaritx/'}:r.provider==='ib3'&&titleId==='tmdb-series-323172'?{evidence_url:'https://www.desdelsofa.cat/cataleg/en-vida-teva/'}:{}), }));
 }
 
 export interface ProviderEntry {

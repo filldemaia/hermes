@@ -270,6 +270,7 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-movie-1892442","year":2026,"type":"movie","name":"Història d'una casa","slug":"historia-duna-casa","assetId":6444130,"minDurationSeconds":2100},
   {"titleId":"tmdb-series-243372","year":2024,"type":"series","name":"Històries de la primària","slug":"histories-de-la-primaria","assetId":68816,"minDurationSeconds":2400},
   {"titleId":"tmdb-series-295697","year":2022,"type":"series","name":"Històries gegants","slug":"histories-gegants","assetId":64136,"minDurationSeconds":1200},
+  {"titleId":"tmdb-movie-1418250","year":2023,"type":"movie","name":"Insostenible, rere la brossa","slug":"insostenible","assetId":6226593,"minDurationSeconds":3000},
 ];
 export const documentaryCandidateIds = new Set(CANDIDATES.map(c=>c.titleId));
 const BASE='https://www.3cat.cat/3cat/';

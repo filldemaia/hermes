@@ -122,6 +122,50 @@ export function favEpisodeVerified(raw:string,id:number,now=Date.now()):Result{
  }
  return 'unrecognized';
 }
+
+export const JA_TITLE='tmdb-series-338054';
+export const JA_URL='https://totib3.org/play/tv/jahoval';
+export const JA_IDENTITY='https://3xp.cat/serie/ja-ho-val/';
+export const JA_EVIDENCE='https://www.desdelsofa.cat/cataleg/ja-ho-val/';
+const JA_EPISODE=49;
+const JA_EPISODE_NAME='El perruquí';
+export function jaIdentityVerified(raw:string):Result{
+ const h=visible(raw),a=links(h),body=clean(h);
+ if(!canonical(h,JA_IDENTITY)||title(h)!=='Ja ho val'||!a.some(x=>attr(x.head,'href')==='https://www.themoviedb.org/tv/338054?language=ca'))return 'unrecognized';
+ return body.includes('Versió original en català')?'verified':'negative';
+}
+export function jaOfferVerified(raw:string):Result{
+ const h=visible(raw);
+ if(!canonical(h,JA_EVIDENCE)||title(h)!=='Ja ho val')return 'unrecognized';
+ const row=links(h).filter(x=>attr(x.head,'href')===JA_URL&&attr(x.head,'class')?.split(/\s+/).includes('plat-ib3'));
+ return row.length===1&&/^VO català - \(Gratuït\) - \([1-9]\d* vídeos\)$/.test(clean(row[0].body.match(/<small\b[^>]*>([\s\S]*?)<\/small>/i)?.[1]||''))?'verified':'negative';
+}
+export function jaProgrammeVerified(raw:string):Result{
+ const h=visible(raw),ms=tags(h,'meta'),a=links(h);
+ if(!ms.some(t=>attr(t,'property')==='og:title'&&attr(t,'content')==='tot IB3 | Ja ho val')
+ ||!ms.some(t=>attr(t,'property')==='og:url'&&attr(t,'content')==='/play/tv/jahoval'))return 'unrecognized';
+ const ep='/play/tv/jahoval/e'+JA_EPISODE;
+ return clean(h).includes('Ja ho val · 2014 · Sèries')&&a.some(x=>attr(x.head,'href')===ep&&attr(x.head,'aria-label')==='Veure ara')
+ &&a.some(x=>attr(x.head,'href')===ep&&attr(x.head,'class')?.split(/\s+/).includes('epiConDesc')&&clean(x.body).includes(JA_EPISODE_NAME)&&clean(x.body).includes('Capítol 49')&&clean(x.body).includes('11 min'))?'verified':'negative';
+}
+export function jaEpisodeVerified(raw:string,now=Date.now()):Result{
+ const h=visible(raw),expected=JA_URL+'%2Fe49',videoName='Ja ho val | El perruquí | E49';
+ if(!tags(h,'meta').some(t=>attr(t,'property')==='og:title'&&attr(t,'content')==='tot IB3 | '+videoName))return 'unrecognized';
+ for(const m of raw.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)){
+   try{
+    const x=JSON.parse(m[1]);
+    if(x['@type']!=='TVEpisode'||normalize(x.name??'')!==JA_EPISODE_NAME||x.episodeNumber!==JA_EPISODE||x.url!==expected||x.partOfTVSeries?.name!=='Ja ho val'||x.partOfTVSeries?.url!==JA_URL)continue;
+    const v=x.video,p=x.publication;
+    if(v?.['@type']!=='VideoObject'||v.name!==videoName||v.duration!=='PT12M'||typeof v.contentUrl!=='string'||!v.contentUrl.startsWith('https://')||!Array.isArray(p)||p.length!==1||p[0]['@type']!=='OnDemandEvent')return 'negative';
+    const start=Date.parse(p[0].startDate??'');
+    if(!Number.isFinite(start)||start>now||p[0].startDate!==v.uploadDate||!p[0].startDate.startsWith('2015-03-22T'))return 'negative';
+    for(const expiry of [x.expires,v.expires,p[0].endDate])if(expiry!==undefined&&!(Date.parse(expiry)>now))return 'negative';
+    return tags(h,'div').some(t=>attr(t,'id')==='ib3-player')&&tags(h,'video').some(t=>attr(t,'id')==='myVideo')?'verified':'negative';
+   }catch{/* ignore unrelated scripts */}
+ }
+ return 'unrecognized';
+}
+
 type Check=[string,(html:string)=>Result];
 async function syncCandidate(db:Database.Database,titleId:string,year:number,url:string,checks:Check[]):Promise<void>{
  const remove=()=>db.prepare("DELETE FROM title_sources WHERE title_id=? AND provider='ib3'").run(titleId);
@@ -138,5 +182,6 @@ async function syncCandidate(db:Database.Database,titleId:string,year:number,url
 }
 export async function syncIb3Sources(db:Database.Database):Promise<void>{
  await syncCandidate(db,IB3_TITLE,2018,IB3_URL,[[IB3_IDENTITY,identityVerified],[IB3_EVIDENCE,audioOfferVerified],[IB3_URL,ib3ProgrammeVerified],...IDs.map(id=>[IB3_URL+'/e'+id,(h:string)=>ib3EpisodeVerified(h,id)] as Check)]);
+ await syncCandidate(db,JA_TITLE,2014,JA_URL,[[JA_IDENTITY,jaIdentityVerified],[JA_EVIDENCE,jaOfferVerified],[JA_URL,jaProgrammeVerified],[JA_URL+'/e49',jaEpisodeVerified]]);
  await syncCandidate(db,FAV_TITLE,2025,FAV_URL,[[FAV_IDENTITY,favIdentityVerified],[FAV_EVIDENCE,favOfferVerified],[FAV_URL,favProgrammeVerified],...FAV_EPISODES.map(e=>[FAV_URL+'/e'+e.id,(h:string)=>favEpisodeVerified(h,e.id)] as Check)]);
 }
