@@ -606,7 +606,7 @@ test('new provider links require exact official URLs and expire after two days',
   const db=fixture(t);
   add(db,1,'Original'); add(db,2,'Series','series'); add(db,3,'Foreign','movie','en');
   const prime='https://www.primevideo.com/-/es/detail/0J34NDB5QDTFXRSDZDZM4SAWZP?tr=es';
-  const filmin='https://www.filmin.es/pelicula/benin-infancia-robada';
+  const filmin='https://www.filmin.cat/curt/ca-nostra';
   dbq.upsertTitleSource(db,{titleId:'tmdb-movie-1',provider:'primevideo',kind:'flatrate',url:prime});
   dbq.upsertTitleSource(db,{titleId:'tmdb-movie-1',provider:'filmin',kind:'flatrate',url:filmin});
   dbq.upsertTitleSource(db,{titleId:'tmdb-series-2',provider:'filmin',kind:'flatrate',url:filmin});
@@ -616,4 +616,27 @@ test('new provider links require exact official URLs and expire after two days',
   assert.deepEqual(dbq.sourceStats(db),{filmin:1});
   dbq.upsertTitleSource(db,{titleId:'tmdb-movie-1',provider:'filmin',kind:'flatrate',url:'https://www.filmin.es/peliculas'});
   assert.deepEqual(dbq.sourceStats(db),{});
+});
+test('catalogue startup does not rescan providers on each redeploy',async()=>{
+  const {catalogStartupDelay}=await import('./catalog/sync');
+  const now=Date.parse('2026-12-31T12:00:00Z');
+  const today=(minutes:number)=>new Date(now-minutes*60_000).toISOString();
+  assert.equal(catalogStartupDelay(null,null,now),1500);
+  assert.equal(catalogStartupDelay(today(8),today(5),now),23*3600_000+55*60_000);
+  assert.equal(catalogStartupDelay(today(5),today(60),now),25*60_000);
+  assert.equal(catalogStartupDelay(today(31),null,now),1500);
+  assert.equal(catalogStartupDelay(today(1442),today(1441),now),1500);
+  assert.equal(catalogStartupDelay('invalid','invalid',now),1500);
+});
+test('SX3 canonical alias and shorter episodes require individually audited options',async()=>{
+  const {documentaryVideoVerified}=await import('./catalog/threecat-doc');
+  const url='https://www.3cat.cat/3cat/t1xc1/video/6312359/';
+  const canonical='https://www.3cat.cat/tv3/sx3/t1xc1/video/6312359/';
+  const video={id:6312359,titol:'Origen de la vida',tipologia:'DTY_VIDEO_MM',state:'PUB',directe:false,video:'asset',durada:'00:04:22:21',programa:'72076',idiomes:[{id:'PU_CATALA'}]};
+  const html=(can=canonical)=>'<link rel="canonical" href="'+can+'"><script id="__NEXT_DATA__">'+JSON.stringify({props:{pageProps:{layout:{structure:[{finalProps:video}]}}}})+'</script>';
+  assert.equal(documentaryVideoVerified(html(),url,6312359,undefined,new Date(),72076),false);
+  assert.equal(documentaryVideoVerified(html(),url,6312359,undefined,new Date(),72076,{allowSx3Alias:true}),false);
+  assert.equal(documentaryVideoVerified(html(),url,6312359,undefined,new Date(),72076,{allowSx3Alias:true,minDurationSeconds:180}),true);
+  assert.equal(documentaryVideoVerified(html(canonical.replace('6312359','123')),url,6312359,undefined,new Date(),72076,{allowSx3Alias:true,minDurationSeconds:180}),false);
+  assert.equal(documentaryVideoVerified(html(),url,6312359,undefined,new Date(),123,{allowSx3Alias:true,minDurationSeconds:180}),false);
 });

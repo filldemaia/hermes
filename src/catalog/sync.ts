@@ -336,11 +336,23 @@ export async function runCatalogSync(db: Database.Database): Promise<void> {
   } catch (e) {
     dbq.setSyncState(db, 'sync_last_error', String((e as Error).message || e));
   } finally {
-    syncRunning = false;
+    try { dbq.setSyncState(db, 'sync_last_finished', new Date().toISOString()); }
+    finally { syncRunning = false; }
   }
 }
 
 /** Arrenca el sincronitzador: primer cicle en segon pla + repetició diària. */
+const CATALOG_INTERVAL_MS=24*60*60*1000;
+const INTERRUPTED_RETRY_MS=30*60*1000;
+// Preserve the daily cadence across restarts/deployments. An interrupted cycle
+// is retried after a short cooldown rather than repeating every boot.
+export function catalogStartupDelay(lastRun:string|null|undefined,lastFinished:string|null|undefined,now=Date.now()):number{
+  const time=(stamp:string|null|undefined)=>{const t=Date.parse(stamp||'');return Number.isFinite(t)&&t<=now?t:0;};
+  const started=time(lastRun),finished=time(lastFinished);
+  if(finished&&finished>=started)return Math.max(1500,finished+CATALOG_INTERVAL_MS-now);
+  if(started)return Math.max(1500,started+INTERRUPTED_RETRY_MS-now);
+  return 1500;
+}
 export function startCatalogSync(db: Database.Database): void {
   // Programar el següent cicle a partir del final, no de l'inici: altrament
   // el llindar de frescor de 24 h saltaria un dia complet cada dos cicles.
@@ -348,10 +360,10 @@ export function startCatalogSync(db: Database.Database): void {
     try {
       await runCatalogSync(db);
     } finally {
-      setTimeout(() => void tick(), 24 * 60 * 60 * 1000).unref();
+      setTimeout(() => void tick(), CATALOG_INTERVAL_MS).unref();
     }
   };
-  setTimeout(() => void tick(), 1500).unref();
+  setTimeout(() => void tick(), catalogStartupDelay(dbq.getSyncState(db,'sync_last_run'),dbq.getSyncState(db,'sync_last_finished'))).unref();
 }
 
 export function syncStatus(db: Database.Database): Record<string, unknown> {

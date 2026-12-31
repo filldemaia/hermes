@@ -49,3 +49,9 @@ test('ignores the generic search autocomplete empty-state label, not a title una
   assert.equal(filminVerification(direct(b).replace('</body>','<label class="result-label about-search-label js-result-label">No se han encontrado resultados</label></body>'),b),'verified');
   assert.equal(filminVerification(direct(b).replace('</body>','<p>No se han encontrado resultados</p></body>'),b),'negative');
 });
+test('short-film path is accepted only when the exact Goita offer links to it',()=>{
+  const short=FILMIN_CANDIDATES.find(x=>x.tmdbId===1085299)!;
+  assert.equal(goitaVerification(wrap(short,row(short.directUrl)),short,now),'verified');
+  assert.equal(goitaVerification(wrap(short,row('https://www.filmin.cat/pelicula/ca-nostra')),short,now),'negative');
+  assert.equal(filminVerification(direct(short),short),'verified');
+});

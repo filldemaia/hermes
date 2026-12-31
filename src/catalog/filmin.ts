@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3';
 
 export type FilminCandidate = {
   titleId: string; tmdbId: number; slug: string; year: number; title: string;
-  directUrl: string; directTitles: readonly string[];
+  directUrl: string; directTitles: readonly string[]; goitaOfferUrl?: string;
 };
 
 export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
@@ -14,6 +14,17 @@ export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
     title:'Benín, infància robada',
     directUrl:'https://www.filmin.es/pelicula/benin-infancia-robada',
     directTitles:['Benin, infancia robada, ver ahora en Filmin','Benín, infancia robada, ver ahora en Filmin','Benín, infancia robada | Filmin','Benín, infància robada, ver ahora en Filmin','Benín, infància robada | Filmin'] },
+  { titleId:'tmdb-movie-1085299', tmdbId:1085299, slug:'ca-nostra', year:2019,
+    title:'Ca Nostra', directUrl:'https://www.filmin.cat/curt/ca-nostra', goitaOfferUrl:'https://www.filmin.cat/curt/ca-nostra',
+    directTitles:['Ca Nostra, veure ara a Filmincat','Ca Nostra | Filmin'] },
+  { titleId:'tmdb-movie-724099', tmdbId:724099, slug:'bocca-chiusa', year:2020,
+    title:'Bocca Chiusa', directUrl:'https://www.filmin.cat/pelicula/bocca-chiusa',
+    directTitles:['Bocca Chiusa, veure ara a Filmincat','Bocca Chiusa | Filmin'] },
+  // ICAA / Catalan Films production year 2019; Spanish premiere and Filmin release 2020, same Isaac Ulam film.
+  { titleId:'tmdb-movie-671506', tmdbId:671506, slug:'bronko', year:2019,
+    title:'Bronko', directUrl:'https://www.filmin.cat/pelicula/bronko',
+    directTitles:['Bronko, veure ara a Filmincat','Bronko | Filmin'] },
+
 ];
 const GOITA = 'https://goitaquefanara.cat/item/';
 const filminCat = (slug: string) => 'https://www.filmin.cat/pelicula/'+slug;
@@ -94,9 +105,9 @@ export function goitaVerification(raw:string,c:FilminCandidate,now=Date.now()):V
   for(const row of filminRows){
     const metas=tags(row,'meta');
     const exactMeta=(name:string,value:string)=>metas.filter(m=>m.itemprop===name).length===1&&metas.some(m=>m.itemprop===name&&m.content===value);
-    if(!exactMeta('offeredBy','Filmin')||!exactMeta('availability','https://schema.org/InStock')||!exactMeta('url',filminCat(c.slug)))continue;
+    if(!exactMeta('offeredBy','Filmin')||!exactMeta('availability','https://schema.org/InStock')||!exactMeta('url',(c.goitaOfferUrl??filminCat(c.slug))))continue;
     const links=[...row.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].filter(m=>attrs(m[0].slice(0,m[0].indexOf('>')+1)).class?.split(/\s+/).includes('watch'));
-    if(!links.some(m=>tags(m[1],'a').some(a=>a.href===filminCat(c.slug))))continue;
+    if(!links.some(m=>tags(m[1],'a').some(a=>a.href===(c.goitaOfferUrl??filminCat(c.slug)))))continue;
     const logos=tags(row,'img').filter(a=>a.alt==='Filmin');
     const updates=logos.flatMap(a=>[...(a.title??'').matchAll(/Actualització:\s*([^\r\n]+)/g)].map(m=>parseDate(m[1],true)));
     if(updates.length!==1||updates[0]===null||updates[0]>now+5*60_000||now-updates[0]>48*3600_000)continue;

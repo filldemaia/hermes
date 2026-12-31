@@ -42,7 +42,7 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
   if (provider === 'primevideo') return Number(type === 'movie' && kind === 'flatrate' &&
     /^https:\/\/www\.primevideo\.com\/-\/es\/detail\/[A-Z0-9]{26}\?tr=es$/.test(url));
   if (provider === 'filmin') return Number(type === 'movie' && kind === 'flatrate' &&
-    /^https:\/\/www\.filmin\.(?:cat|es)\/pelicula\/[a-z0-9-]+$/.test(url));
+    /^https:\/\/www\.filmin\.(?:cat|es)\/(?:pelicula|curt)\/[a-z0-9-]+$/.test(url));
   if (provider === 'mubi') return Number(type === 'movie' && kind === 'flatrate' &&
     /^https:\/\/mubi\.com\/es\/es\/films\/[a-z0-9-]+$/.test(url));
   if (provider === 'apple') return Number(type === 'movie' && (kind === 'rent' || kind === 'buy') &&

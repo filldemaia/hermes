@@ -8,6 +8,7 @@ type Candidate = {
 
 // Individually reviewed official edition URLs, not search results or recommendations.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-307779","year":2020,"type":"series","name":"Cafè d'idees","path":"cafe-didees/","programmeId":131940},
   {"titleId":"tmdb-movie-1356425","year":2024,"type":"movie","name":"Anita, la miliciana tenia nom","path":"docu2/docu2-anita-miliciana-tenia-nom/16389990/","assetId":16389990,"minDurationSeconds":3300},
   {"titleId":"tmdb-movie-1224496","year":1983,"type":"movie","name":"Antaviana","path":"teatre-a-larxiu/antaviana/6842409/","assetId":6842409},
   {"titleId":"tmdb-series-307722","year":2025,"type":"series","name":"Aquí la Terra","path":"aqui-la-terra/","programmeId":1001635},

@@ -2,12 +2,26 @@ import type Database from 'better-sqlite3';
 import type { SourceUpsert } from '../db';
 
 type Candidate = {
-  titleId: string; year: number; type: 'movie'|'series'; name: string; slug: string; assetId: number;
+  titleId: string; year: number; type: 'movie'|'series'; name: string; slug: string; assetId: number; allowSx3Alias?: boolean; minDurationSeconds?: number;
 };
 // The supplemental documentary titles here were individually reviewed on the
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-291208","year":2024,"type":"series","name":"Biologia","slug":"biologia","assetId":72076,"allowSx3Alias":true,"minDurationSeconds":180},
+  {"titleId":"tmdb-series-298901","year":2014,"type":"series","name":"Blanc sobre blanc","slug":"blanc-sobre-blanc","assetId":53016},
+  {"titleId":"tmdb-series-270475","year":2024,"type":"series","name":"Bob in Translation","slug":"bob-in-translation","assetId":71456},
+  {"titleId":"tmdb-movie-1405579","year":2024,"type":"movie","name":"Bola de Drac torna a casa","slug":"bola-de-drac-torna-a-casa","assetId":6315765},
+  {"titleId":"tmdb-movie-1381391","year":2024,"type":"movie","name":"Boris Skossyreff, l'estafador que va ser rei","slug":"boris-skossyreff-lestafador-que-va-ser-rei","assetId":6382393},
+  {"titleId":"tmdb-series-115522","year":2019,"type":"series","name":"BricoHeroes","slug":"bricoheroes","assetId":59896},
+  {"titleId":"tmdb-movie-931205","year":2022,"type":"movie","name":"Bruixes, la gran mentida","slug":"bruixes-la-gran-mentida","assetId":6139961},
+  {"titleId":"tmdb-movie-1305066","year":2024,"type":"movie","name":"Bye Bye Monstre","slug":"t1xc1-bye-bye-monstre","assetId":6258985,"allowSx3Alias":true},
+  {"titleId":"tmdb-movie-1400338","year":2024,"type":"movie","name":"Camins de pau. El moviment pacifista a Catalunya","slug":"camins-de-pau-el-moviment-pacifista-a-catalunya","assetId":6313675},
+  {"titleId":"tmdb-movie-1228796","year":2009,"type":"movie","name":"Camp d'Argelers","slug":"camp-dargelers-capitol-1","assetId":1681659},
+  {"titleId":"tmdb-movie-1601261","year":2025,"type":"movie","name":"Canet Rock, abans que surti el sol","slug":"canet-rock-abans-que-surti-el-sol","assetId":6377422},
+  {"titleId":"tmdb-movie-1239404","year":2024,"type":"movie","name":"Canigó 1883","slug":"canigo-1883","assetId":6317824},
+  {"titleId":"tmdb-movie-1684413","year":2026,"type":"movie","name":"Alan, el musical","slug":"alan-el-musical","assetId":6401228,"allowSx3Alias":true},
+
   {"titleId":"tmdb-movie-1304592","year":2024,"type":"movie","name":"Atrapats per la pantalla","slug":"atrapats-per-la-pantalla","assetId":6287423},
   {"titleId":"tmdb-movie-1304589","year":2024,"type":"movie","name":"Atrapats per la pantalla: el repte","slug":"atrapats-per-la-pantalla-el-repte","assetId":6287421},
   {"titleId":"tmdb-series-338272","year":2026,"type":"series","name":"Aura","slug":"aura","assetId":76916},
@@ -112,8 +126,13 @@ function* records(value:unknown):Generator<Obj>{
     for(const [k,v] of Object.entries(o))if(!['imatges','imatgesPrograma','cos'].includes(k))yield* records(v);
   }
 }
-function pageProps(html:string,url:string):Obj|null{
-  const canonical=[...html.matchAll(/<link\b[^>]*>/gi)].some(m=>/\brel=["']canonical["']/.test(m[0])&&m[0].includes('href="'+url+'"'));
+function pageProps(html:string,url:string,allowSx3Alias=false):Obj|null{
+  const aliases=[url];
+  // Some original SX3 works use a second first-party canonical path for the
+  // same slug and asset. Only explicitly audited candidates may accept it.
+  if(allowSx3Alias&&/^https:\/\/www\.3cat\.cat\/3cat\/[a-z0-9_-]+\/video\/\d+\/$/.test(url))
+    aliases.push(url.replace('/3cat/','/tv3/sx3/'));
+  const canonical=[...html.matchAll(/<link\b[^>]*>/gi)].some(m=>/\brel=["']canonical["']/.test(m[0])&&aliases.some(a=>m[0].includes('href="'+a+'"')));
   if(!canonical)return null;
   try{
     const j=JSON.parse(html.match(/<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i)?.[1]||'null');
@@ -128,8 +147,8 @@ function activeExpiry(value:unknown,now:Date):boolean{
   const end=Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1]));
   return end>Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
 }
-export function documentaryVideoVerified(html:string,url:string,id:number,name?:string,now=new Date(),programmeId?:number):boolean{
-  const p=pageProps(html,url);if(!p)return false;
+export function documentaryVideoVerified(html:string,url:string,id:number,name?:string,now=new Date(),programmeId?:number,options:{allowSx3Alias?:boolean;minDurationSeconds?:number}={}):boolean{
+  const p=pageProps(html,url,options.allowSx3Alias);if(!p)return false;
   for(const o of records(p.layout)){
     if(String(o.id)!==String(id)||o.tipologia!=='DTY_VIDEO_MM'||o.state!=='PUB'||o.directe===true||typeof o.video!=='string'||!o.video||typeof o.durada!=='string')continue;
     if(name&&norm(name)!==norm(o.titol))continue;
@@ -137,7 +156,7 @@ export function documentaryVideoVerified(html:string,url:string,id:number,name?:
     if(!Array.isArray(o.idiomes)||!o.idiomes.some(x=>x?.id==='PU_CATALA'))continue;
     if(!activeExpiry(o.dataCaducitat,now)||!activeExpiry(o.endPubDate,now))continue;
     const d=o.durada.match(/^(\d{2}):(\d{2}):(\d{2}):\d{2}$/);
-    if(!d||+d[1]*3600+ +d[2]*60+ +d[3]<300)continue;
+    if(!d||+d[1]*3600+ +d[2]*60+ +d[3]<(options.minDurationSeconds??300))continue;
     return true;
   }
   return false;
@@ -171,12 +190,12 @@ export async function collectDocumentarySources(db:Database.Database,baseIds:Set
       const url=BASE+c.slug+(c.type==='movie'?'/video/'+c.assetId+'/':'/'),html=await fetchPage(url);
       if(!html)continue;
       let verified=false;
-      if(c.type==='movie')verified=documentaryVideoVerified(html,url,c.assetId,c.name);
+      if(c.type==='movie')verified=documentaryVideoVerified(html,url,c.assetId,c.name,new Date(),undefined,c);
       else{
         const ep=documentaryEpisode(html,url,c.assetId,c.name);
         if(ep){
           const page=await fetchPage(ep.url);
-          verified=!!page&&documentaryVideoVerified(page,ep.url,ep.id,undefined,new Date(),c.assetId);
+          verified=!!page&&documentaryVideoVerified(page,ep.url,ep.id,undefined,new Date(),c.assetId,c);
         }
       }
       if(verified)sources.push({titleId:c.titleId,provider:'3cat',kind:'free',url});
