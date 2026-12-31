@@ -22,8 +22,9 @@ export const RTVE_JAVIER_CERCAS: Candidate = {"titleId":"tmdb-movie-1481003","ye
 export const RTVE_1121: readonly Candidate[] = [{"titleId":"tmdb-series-308884","year":2024,"type":"series","name":"L'altaveu","path":"laltaveu/","programmeId":1000232,"episodeCanonicalPath":"l-altaveu/","minDurationSeconds":3600,"requireCanonical":true,"verifyPrimaryEpisode":true},{"titleId":"tmdb-series-307726","year":2025,"type":"series","name":"L'altaveu al pati","path":"laltaveu-al-pati/","programmeId":1001548,"episodeCanonicalPath":"l-altaveu-al-pati/","minDurationSeconds":2400,"requireCanonical":true,"verifyPrimaryEpisode":true},{"titleId":"tmdb-series-307713","year":2025,"type":"series","name":"L'any que vas néixer","path":"lany-que-vas-neixer/","programmeId":1001540,"episodeCanonicalPath":"l-any-que-vas-neixer/","minDurationSeconds":2400,"requireCanonical":true,"verifyPrimaryEpisode":true}];
 // Original 2020 documentary; this exact Catalan RTVE television edition aired in December 2021.
 export const RTVE_BOSNIA: Candidate = {"titleId":"tmdb-movie-855853","year":2020,"type":"movie","name":"La última cinta des de Bòsnia","path":"som-documentals/ultim-cinta-bosnia/6254359/","assetId":6254359,"minDurationSeconds":3200,"requireCanonical":true,"expectedDateYear":2021};
+export const RTVE_1201: readonly Candidate[] = [{"titleId":"tmdb-movie-1800693","year":2026,"type":"movie","name":"La cadira buida","path":"docu2/cadira-buida/17371096/","assetId":17371096,"requireCanonical":true,"expectedDateYear":2026,"minDurationSeconds":2900},{"titleId":"tmdb-movie-1809869","year":2026,"type":"movie","name":"La casa de Peret","path":"docu2/casa-peret/17269386/","assetId":17269386,"requireCanonical":true,"expectedDateYear":2026,"minDurationSeconds":2700}];
 const CANDIDATES: readonly Candidate[] = [
-  RTVE_BOSNIA, ...RTVE_1121,
+  RTVE_BOSNIA, ...RTVE_1121, ...RTVE_1201,
   RTVE_I_ARA_QUE, RTVE_JAVIER_CERCAS,
   RTVE_HISTORIES_CREU,
   RTVE_GLUPS, RTVE_GRAN_TONINO,
