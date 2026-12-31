@@ -17,6 +17,8 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-297046","year":2022,"type":"series","name":"La gran vetllada","slug":"la-gran-vetllada","assetId":64256,"minDurationSeconds":3300},
   {"titleId":"tmdb-movie-368308","year":2015,"type":"movie","name":"La Granja del pas","slug":"la-granja-del-pas","assetId":5580881,"minDurationSeconds":4800},
   {"titleId":"tmdb-movie-1430477","year":2025,"type":"movie","name":"La història desconeguda","slug":"la-historia-desconeguda","assetId":6325159,"minDurationSeconds":3500},
+  {"titleId":"tmdb-movie-1715762","year":2011,"type":"movie","name":"La mirada de l'Anna","slug":"la-mirada-de-lanna","assetId":6331119,"minDurationSeconds":3200},
+  {"titleId":"tmdb-movie-724112","year":2020,"type":"movie","name":"La nova escola","slug":"la-nova-escola-llargmetratge","assetId":6140004,"minDurationSeconds":5000},
   // 2023 L'espill original production confirmed by Catalan Films; 2024 broadcast, same documentary.
   {"titleId":"tmdb-movie-1310133","year":2023,"type":"movie","name":"L'espill","slug":"lespill","assetId":6278807,"minDurationSeconds":5100},
   {"titleId":"tmdb-movie-435248","year":2014,"type":"movie","name":"L'estelada de Verdun","slug":"lestelada-de-verdun","assetId":5232331,"minDurationSeconds":5200},
