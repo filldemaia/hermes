@@ -9,6 +9,10 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  // 2023 L'espill original production confirmed by Catalan Films; 2024 broadcast, same documentary.
+  {"titleId":"tmdb-movie-1310133","year":2023,"type":"movie","name":"L'espill","slug":"lespill","assetId":6278807,"minDurationSeconds":5100},
+  {"titleId":"tmdb-movie-435248","year":2014,"type":"movie","name":"L'estelada de Verdun","slug":"lestelada-de-verdun","assetId":5232331,"minDurationSeconds":5200},
+  {"titleId":"tmdb-movie-1005855","year":2022,"type":"movie","name":"L'eternitat","slug":"leternitat","assetId":6157014,"minDurationSeconds":4100},
   {"titleId":"tmdb-movie-1887189","year":2025,"type":"movie","name":"Hospital de campanya. Una ciutat al cor de Barcelona","slug":"hospital-de-campanya-una-ciutat-al-cor-de-barcelona","assetId":6441803,"minDurationSeconds":2700},
   {"titleId":"tmdb-movie-612859","year":2019,"type":"movie","name":"Idrissa, crònica d'una mort qualsevol","slug":"idrissa-cronica-duna-mort-qualsevol","assetId":6195616,"minDurationSeconds":5400},
   {"titleId":"tmdb-series-305770","year":2025,"type":"series","name":"Jo soc la Raisa","slug":"jo-soc-la-raisa","assetId":74856,"minDurationSeconds":900},
