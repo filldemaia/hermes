@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3';
 
 export type FilminCandidate = {
   titleId: string; tmdbId: number; slug: string; year: number; title: string;
-  directUrl: string; directTitles: readonly string[]; goitaOfferUrl?: string;
+  directUrl: string; directTitles: readonly string[]; goitaOfferUrl?: string; kind?: 'rent';
 };
 
 export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
@@ -13,6 +13,10 @@ export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
   {"titleId":"tmdb-movie-1418407","tmdbId":1418407,"year":2025,"title":"La nostra habitació","slug":"la-nostra-habitacio","directUrl":"https://www.filmin.cat/curt/la-nostra-habitacio","goitaOfferUrl":"https://www.filmin.cat/curt/la-nostra-habitacio","directTitles":["La nostra habitació, veure ara a Filmincat","La nostra habitació | Filmin"]},
   {"titleId":"tmdb-movie-724112","tmdbId":724112,"year":2020,"title":"La nova escola","slug":"la-nova-escola","directUrl":"https://www.filmin.cat/pelicula/la-nova-escola","goitaOfferUrl":"https://www.filmin.cat/pelicula/la-nova-escola","directTitles":["La Nova Escola, veure ara a Filmincat","La Nova Escola | Filmin"]},
   {"titleId":"tmdb-movie-1310361","tmdbId":1310361,"slug":"la-panadella","year":2023,"title":"La Panadella","directUrl":"https://www.filmin.cat/curt/la-panadella","goitaOfferUrl":"https://www.filmin.cat/curt/la-panadella","directTitles":["La Panadella, veure ara a Filmincat","La Panadella | Filmin"]},
+  {"titleId":"tmdb-movie-848489","tmdbId":848489,"year":2017,"title":"La vella lluita","slug":"la-vella-lluita","directUrl":"https://www.filmin.cat/curt/la-vella-lluita","goitaOfferUrl":"https://www.filmin.cat/curt/la-vella-lluita","directTitles":["La vella lluita, veure ara a Filmincat","La vella lluita | Filmin"]},
+  {"titleId":"tmdb-movie-1189683","tmdbId":1189683,"year":2018,"title":"La vida exagerada","slug":"la-vida-exagerada","directUrl":"https://www.filmin.cat/pelicula/la-vida-exagerada","goitaOfferUrl":"https://www.filmin.cat/pelicula/la-vida-exagerada","directTitles":["La vida exagerada, veure ara a Filmincat","La vida exagerada | Filmin"]},
+  {"titleId":"tmdb-movie-598553","tmdbId":598553,"year":2019,"title":"La vida sense la Sara Amat","slug":"la-vida-sense-la-sara-amat","directUrl":"https://www.filmin.cat/pelicula/la-vida-sense-la-sara-amat","goitaOfferUrl":"https://www.filmin.cat/pelicula/la-vida-sense-la-sara-amat","directTitles":["La vida sense la Sara Amat, veure ara a Filmincat","La vida sense la Sara Amat | Filmin"]},
+  {"titleId":"tmdb-movie-1634018","tmdbId":1634018,"year":2026,"title":"La vida és Verdi","slug":"la-vida-es-verdi","directUrl":"https://www.filmin.cat/pelicula/la-vida-es-verdi","goitaOfferUrl":"https://www.filmin.cat/pelicula/la-vida-es-verdi","directTitles":["La vida és Verdi, veure ara a Filmincat","La vida és Verdi | Filmin"],"kind":"rent"},
   {"titleId":"tmdb-movie-85461","tmdbId":85461,"slug":"honor-de-cavalleria","year":2006,"title":"Honor de cavalleria","directUrl":"https://www.filmin.cat/pelicula/honor-de-cavalleria","directTitles":["Honor de cavalleria, veure ara a Filmincat","Honor de cavalleria | Filmin"]},
   {"titleId":"tmdb-movie-518492","tmdbId":518492,"slug":"jean-francois-i-el-sentit-de-la-vida","year":2018,"title":"Jean-François i el sentit de la vida","directUrl":"https://www.filmin.cat/pelicula/jean-francois-i-el-sentit-de-la-vida","goitaOfferUrl":"https://www.filmin.cat/pelicula/jean-francois-i-el-sentit-de-la-vida","directTitles":["Jean-François i el sentit de la vida , veure ara a Filmincat","Jean-François i el sentit de la vida | Filmin"]},
   {"titleId":"tmdb-movie-882379","tmdbId":882379,"slug":"joc-de-nens","year":2021,"title":"Joc de nens","directUrl":"https://www.filmin.cat/curt/joc-de-nens","goitaOfferUrl":"https://www.filmin.cat/curt/joc-de-nens","directTitles":["Joc de nens, veure ara a Filmincat","Joc de nens | Filmin"]},
@@ -163,7 +167,11 @@ export function goitaVerification(raw:string,c:FilminCandidate,now=Date.now()):V
     const stream=[...row.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].filter(m=>attrs(m[0].slice(0,m[0].indexOf('>')+1)).class?.split(/\s+/).includes('streaming'));
     if(stream.length!==1)continue;
     const texts=[...stream[0][1].matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/gi)].map(m=>clean(m[1]));
-    if(!texts.some(t=>t==='Àudio en català'||t==='Àudio i subtítols en català')||!texts.includes('Subscripció'))continue;
+    if(!texts.some(t=>t==='Àudio en català'||t==='Àudio i subtítols en català'))continue;
+    if(c.kind==='rent'){
+      if(c.tmdbId!==1634018||c.directUrl!=='https://www.filmin.cat/pelicula/la-vida-es-verdi'||texts.includes('Subscripció')||
+          !texts.some(t=>/^Lloguer: [1-9]\d*(?:[.,]\d{2})? € \/ \d+ H\.$/.test(t)))continue;
+    }else if(!texts.includes('Subscripció'))continue;
     const expires=texts.filter(t=>t.startsWith('Fins el ')).map(t=>parseDate(t.slice(8),false));
     if(expires.length!==1||expires[0]===null||expires[0]<=now)continue;
     return 'verified';
@@ -204,7 +212,7 @@ async function fetchHtml(url:string):Promise<{status:number;html:string}>{
 export async function syncFilminSources(db:Database.Database):Promise<void>{
   const find=db.prepare("SELECT id FROM titles WHERE id=? AND original_language='ca' AND type='movie' AND year=?");
   const remove=db.prepare("DELETE FROM title_sources WHERE title_id=? AND provider='filmin'");
-  const upsert=db.prepare("INSERT INTO title_sources(title_id,provider,kind,url,created_at,updated_at) VALUES(?,'filmin','flatrate',?,datetime('now'),datetime('now')) ON CONFLICT(title_id,provider) DO UPDATE SET kind=excluded.kind,url=excluded.url,updated_at=datetime('now')");
+  const upsert=db.prepare("INSERT INTO title_sources(title_id,provider,kind,url,created_at,updated_at) VALUES(?,'filmin',?,?,datetime('now'),datetime('now')) ON CONFLICT(title_id,provider) DO UPDATE SET kind=excluded.kind,url=excluded.url,updated_at=datetime('now')");
   const errors:string[]=[];
   for(const c of FILMIN_CANDIDATES){
     if(!find.get(c.titleId,c.year)){remove.run(c.titleId);continue;}
@@ -220,7 +228,7 @@ export async function syncFilminSources(db:Database.Database):Promise<void>{
       const d=filminVerification(direct.html,c);
       if(d==='unrecognized')throw new Error('Filmin identity/markup unrecognized');
       if(d==='negative')remove.run(c.titleId);
-      else upsert.run(c.titleId,c.directUrl);
+      else upsert.run(c.titleId,c.kind??'flatrate',c.directUrl);
     }catch(error){
       // Don't renew a previous verification or erase it when a provider denies/rate-limits
       // or changes its markup. Existing global freshness policy controls display.

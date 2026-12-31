@@ -44,10 +44,11 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
     ? /^https:\/\/caixaforumplus\.org\/v\/[a-z0-9-]+$/.test(url)
     : type === 'series' && /^https:\/\/caixaforumplus\.org\/c\/[a-z0-9-]+$/.test(url));
   if (provider === 'primevideo') return Number(type === 'movie' && (
-    kind === 'flatrate' && /^https:\/\/www\.primevideo\.com\/-\/es\/detail\/[A-Z0-9]{26}\?tr=es$/.test(url) ||
-    kind === 'rent' && /^https:\/\/www\.primevideo\.com\/-\/es\/detail\/[A-Z0-9]{26}$/.test(url)));
-  if (provider === 'filmin') return Number(type === 'movie' && kind === 'flatrate' &&
-    (/^https:\/\/www\.filmin\.(?:cat|es)\/(?:pelicula|curt)\/[a-z0-9-]+$/.test(url) || url === 'https://www.filmin.es/corto/finca-regia'));
+    kind === 'flatrate' && (/^https:\/\/www\.primevideo\.com\/-\/es\/detail\/[A-Z0-9]{26}\?tr=es$/.test(url) || url === 'https://www.primevideo.com/-/es/detail/0KC3LU5HN595DFMQ6TYT8OUALT') ||
+    kind === 'rent' && url !== 'https://www.primevideo.com/-/es/detail/0KC3LU5HN595DFMQ6TYT8OUALT' && /^https:\/\/www\.primevideo\.com\/-\/es\/detail\/[A-Z0-9]{26}$/.test(url)));
+  if (provider === 'filmin') return Number(type === 'movie' && (
+    kind === 'flatrate' && url !== 'https://www.filmin.cat/pelicula/la-vida-es-verdi' && (/^https:\/\/www\.filmin\.(?:cat|es)\/(?:pelicula|curt)\/[a-z0-9-]+$/.test(url) || url === 'https://www.filmin.es/corto/finca-regia') ||
+    kind === 'rent' && url === 'https://www.filmin.cat/pelicula/la-vida-es-verdi'));
   if (provider === 'movistar') return Number(type === 'movie' && kind === 'flatrate' &&
     /^https:\/\/www\.movistarplus\.es\/cine\/[a-z0-9-]+\/ficha\?id=[1-9][0-9]*&tipo=E$/.test(url));
   if (provider === 'mubi') return Number(type === 'movie' && kind === 'flatrate' &&
@@ -57,7 +58,7 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
   return Number(provider === 'netflix' && kind === 'flatrate' &&
     /^https:\/\/www\.netflix\.com\/es\/title\/[1-9][0-9]*$/.test(url));
 }
-const VERIFIED_SOURCE = "s.updated_at >= datetime('now', CASE WHEN s.provider IN ('primevideo','filmin','movistar','cccb','wikimedia','ib3','apunt') THEN '-2 days' ELSE '-7 days' END) AND verified_source(s.provider, t.type, s.kind, s.url) = 1 AND (s.url <> 'https://www.filmin.es/corto/finca-regia' OR (s.provider='filmin' AND t.id='tmdb-movie-848512' AND t.year=2020)) AND (s.provider <> 'apunt' OR (t.id='tmdb-movie-1314234' AND t.year=2023 AND t.original_language='ca')) AND (s.provider <> 'cccb' OR ((t.id='tmdb-movie-1298458' AND t.year=2024 AND s.url='https://www.cccb.org/ca/w/videos/el-bon-auguri') OR (t.id='tmdb-movie-1123680' AND t.year=2022 AND s.url='https://www.cccb.org/ca/w/videos/la-ciutat-a-la-vora'))) AND (s.provider <> 'wikimedia' OR t.id = 'tmdb-movie-1306345') AND (s.provider <> 'ib3' OR ((t.id = 'tmdb-series-323172' AND t.year=2018 AND s.url='https://totib3.org/play/tv/envidateva') OR (t.id='tmdb-series-282772' AND t.year=2025 AND s.url='https://totib3.org/play/tv/favaritx') OR (t.id='tmdb-series-338054' AND t.year=2014 AND s.url='https://totib3.org/play/tv/jahoval')))";
+const VERIFIED_SOURCE = "s.updated_at >= datetime('now', CASE WHEN s.provider IN ('primevideo','filmin','movistar','cccb','wikimedia','ib3','apunt') THEN '-2 days' ELSE '-7 days' END) AND verified_source(s.provider, t.type, s.kind, s.url) = 1 AND (s.url <> 'https://www.primevideo.com/-/es/detail/0KC3LU5HN595DFMQ6TYT8OUALT' OR (s.provider='primevideo' AND s.kind='flatrate' AND t.id='tmdb-movie-742472' AND t.year=2020 AND t.original_language='ca')) AND (s.provider <> 'filmin' OR s.kind <> 'rent' OR (t.id='tmdb-movie-1634018' AND t.year=2026 AND t.original_language='ca')) AND (s.url <> 'https://www.filmin.es/corto/finca-regia' OR (s.provider='filmin' AND t.id='tmdb-movie-848512' AND t.year=2020)) AND (s.provider <> 'apunt' OR (t.id='tmdb-movie-1314234' AND t.year=2023 AND t.original_language='ca')) AND (s.provider <> 'cccb' OR ((t.id='tmdb-movie-1298458' AND t.year=2024 AND s.url='https://www.cccb.org/ca/w/videos/el-bon-auguri') OR (t.id='tmdb-movie-1123680' AND t.year=2022 AND s.url='https://www.cccb.org/ca/w/videos/la-ciutat-a-la-vora'))) AND (s.provider <> 'wikimedia' OR t.id = 'tmdb-movie-1306345') AND (s.provider <> 'ib3' OR ((t.id = 'tmdb-series-323172' AND t.year=2018 AND s.url='https://totib3.org/play/tv/envidateva') OR (t.id='tmdb-series-282772' AND t.year=2025 AND s.url='https://totib3.org/play/tv/favaritx') OR (t.id='tmdb-series-338054' AND t.year=2014 AND s.url='https://totib3.org/play/tv/jahoval')))";
 
 export function registerCatalogueFunctions(db: Database.Database): void {
   db.function('verified_source', { deterministic: true }, verifiedSource);

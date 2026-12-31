@@ -21,6 +21,9 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-movie-724112","year":2020,"type":"movie","name":"La nova escola","slug":"la-nova-escola-llargmetratge","assetId":6140004,"minDurationSeconds":5000},
   {"titleId":"tmdb-movie-1354976","year":2011,"type":"movie","name":"La Rambla: secrets d'un escenari","slug":"la-rambla-secrets-dun-escenari","assetId":3815850,"minDurationSeconds":2900},
   {"titleId":"tmdb-series-237827","year":2023,"type":"series","name":"La Puntual","slug":"la-puntual","assetId":66476,"minDurationSeconds":4500,"pinnedEpisode":{"id":6238602,"slug":"t1xc1-ens-posem-de-vint-i-un-botons"}},
+  {"titleId":"tmdb-series-238513","year":2023,"type":"series","name":"La travessa","slug":"la-travessa","assetId":66556,"minDurationSeconds":3000},
+  {"titleId":"tmdb-series-250986","year":2023,"type":"series","name":"La turra","slug":"la-turra","assetId":68136,"minDurationSeconds":1800},
+  {"titleId":"tmdb-movie-1879972","year":2026,"type":"movie","name":"La via Maragall","slug":"la-via-maragall","assetId":6442342,"minDurationSeconds":5000},
   // 2023 L'espill original production confirmed by Catalan Films; 2024 broadcast, same documentary.
   {"titleId":"tmdb-movie-1310133","year":2023,"type":"movie","name":"L'espill","slug":"lespill","assetId":6278807,"minDurationSeconds":5100},
   {"titleId":"tmdb-movie-435248","year":2014,"type":"movie","name":"L'estelada de Verdun","slug":"lestelada-de-verdun","assetId":5232331,"minDurationSeconds":5200},

@@ -30,8 +30,9 @@ export const PRIME_SOMNI_CANDIDATE = {
   title: 'El Somni, El celler de Can Roca', year: 2014, duration: 4754, kind: 'flatrate',
   url: 'https://www.primevideo.com/-/es/detail/0TFEI9ADA2CE524UXAUJ4YFVEF?tr=es',
 } as const;
-type Candidate = typeof PRIME_CANDIDATE | typeof PRIME_TVOD_CANDIDATE | typeof PRIME_EIXAM_CANDIDATE | typeof PRIME_SOMNI_CANDIDATE;
-const CANDIDATES: readonly Candidate[] = [PRIME_CANDIDATE, PRIME_TVOD_CANDIDATE, PRIME_EIXAM_CANDIDATE, PRIME_SOMNI_CANDIDATE];
+export const PRIME_VAMPIRA_CANDIDATE = {"titleId":"tmdb-movie-742472","asin":"0KC3LU5HN595DFMQ6TYT8OUALT","gti":"amzn1.dv.gti.57805def-12e5-46f6-bd31-4c5b94d01931","title":"La vampira de Barcelona","year":2020,"duration":6349,"kind":"flatrate","url":"https://www.primevideo.com/-/es/detail/0KC3LU5HN595DFMQ6TYT8OUALT"} as const;
+type Candidate = typeof PRIME_CANDIDATE | typeof PRIME_TVOD_CANDIDATE | typeof PRIME_EIXAM_CANDIDATE | typeof PRIME_SOMNI_CANDIDATE | typeof PRIME_VAMPIRA_CANDIDATE;
+const CANDIDATES: readonly Candidate[] = [PRIME_CANDIDATE, PRIME_TVOD_CANDIDATE, PRIME_EIXAM_CANDIDATE, PRIME_SOMNI_CANDIDATE, PRIME_VAMPIRA_CANDIDATE];
 
 // This reviewed offer is explicitly standard Amazon Prime, not a paid channel.
 // The signup is inspected as inert metadata; nothing is clicked or purchased.
@@ -132,7 +133,7 @@ export function primeVideoVerified(html: string, responseUrl: string, candidate:
         return s['data-testid'] === 'text-component' && !hidden(s);
       });
     return marker && !hidden(a) && !!a.href &&
-      (candidate.titleId!==PRIME_SOMNI_CANDIDATE.titleId||primeMembership(a,candidate)) &&
+      (candidate.titleId!==PRIME_SOMNI_CANDIDATE.titleId&&candidate.titleId!==PRIME_VAMPIRA_CANDIDATE.titleId||primeMembership(a,candidate)) &&
       /^Periodo de prueba de \d{1,2} días gratis$/i.test(plain(m[2]));
   });
   const marker = Array.from(body.matchAll(/(<([a-z][\w-]*)\b(?=[^>]*\bdata-testid\s*=\s*['"]entitlement-message['"])[^>]*>)([\s\S]*?)<\/\2\s*>/gi))
