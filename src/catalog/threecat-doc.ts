@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
 import type { SourceUpsert } from '../db';
+import { upsertTitleSource } from '../db';
 
 type Candidate = {
   titleId: string; year: number; type: 'movie'|'series'; name: string; slug: string; assetId: number; allowSx3Alias?: boolean; minDurationSeconds?: number;
@@ -8,6 +9,25 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-243294","year":2024,"type":"series","name":"Cita bestial","slug":"cita-bestial","assetId":68876},
+  {"titleId":"tmdb-series-270840","year":2022,"type":"series","name":"Col·lapse","slug":"collapse","assetId":65036},
+  {"titleId":"tmdb-series-250938","year":2024,"type":"series","name":"Conde & Fonde","slug":"conde-fonde","assetId":68036,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-296959","year":2024,"type":"series","name":"Club Tàndem","slug":"club-tandem","assetId":72056},
+  {"titleId":"tmdb-series-110218","year":2019,"type":"series","name":"Coolhunters","slug":"coolhunters","assetId":59696},
+  {"titleId":"tmdb-series-258890","year":2020,"type":"series","name":"Cover","slug":"cover","assetId":61476,"minDurationSeconds":180},
+  {"titleId":"tmdb-series-279052","year":2015,"type":"series","name":"Còmics","slug":"comics","assetId":53596},
+  {"titleId":"tmdb-series-279207","year":2016,"type":"series","name":"Còmics Show","slug":"comics-show","assetId":54696},
+  {"titleId":"tmdb-series-59142","year":2008,"type":"series","name":"Crackòvia","slug":"crackovia","assetId":21405},
+  {"titleId":"tmdb-series-261097","year":2023,"type":"series","name":"Clímax","slug":"climax","assetId":68176},
+  {"titleId":"tmdb-series-292410","year":2025,"type":"series","name":"Consells cibersaludables","slug":"consells-cibersaludables","assetId":73416,"minDurationSeconds":30,"allowSx3Alias":true},
+  {"titleId":"tmdb-movie-1323674","year":2021,"type":"movie","name":"Colòmbia. L'hora de la veritat","slug":"colombia-lhora-de-la-veritat","assetId":6130771},
+  {"titleId":"tmdb-movie-1645839","year":2012,"type":"movie","name":"Conxita Badia no existeix","slug":"conxita-badia-no-existeix","assetId":4406311},
+  {"titleId":"tmdb-movie-202550","year":2012,"type":"movie","name":"Comediants, amb el sol a la maleta","slug":"comediants-amb-el-sol-a-la-maleta","assetId":4749071},
+  {"titleId":"tmdb-movie-1512560","year":2017,"type":"movie","name":"Concert \"Volem acollir\"","slug":"concert-volem-acollir","assetId":5650350},
+  {"titleId":"tmdb-movie-1663427","year":2026,"type":"movie","name":"Concert Companyia Elèctrica Dharma: recordant Josep Fortuny","slug":"concert-companyia-electrica-dharma-recordant-josep-fortuny","assetId":6394711},
+  {"titleId":"tmdb-movie-1893314","year":2025,"type":"movie","name":"Concert de Sant Esteve 2025","slug":"concert-de-sant-esteve-2025","assetId":6377871},
+  {"titleId":"tmdb-movie-1892852","year":2026,"type":"movie","name":"Concert de Sant Esteve 2026","slug":"concert-de-sant-esteve-2026","assetId":6444588},
+
   {"titleId":"tmdb-movie-1295948","year":2022,"type":"movie","name":"Canta i balla amb l'S3","slug":"canta-i-balla-amb-ls3","assetId":6190749,"allowSx3Alias":true},
   {"titleId":"tmdb-series-258727","year":2003,"type":"series","name":"Cantada d'havaneres","slug":"cantada-dhavaneres","assetId":52676},
   {"titleId":"tmdb-movie-1784678","year":2024,"type":"movie","name":"Canviant les regles del joc","slug":"canviant-les-regles-del-joc","assetId":6426128},
@@ -188,7 +208,7 @@ export function documentaryEpisode(html:string,url:string,id:number,name:string)
   }
   return null;
 }
-export async function collectDocumentarySources(db:Database.Database,baseIds:Set<string>):Promise<{sources:SourceUpsert[],error:string}>{
+export async function collectDocumentarySources(db:Database.Database,baseIds:Set<string>,selectedIds?:ReadonlySet<string>):Promise<{sources:SourceUpsert[],error:string}>{
   const sources:SourceUpsert[]=[];
   const exists=db.prepare("SELECT id FROM titles WHERE id=? AND original_language='ca' AND type=? AND year=?");
   const fetchPage=async(url:string)=>{
@@ -200,7 +220,7 @@ export async function collectDocumentarySources(db:Database.Database,baseIds:Set
   };
   try{
     for(const c of CANDIDATES){
-      if(baseIds.has(c.titleId)||!exists.get(c.titleId,c.type,c.year))continue;
+      if((selectedIds && !selectedIds.has(c.titleId))||baseIds.has(c.titleId)||!exists.get(c.titleId,c.type,c.year))continue;
       const url=BASE+c.slug+(c.type==='movie'?'/video/'+c.assetId+'/':'/'),html=await fetchPage(url);
       if(!html)continue;
       let verified=false;
@@ -216,4 +236,18 @@ export async function collectDocumentarySources(db:Database.Database,baseIds:Set
     }
     return {sources,error:''};
   }catch(e){return {sources,error:String((e as Error).message||e)};}
+}
+
+/** Revalidate only a pre-reviewed publication batch, on an isolated DB copy.
+ * The daily full sync still owns withdrawal and freshness of existing sources.
+ * No prior entry is renewed or removed by this targeted operation. */
+export async function syncDocumentaryCandidates(db:Database.Database,ids:readonly string[]):Promise<{verified:string[],unverified:string[]}>{
+  const selected=new Set(ids);
+  if(!selected.size||selected.size>60||selected.size!==ids.length||
+      [...selected].some(id=>!documentaryCandidateIds.has(id)))throw Error('Invalid 3Cat candidate batch');
+  const result=await collectDocumentarySources(db,new Set(),selected);
+  if(result.error)throw Error(result.error);
+  db.transaction(()=>{for(const source of result.sources)upsertTitleSource(db,source);})();
+  const verified=result.sources.map(x=>x.titleId);
+  return {verified,unverified:ids.filter(x=>!verified.includes(x))};
 }

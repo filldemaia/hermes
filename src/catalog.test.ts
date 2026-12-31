@@ -653,3 +653,30 @@ test('Movistar exact signed-in-independent offer is shown with Goita evidence an
  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-1653854',provider:'movistar',kind:'flatrate',url:'https://www.movistarplus.es/cine/'});
  assert.deepEqual(dbq.sourceStats(db),{});
 });
+test('targeted 3Cat batch leaves all earlier sources untouched and fetches only requested candidates',async t=>{
+  const {syncDocumentaryCandidates}=await import('./catalog/threecat-doc');
+  const db=fixture(t);
+  add(db,1862534,'Infancies liquides'); add(db,1304592,'Atrapats per la pantalla'); add(db,1,'Prior');
+  db.prepare('UPDATE titles SET year=2026 WHERE tmdb_id=1862534').run();
+  db.prepare('UPDATE titles SET year=2024 WHERE tmdb_id=1304592').run();
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-1',provider:'3cat',kind:'free',url:'https://www.3cat.cat/3cat/prior/'});
+  const old=db.prepare("SELECT * FROM title_sources WHERE title_id='tmdb-movie-1'").get();
+  const url='https://www.3cat.cat/3cat/atrapats-per-la-pantalla/video/6287423/';
+  let requests=0,blocked=false;
+  mocked(t,u=>{
+    requests++;assert.equal(u.href,url);
+    if(blocked)return new Response('blocked',{status:429});
+    const v={id:6287423,titol:'Atrapats per la pantalla',tipologia:'DTY_VIDEO_MM',state:'PUB',directe:false,video:'asset',durada:'00:50:00:00',idiomes:[{id:'PU_CATALA'}]};
+    const r=new Response('<link rel="canonical" href="'+url+'"><script id="__NEXT_DATA__">'+JSON.stringify({props:{pageProps:{layout:{structure:[{finalProps:v}]}}}})+'</script>');
+    Object.defineProperty(r,'url',{value:url});return r;
+  });
+  assert.deepEqual(await syncDocumentaryCandidates(db,['tmdb-movie-1304592']),{verified:['tmdb-movie-1304592'],unverified:[]});
+  assert.equal(requests,1);
+  assert.deepEqual(db.prepare("SELECT * FROM title_sources WHERE title_id='tmdb-movie-1'").get(),old);
+  const added=db.prepare("SELECT * FROM title_sources WHERE title_id='tmdb-movie-1304592'").get();
+  blocked=true;
+  await assert.rejects(syncDocumentaryCandidates(db,['tmdb-movie-1304592']),/HTTP 429/);
+  assert.deepEqual(db.prepare("SELECT * FROM title_sources WHERE title_id='tmdb-movie-1304592'").get(),added);
+  await assert.rejects(syncDocumentaryCandidates(db,['tmdb-movie-1']),/Invalid/);
+  assert.equal(requests,2);
+});

@@ -8,6 +8,8 @@ type Candidate = {
 
 // Individually reviewed official edition URLs, not search results or recommendations.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-622086","year":2019,"type":"movie","name":"Cinema Mon Amour","path":"especials-en-catala/especial-tve-catalunya-cinema-mon-amour/5556744/","assetId":5556744,"minDurationSeconds":3000},
+
   {"titleId":"tmdb-series-342005","year":2026,"type":"series","name":"Catalunya fantàstica","path":"catalunya-fantastica/","programmeId":1031247},
   {"titleId":"tmdb-series-338697","year":2026,"type":"series","name":"Cervells mínims","path":"cervells-minims/","programmeId":1031357},
 
