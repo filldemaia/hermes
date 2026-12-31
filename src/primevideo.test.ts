@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import * as dbq from './db';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRIME_CANDIDATE as c, PRIME_TVOD_CANDIDATE as t, PRIME_EIXAM_CANDIDATE as e, primeVideoVerified, syncPrimeSources } from './catalog/primevideo';
+import { PRIME_CANDIDATE as c, PRIME_TVOD_CANDIDATE as t, PRIME_EIXAM_CANDIDATE as e, PRIME_SOMNI_CANDIDATE as somni, primeVideoVerified, syncPrimeSources } from './catalog/primevideo';
 
 function page(options: { detail?: Record<string, unknown>; path?: string; canonical?: string; offer?: string; extra?: string } = {}): string {
   const d = { catalogId:c.gti, gti:c.gti, title:c.title, entityType:'Movie', titleType:'movie', releaseYear:c.year, duration:c.duration,
@@ -74,4 +74,22 @@ test('Prime TVOD Eixam maps the exact independent 2026 Enjambre movie and requir
   assert.equal(primeVideoVerified(tvodPage(tvod,{audioTracks:['Espa\u00f1ol'],subtitleTracks:['Catal\u00e0']},'',e),e.url,e),false);
   assert.equal(primeVideoVerified(tvodPage(tvod,{duration:5996},'',e),e.url,e),false);
   assert.equal(primeVideoVerified(tvodPage(rentOffer('Comprar','11,99'),{},'',e),e.url,e),false);
+});
+
+const somniOffer='<a class="dv-signup-button" aria-label="Suscribirse a Prime" href="/-/es/signup?cGTI='+somni.gti+'"><span data-testid="text-component">Periodo de prueba de 30 días gratis</span></a><span data-testid="entitlement-message">Se renueva automáticamente por 4,99&nbsp;€/mes tras el periodo de prueba</span>';
+function somniPage(offer=somniOffer,detail:Record<string,unknown>={}){
+ const d={catalogId:somni.gti,gti:somni.gti,title:somni.title,entityType:'Movie',titleType:'movie',releaseYear:somni.year,duration:somni.duration,audioTracks:['Català'],...detail};
+ const json={init:{path:'/detail/'+somni.asin,preparations:{body:{atf:{state:{detail:{headerDetail:{[somni.gti]:d}}}}}}}};
+ return '<html><head><link rel="canonical" href="'+somni.url+'"><script id="dv-web-page-hydration-data">'+JSON.stringify(json)+'</script></head><body>'+offer+'</body></html>';
+}
+test('El somni requires exact standard Prime membership and Catalan original audio',()=>{
+ assert.equal(primeVideoVerified(somniPage(),somni.url,somni),true);
+ assert.equal(primeVideoVerified(somniPage(),c.url,c),false);
+ for(const offer of [somniOffer.replace('Suscribirse a Prime','Suscribirse a otro canal'),
+ somniOffer.replace('/-/es/signup','/-/es/channel/signup'),somniOffer.replace('cGTI='+somni.gti,'cGTI=unrelated'),
+ somniOffer.replace('dv-signup-button','generic-button'),somniOffer.replace('<a class','<a aria-hidden="true" class'),
+ somniOffer.replace('4,99&nbsp;€','4,99&nbsp;$'),rentOffer('Comprar','9,99'),somniOffer.replace('Suscribirse a Prime','Suscribirse a Filmin')])
+    assert.equal(primeVideoVerified(somniPage(offer),somni.url,somni),false);
+ assert.equal(primeVideoVerified(somniPage(somniOffer,{audioTracks:['Español'],subtitleTracks:['Català']}),somni.url,somni),false);
+ assert.equal(primeVideoVerified(somniPage(somniOffer,{releaseYear:2015}),somni.url,somni),false);
 });

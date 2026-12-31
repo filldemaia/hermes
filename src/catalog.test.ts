@@ -710,3 +710,19 @@ test('3Cat targeted follow-up registers ten individually audited candidates with
     assert.equal(documentaryVideoVerified(page(episode,[{...asset,state:'PUBNC'}]),episode,6435534,undefined,new Date(),77056),false);
     assert.equal(documentaryVideoVerified(page(episode,[asset]),episode,6435534,undefined,new Date(),68116),false);
   });
+
+  test('3Cat 661–720 audit retains individually corroborated full editions and excludes unresolved candidates',async()=>{
+    const {documentaryCandidateIds,documentaryVideoVerified,documentaryEpisode}=await import('./catalog/threecat-doc');
+    for(const id of ["tmdb-movie-1689495","tmdb-movie-1340507","tmdb-movie-230845","tmdb-movie-1319835","tmdb-series-301627","tmdb-series-285929","tmdb-movie-1239705","tmdb-movie-319332","tmdb-series-254649","tmdb-movie-1648761"]) assert.ok(documentaryCandidateIds.has(id),id);
+    for(const id of ['tmdb-movie-1646348','tmdb-movie-1484343']) assert.equal(documentaryCandidateIds.has(id),false,id);
+    const url='https://www.3cat.cat/3cat/el-temps-i-els-conways/video/6075874/';
+    const asset={id:6075874,titol:'El temps i els conways',tipologia:'DTY_VIDEO_MM',state:'PUB',directe:false,video:'asset',durada:'02:21:18:24',idiomes:[{id:'PU_CATALA'}]};
+    const page=(url:string,layout:unknown,mappingProgramaSlug?:unknown)=>'<link rel="canonical" href="'+url+'"><script id="__NEXT_DATA__">'+JSON.stringify({props:{pageProps:{layout,mappingProgramaSlug}}})+'</script>';
+    assert.equal(documentaryVideoVerified(page(url,[asset]),url,6075874,'El temps i els conways',new Date(),undefined,{minDurationSeconds:8400}),true);
+    assert.equal(documentaryVideoVerified(page(url,[asset]),url,6075874,'El temps i els Conway'),false);
+    assert.equal(documentaryVideoVerified(page(url,[{...asset,durada:'00:45:00:00'}]),url,6075874,'El temps i els conways',new Date(),undefined,{minDurationSeconds:8400}),false);
+    const programme='https://www.3cat.cat/3cat/taper-iaia/';
+    const listing=page(programme,[{nomPrograma:'El tàper de la iaia'},{programaId:72536,tipologia:'DTY_VIDEO_MM',nombonic:'t1xc1-un-fricando-molt-bo-de-la-dolors',linkId:6328453}],{id:72536});
+    assert.deepEqual(documentaryEpisode(listing,programme,72536,'El tàper de la iaia'),{url:'https://www.3cat.cat/3cat/t1xc1-un-fricando-molt-bo-de-la-dolors/video/6328453/',id:6328453});
+    assert.equal(documentaryEpisode(listing,programme,72418,'El taller literari'),null);
+  });

@@ -9,6 +9,16 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-1689495","year":2010,"type":"movie","name":"El preu de volar","slug":"el-preu-de-volar","assetId":2240259},
+  {"titleId":"tmdb-movie-1340507","year":2024,"type":"movie","name":"El riu renascut","slug":"el-riu-renascut","assetId":6297319},
+  {"titleId":"tmdb-movie-230845","year":2011,"type":"movie","name":"El senyor ha fet en mi meravelles","slug":"el-senyor-ha-fet-en-mi-meravelles","assetId":5614890,"minDurationSeconds":8760},
+  {"titleId":"tmdb-movie-1319835","year":2024,"type":"movie","name":"El swing de la Feliu","slug":"el-swing-de-la-feliu","assetId":6293159},
+  {"titleId":"tmdb-series-301627","year":2025,"type":"series","name":"El taller literari","slug":"taller-literari","assetId":72418,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-285929","year":2025,"type":"series","name":"El tàper de la iaia","slug":"taper-iaia","assetId":72536},
+  {"titleId":"tmdb-movie-1239705","year":1993,"type":"movie","name":"El temps i els conways","slug":"el-temps-i-els-conways","assetId":6075874,"minDurationSeconds":8400},
+  {"titleId":"tmdb-movie-319332","year":2014,"type":"movie","name":"El tram final","slug":"el-tram-final","assetId":5576757,"minDurationSeconds":3480},
+  {"titleId":"tmdb-series-254649","year":2024,"type":"series","name":"El tros","slug":"el-tros","assetId":66756},
+  {"titleId":"tmdb-movie-1648761","year":2025,"type":"movie","name":"El petit peó","slug":"el-petit-peo","assetId":6406509,"minDurationSeconds":4800},
   {"titleId":"tmdb-series-335947","year":2026,"type":"series","name":"El doble","slug":"el-doble","assetId":77056},
   {"titleId":"tmdb-series-94396","year":2013,"type":"series","name":"El foraster","slug":"el-foraster","assetId":51576},
   {"titleId":"tmdb-series-123863","year":2021,"type":"series","name":"El judici","slug":"el-judici","assetId":62756},

@@ -4,9 +4,12 @@ import * as dbq from '../db';
 type Candidate = {
   titleId: string; year: number; type: 'movie' | 'series'; name: string; path: string;
   assetId?: number; programmeId?: number; minDurationSeconds?: number;
+  requireCanonical?: boolean; verifyPrimaryEpisode?: boolean; expectedDateYear?: number;
 };
 
 // Individually reviewed official edition URLs, not search results or recommendations.
+export const RTVE_SEGO_CAFE: Candidate = {titleId:"tmdb-series-307728",year:2025,type:"series",name:"El segon cafè",path:"el-segon-cafe/",programmeId:1001587,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:1800};
+export const RTVE_VENTILADOR: Candidate = {titleId:"tmdb-movie-1321756",year:2023,type:"movie",name:"El ventilador. Una història de rumba",path:"docu2/ventilador-documental-rumba/6919345/",assetId:6919345,minDurationSeconds:3300,requireCanonical:true,expectedDateYear:2023};
 const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-325062","year":1979,"type":"series","name":"Doctor Caparrós, medicina general","path":"doctor-caparros-medicina-general/","programmeId":59291},
   {"titleId":"tmdb-series-307724","year":2025,"type":"series","name":"Cuina Brutal","path":"cuina-brutal/","programmeId":1001529},
@@ -34,6 +37,7 @@ const CANDIDATES: readonly Candidate[] = [
   { titleId:'tmdb-movie-286250', year:2014, type:'movie', name:'Rastres de Sàndal', path:'cinema-en-catala/cinema-2-rastres-sandal/16880550/', assetId:16880550 },
   { titleId:'tmdb-movie-1007644', year:2022, type:'movie', name:'El techo amarillo', path:'el-techo-amarillo/techo-amarillo/6795513/', assetId:6795513 },
   { titleId:'tmdb-series-334867', year:2019, type:'series', name:'Bany compartit', path:'bany-compartit/', programmeId:125570 },
+  RTVE_SEGO_CAFE, RTVE_VENTILADOR,
 ];
 const BASE = 'https://www.rtve.es/play/videos/';
 
@@ -46,7 +50,8 @@ function decode(s: string): string {
 const clean = (s: string) => decode(s.replace(/<[^>]*>/g,'')).replace(/\s+/g,' ').trim().normalize('NFC');
 const unavailable = /(?:vídeo|video|contingut|contenido)\s+(?:ya\s+)?no\s+(?:está|està)\s+disponible|ha\s+caducad[oa]|no\s+disponible\s+en\s+tu\s+país|no\s+disponible\s+al\s+teu\s+país/i;
 
-export function rtveVerified(html: string, candidate: Pick<Candidate,'name'|'type'|'assetId'|'programmeId'|'path'|'minDurationSeconds'>, now = Date.now()): boolean {
+export function rtveVerified(html: string, candidate: Pick<Candidate,'name'|'type'|'assetId'|'programmeId'|'path'|'minDurationSeconds'|'requireCanonical'|'expectedDateYear'>, now = Date.now()): boolean {
+  if(candidate.requireCanonical&&!exactCanonical(html,BASE+candidate.path))return false;
   const title = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
   if (!title || clean(title) !== candidate.name || unavailable.test(html)) return false;
   const langs = [...html.matchAll(/<dt[^>]*>\s*Idiom(?:as|es)\s*<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi)].map(m=>clean(m[1]));
@@ -56,6 +61,7 @@ export function rtveVerified(html: string, candidate: Pick<Candidate,'name'|'typ
     let x: Record<string,unknown>;
     try { x = JSON.parse(match[1]); } catch { continue; }
     if (!x || x.name !== candidate.name) continue;
+    if(candidate.expectedDateYear!==undefined&&(typeof x.datePublished!=='string'||!x.datePublished.startsWith(candidate.expectedDateYear+'-')))continue;
     if (x.inLanguage !== 'ca' && !(x.inLanguage === undefined && x['@type'] === 'TVEpisode' && candidate.type === 'movie')) continue;
     if (x.expires !== undefined && (typeof x.expires !== 'string' || !(Date.parse(x.expires) > now))) return false;
     if (candidate.type === 'movie') {
@@ -70,12 +76,37 @@ export function rtveVerified(html: string, candidate: Pick<Candidate,'name'|'typ
           try { const setup=JSON.parse(decode(m[1])); return setup.id===candidate.assetId && String(setup.idAsset)===String(candidate.assetId) && setup.isLive===false; } catch { return false; }
         });
     } else {
-      if (x['@type'] !== 'TVSeries' || !candidate.programmeId) continue;
+      if (x['@type'] !== 'TVSeries' || !candidate.programmeId || (candidate.requireCanonical&&x.url!==BASE+candidate.path)) continue;
       if (!new RegExp('data-idprograma=["\']?'+candidate.programmeId+'(?:["\']|\\s|>)','i').test(html)) continue;
       // The official programme must still link directly to an episode via its primary play action.
-      return [...html.matchAll(/<a\b[^>]*class=["']goto_media["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)]
-        .some(m=>m[1].startsWith(BASE+candidate.path) && /^[a-z0-9-]+\/[1-9]\d*\/$/.test(m[1].slice((BASE+candidate.path).length)) && /Mira-ho ara|Veure ara|Ver ahora/i.test(m[2]));
+      return !!rtvePrimaryEpisode(html,candidate.path);
     }
+  }
+  return false;
+}
+
+function exactCanonical(html:string,url:string):boolean{
+  const links=[...html.matchAll(/<link\b[^>]*>/gi)].map(m=>m[0]).filter(t=>/\brel=["']canonical["']/i.test(t));
+  return links.length===1&&links[0].match(/\bhref=["']([^"']+)["']/i)?.[1]===url;
+}
+export function rtvePrimaryEpisode(html:string,path:string):{url:string,assetId:number}|null{
+  const hits=[...html.matchAll(/<a\b[^>]*class=["']goto_media["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)]
+    .filter(m=>!(/\s(?:hidden|disabled)(?:\s|=|>)/i.test(m[0].slice(0,m[0].indexOf('>')+1))||/aria-(?:hidden|disabled)=["']true["']/i.test(m[0].slice(0,m[0].indexOf('>')+1)))&&m[1].startsWith(BASE+path)&&/^[a-z0-9-]+\/[1-9]\d*\/$/.test(m[1].slice((BASE+path).length))&&/Mira-ho ara|Veure ara|Ver ahora/i.test(m[2]));
+  if(!hits.length)return null;
+  const url=hits[0][1],assetId=Number(url.split('/').at(-2));
+  if(!Number.isSafeInteger(assetId))return null;
+  return {url,assetId};
+}
+export function rtveSeriesEpisodeVerified(html:string,episode:{url:string,assetId:number},series:Candidate,now=Date.now()):boolean{
+  const programme=BASE+series.path;
+  if(!episode.url.startsWith(programme)||!/^[a-z0-9-]+\/[1-9]\d*\/$/.test(episode.url.slice(programme.length))||
+    Number(episode.url.split('/').at(-2))!==episode.assetId||!exactCanonical(html,episode.url))return false;
+  for(const m of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){
+    try{
+      const x=JSON.parse(m[1]),p=x?.partOfSeries;
+      if(x?.['@type']!=='TVEpisode'||typeof x.name!=='string'||x.url!==episode.url||p?.['@type']!=='TVSeries'||p.name!==series.name||p.url!==programme||p.inLanguage!=='ca')continue;
+      if(rtveVerified(html,{name:x.name,type:'movie',path:episode.url.slice(BASE.length),assetId:episode.assetId,minDurationSeconds:series.minDurationSeconds,requireCanonical:true},now))return true;
+    }catch{continue;}
   }
   return false;
 }
@@ -89,7 +120,19 @@ export async function syncRtveSources(db: Database.Database): Promise<void> {
     const page = await fetch(url,{signal:AbortSignal.timeout(15000),headers:{Accept:'text/html','Accept-Language':'ca-ES,ca;q=0.9,es;q=0.8'}});
     if ([404,410].includes(page.status)) { remove.run(candidate.titleId); continue; }
     if (!page.ok) throw new Error('RTVE HTTP '+page.status);
-    if (page.url !== url || !rtveVerified(await page.text(),candidate)) remove.run(candidate.titleId);
+    const html=await page.text();
+    let verified=page.url===url&&rtveVerified(html,candidate);
+    if(verified&&candidate.verifyPrimaryEpisode){
+      const episode=rtvePrimaryEpisode(html,candidate.path);
+      if(!episode)verified=false;
+      else{
+        const ep=await fetch(episode.url,{signal:AbortSignal.timeout(15000),headers:{Accept:'text/html','Accept-Language':'ca-ES,ca;q=0.9,es;q=0.8'}});
+        if([404,410].includes(ep.status))verified=false;
+        else if(!ep.ok)throw Error('RTVE episode HTTP '+ep.status);
+        else verified=ep.url===episode.url&&rtveSeriesEpisodeVerified(await ep.text(),episode,candidate);
+      }
+    }
+    if(!verified)remove.run(candidate.titleId);
     else dbq.upsertTitleSource(db,{titleId:candidate.titleId,provider:'rtve',kind:'free',url});
     await new Promise<void>(r=>setTimeout(r,2000));
   }

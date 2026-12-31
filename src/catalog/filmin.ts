@@ -23,6 +23,13 @@ export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
   { titleId:'tmdb-movie-724099', tmdbId:724099, slug:'bocca-chiusa', year:2020,
     title:'Bocca Chiusa', directUrl:'https://www.filmin.cat/pelicula/bocca-chiusa',
     directTitles:['Bocca Chiusa, veure ara a Filmincat','Bocca Chiusa | Filmin'] },
+  // Goita/TMDb release year 2016; Filmin production year 2015, same 46 min Agustí Villaronga film.
+  { titleId:'tmdb-movie-393413', tmdbId:393413, slug:'el-testament-de-la-rosa', year:2016,
+    title:'El Testament de la Rosa', directUrl:'https://www.filmin.cat/pelicula/el-testament-de-la-rosa',
+    directTitles:['El Testament de la Rosa, veure ara a Filmincat','El Testament de la Rosa | Filmin'] },
+  { titleId:'tmdb-movie-522794', tmdbId:522794, slug:'el-vent-es-aixo', year:2018,
+    title:'El vent és això', directUrl:'https://www.filmin.cat/pelicula/el-vent-es-aixo',
+    directTitles:['El vent és això, veure ara a Filmincat','El vent és això | Filmin'] },
   // ICAA / Catalan Films production year 2019; Spanish premiere and Filmin release 2020, same Isaac Ulam film.
   { titleId:'tmdb-movie-671506', tmdbId:671506, slug:'bronko', year:2019,
     title:'Bronko', directUrl:'https://www.filmin.cat/pelicula/bronko',

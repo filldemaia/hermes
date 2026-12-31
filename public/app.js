@@ -849,7 +849,7 @@ async function renderDetail(id, opts) {
       const checked = date && !Number.isNaN(date.getTime()) ? ` · Revisat ${date.toLocaleDateString('ca-ES')}` : '';
       return `<a class="episode-item provider-item" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">
         <span class="episode-num">${escapeHtml(name)}</span>
-        <span class="episode-title">${escapeHtml(kind)}<small class="provider-evidence">${['filmin','movistar'].includes(p.source)?'Àudio català confirmat per Goita què fan ara':'Àudio català confirmat per la plataforma'}${escapeHtml(checked)}</small></span>
+        <span class="episode-title">${escapeHtml(kind)}<small class="provider-evidence">${['filmin','movistar'].includes(p.source)?'Àudio català confirmat per Goita què fan ara':p.source==='wikimedia'?'Versió catalana catalogada · Llicència CC BY 3.0':'Àudio català confirmat per la plataforma'}${escapeHtml(checked)}</small></span>
         <span class="episode-progress">Obre ${ICON_CHEV_R}</span>
       </a>`;
     }).join('');

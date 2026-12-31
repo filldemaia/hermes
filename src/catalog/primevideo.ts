@@ -24,8 +24,25 @@ export const PRIME_EIXAM_CANDIDATE = {
   title: 'Enjambre', year: 2026, duration: 5997, kind: 'rent',
   url: 'https://www.primevideo.com/-/es/detail/0JLCAR6CCBRMSVK9MPJMZ86XHQ',
 } as const;
-type Candidate = typeof PRIME_CANDIDATE | typeof PRIME_TVOD_CANDIDATE | typeof PRIME_EIXAM_CANDIDATE;
-const CANDIDATES: readonly Candidate[] = [PRIME_CANDIDATE, PRIME_TVOD_CANDIDATE, PRIME_EIXAM_CANDIDATE];
+export const PRIME_SOMNI_CANDIDATE = {
+  titleId: 'tmdb-movie-267311', asin: '0TFEI9ADA2CE524UXAUJ4YFVEF',
+  gti: 'amzn1.dv.gti.f112691a-90e1-41bf-9b45-47480224eeb7',
+  title: 'El Somni, El celler de Can Roca', year: 2014, duration: 4754, kind: 'flatrate',
+  url: 'https://www.primevideo.com/-/es/detail/0TFEI9ADA2CE524UXAUJ4YFVEF?tr=es',
+} as const;
+type Candidate = typeof PRIME_CANDIDATE | typeof PRIME_TVOD_CANDIDATE | typeof PRIME_EIXAM_CANDIDATE | typeof PRIME_SOMNI_CANDIDATE;
+const CANDIDATES: readonly Candidate[] = [PRIME_CANDIDATE, PRIME_TVOD_CANDIDATE, PRIME_EIXAM_CANDIDATE, PRIME_SOMNI_CANDIDATE];
+
+// This reviewed offer is explicitly standard Amazon Prime, not a paid channel.
+// The signup is inspected as inert metadata; nothing is clicked or purchased.
+function primeMembership(a:Record<string,string>,candidate:Candidate):boolean{
+  if(a['aria-label']!=='Suscribirse a Prime'||!a.class?.split(/\s+/).includes('dv-signup-button'))return false;
+  try{
+    const url=new URL(a.href,'https://www.primevideo.com');
+    return url.origin==='https://www.primevideo.com'&&url.pathname==='/-/es/signup'&&!url.username&&!url.password&&!url.hash&&
+      url.searchParams.getAll('cGTI').length===1&&url.searchParams.get('cGTI')===candidate.gti;
+  }catch{return false;}
+}
 
 function decode(text: string): string {
   return text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (whole, dec, hex, named) => {
@@ -115,6 +132,7 @@ export function primeVideoVerified(html: string, responseUrl: string, candidate:
         return s['data-testid'] === 'text-component' && !hidden(s);
       });
     return marker && !hidden(a) && !!a.href &&
+      (candidate.titleId!==PRIME_SOMNI_CANDIDATE.titleId||primeMembership(a,candidate)) &&
       /^Periodo de prueba de \d{1,2} días gratis$/i.test(plain(m[2]));
   });
   const marker = Array.from(body.matchAll(/(<([a-z][\w-]*)\b(?=[^>]*\bdata-testid\s*=\s*['"]entitlement-message['"])[^>]*>)([\s\S]*?)<\/\2\s*>/gi))

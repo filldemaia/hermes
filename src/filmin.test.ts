@@ -73,3 +73,20 @@ test('reviewed film offers El cant dels ocells and El Cas Àngelus have exact id
     assert.equal(filminVerification(direct(film).replace(film.directTitles[0],'Wrong edition'),film),'unrecognized');
   }
 });
+
+
+test('El Testament de la Rosa and El vent és això require exact current Catalan film evidence',()=>{
+  const cases=[{id:393413,expires:'1 de setembre de 2029'},{id:522794,expires:'18 de gener de 2027'}];
+  for(const entry of cases){
+    const film=FILMIN_CANDIDATES.find(x=>x.tmdbId===entry.id)!;
+    assert.ok(film);
+    const good=row(film.directUrl,'Filmin','Àudio en català','31 de desembre de 2026 a les 11:00',entry.expires);
+    assert.equal(goitaVerification(wrap(film,good),film,now),'verified');
+    assert.equal(filminVerification(direct(film),film),'verified');
+    assert.equal(goitaVerification(wrap(film,row(film.directUrl,'Filmin','Subtítols en català')),film,now),'negative');
+    assert.equal(goitaVerification(wrap(film,good.replace(film.directUrl,film.directUrl+'-other')),film,now),'negative');
+    assert.equal(goitaVerification(wrap(film,good).replace('>'+film.year+'<','>2000<'),film,now),'unrecognized');
+    assert.equal(goitaVerification(wrap(film,row(film.directUrl,'Filmin','Àudio en català','31 de desembre de 2026 a les 11:00','30 de desembre de 2026')),film,now),'negative');
+    assert.equal(filminVerification(direct(film).replace('</body>','<p>No s’ha trobat disponible</p></body>').replace(film.directUrl,film.directUrl+'-wrong'),film),'unrecognized');
+  }
+});
