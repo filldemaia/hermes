@@ -9,6 +9,14 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-804767","year":2021,"type":"movie","name":"La Gemma té un pla","slug":"la-gemma-te-un-pla","assetId":6243222,"minDurationSeconds":4300},
+  {"titleId":"tmdb-movie-553998","year":2018,"type":"movie","name":"La gent de l'escala","slug":"la-gent-de-lescala","assetId":5788564,"minDurationSeconds":3300},
+  {"titleId":"tmdb-movie-1388344","year":2012,"type":"movie","name":"La gran aventura de La Canadenca","slug":"la-gran-aventura-de-la-canadenca","assetId":4368090,"minDurationSeconds":3100},
+  {"titleId":"tmdb-series-300560","year":2026,"type":"series","name":"La gran cita","slug":"la-gran-cita","assetId":75716,"minDurationSeconds":2700},
+  {"titleId":"tmdb-series-307345","year":2019,"type":"series","name":"La gran il·lusió","slug":"la-gran-illusio","assetId":58497,"minDurationSeconds":2400},
+  {"titleId":"tmdb-series-297046","year":2022,"type":"series","name":"La gran vetllada","slug":"la-gran-vetllada","assetId":64256,"minDurationSeconds":3300},
+  {"titleId":"tmdb-movie-368308","year":2015,"type":"movie","name":"La Granja del pas","slug":"la-granja-del-pas","assetId":5580881,"minDurationSeconds":4800},
+  {"titleId":"tmdb-movie-1430477","year":2025,"type":"movie","name":"La història desconeguda","slug":"la-historia-desconeguda","assetId":6325159,"minDurationSeconds":3500},
   // 2023 L'espill original production confirmed by Catalan Films; 2024 broadcast, same documentary.
   {"titleId":"tmdb-movie-1310133","year":2023,"type":"movie","name":"L'espill","slug":"lespill","assetId":6278807,"minDurationSeconds":5100},
   {"titleId":"tmdb-movie-435248","year":2014,"type":"movie","name":"L'estelada de Verdun","slug":"lestelada-de-verdun","assetId":5232331,"minDurationSeconds":5200},
