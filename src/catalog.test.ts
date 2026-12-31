@@ -680,3 +680,17 @@ test('targeted 3Cat batch leaves all earlier sources untouched and fetches only 
   await assert.rejects(syncDocumentaryCandidates(db,['tmdb-movie-1']),/Invalid/);
   assert.equal(requests,2);
 });
+test('3Cat targeted follow-up registers ten individually audited candidates with exact movie and programme identity',async()=>{
+  const {documentaryCandidateIds,documentaryVideoVerified,documentaryEpisode}=await import('./catalog/threecat-doc');
+  for(const id of ['tmdb-series-295487','tmdb-series-74406','tmdb-movie-1602844','tmdb-movie-1403398','tmdb-movie-335293','tmdb-movie-1767951','tmdb-movie-396780','tmdb-movie-1510792','tmdb-movie-1296580','tmdb-series-296615'])
+    assert.ok(documentaryCandidateIds.has(id),id);
+  const url='https://www.3cat.cat/3cat/el-monoleg-de-lany-edicio-de-lux/video/6377724/';
+  const page=(canonical:string,layout:unknown,mappingProgramaSlug?:unknown)=>'<link rel="canonical" href="'+canonical+'"><script id="__NEXT_DATA__">'+JSON.stringify({props:{pageProps:{layout,mappingProgramaSlug}}})+'</script>';
+  const fullVideo={id:6377724,titol:'Any 2025: Edició de Lux',tipologia:'DTY_VIDEO_MM',state:'PUB',directe:false,video:'asset',durada:'01:03:00:00',idiomes:[{id:'PU_CATALA'}]};
+  assert.equal(documentaryVideoVerified(page(url,[fullVideo]),url,6377724,fullVideo.titol),true);
+  assert.equal(documentaryVideoVerified(page(url,[fullVideo]),url,6316935,'Any 2024 - "El 24"'),false);
+  const seriesUrl='https://www.3cat.cat/3cat/dopamina/';
+  const programme=page(seriesUrl,[{nomPrograma:'Dopamina'},{programaId:68056,tipologia:'DTY_VIDEO_MM',nombonic:'t1xc2-morbo',linkId:6247161}],{id:68056});
+  assert.deepEqual(documentaryEpisode(programme,seriesUrl,68056,'Dopamina'),{url:'https://www.3cat.cat/3cat/t1xc2-morbo/video/6247161/',id:6247161});
+  assert.equal(documentaryEpisode(programme,seriesUrl,54156,'Dopamina'),null);
+});

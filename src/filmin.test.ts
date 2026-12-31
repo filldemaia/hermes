@@ -62,3 +62,14 @@ test('Desgana exact short-film offer',()=>{
  assert.equal(goitaVerification(wrap(film,row('https://www.filmin.cat/pelicula/desgana')),film,now),'negative');
  assert.equal(filminVerification(direct(film),film),'verified');
 });
+
+test('reviewed film offers El cant dels ocells and El Cas Àngelus have exact identity, URL and fresh Catalan audio',()=>{
+  for(const id of [119905,1390681]){
+    const film=FILMIN_CANDIDATES.find(x=>x.tmdbId===id)!;
+    assert.ok(film);
+    assert.equal(goitaVerification(wrap(film,row(film.directUrl)),film,now),'verified');
+    assert.equal(filminVerification(direct(film),film),'verified');
+    assert.equal(goitaVerification(wrap(film,row(film.directUrl,'Filmin','Subtítols en català')),film,now),'negative');
+    assert.equal(filminVerification(direct(film).replace(film.directTitles[0],'Wrong edition'),film),'unrecognized');
+  }
+});

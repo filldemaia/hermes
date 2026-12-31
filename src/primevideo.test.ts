@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import * as dbq from './db';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRIME_CANDIDATE as c, PRIME_TVOD_CANDIDATE as t, primeVideoVerified, syncPrimeSources } from './catalog/primevideo';
+import { PRIME_CANDIDATE as c, PRIME_TVOD_CANDIDATE as t, PRIME_EIXAM_CANDIDATE as e, primeVideoVerified, syncPrimeSources } from './catalog/primevideo';
 
 function page(options: { detail?: Record<string, unknown>; path?: string; canonical?: string; offer?: string; extra?: string } = {}): string {
   const d = { catalogId:c.gti, gti:c.gti, title:c.title, entityType:'Movie', titleType:'movie', releaseYear:c.year, duration:c.duration,
@@ -40,10 +40,10 @@ test('Prime Video rejects explicit availability barriers', () => {
 
 const rentOffer = (verb: string, price: string) => '<button class="tvod-button av-button" aria-label="'+verb+' HD '+price+' \u20ac" type="submit"><div><span data-testid="text-component">'+verb+' HD</span></div><div><span data-testid="text-component">'+price+'&nbsp;\u20ac</span></div></button>';
 const tvod = rentOffer('Alquilar','2,99')+rentOffer('Comprar','7,99')+'<span data-testid="entitlement-message">Disponible para alquilar o comprar</span>';
-function tvodPage(offer=tvod, details:Record<string,unknown>={}, extra='') {
- const d = {catalogId:t.gti,gti:t.gti,title:t.title,entityType:'Movie',titleType:'movie',releaseYear:t.year,duration:t.duration,audioTracks:['Catal\u00e0'],...details};
- const data={init:{path:'/detail/'+t.asin,preparations:{body:{atf:{state:{detail:{headerDetail:{[t.gti]:d}}}}}}}};
- return '<html><head><link rel="canonical" href="'+t.url+'"><script id="dv-web-page-hydration-data">'+JSON.stringify(data)+'</script></head><body><h1>'+t.title+'</h1>'+offer+extra+'</body></html>';
+function tvodPage(offer=tvod, details:Record<string,unknown>={}, extra='', candidate:typeof t|typeof e=t) {
+ const d = {catalogId:candidate.gti,gti:candidate.gti,title:candidate.title,entityType:'Movie',titleType:'movie',releaseYear:candidate.year,duration:candidate.duration,audioTracks:['Catal\u00e0'],...details};
+ const data={init:{path:'/detail/'+candidate.asin,preparations:{body:{atf:{state:{detail:{headerDetail:{[candidate.gti]:d}}}}}}}};
+ return '<html><head><link rel="canonical" href="'+candidate.url+'"><script id="dv-web-page-hydration-data">'+JSON.stringify(data)+'</script></head><body><h1>'+candidate.title+'</h1>'+offer+extra+'</body></html>';
 }
 test('Prime TVOD exact Centaures identity and active EUR rent/buy',()=>{
  assert.equal(primeVideoVerified(tvodPage(),t.url,t),true);
@@ -66,4 +66,12 @@ test('Prime sync retains the TVOD rent kind rather than falsely advertising a su
  await syncPrimeSources(db);
  const provider=(dbq.getTitle(db,t.titleId)?.providers as dbq.ProviderEntry[])[0];
  assert.equal(provider.kind,'rent'); assert.equal(provider.url,t.url);assert.equal(provider.audio,'ca');
+});
+test('Prime TVOD Eixam maps the exact independent 2026 Enjambre movie and requires active rent, not subtitle-only or an unrelated offer',()=>{
+  const valid=tvodPage(tvod,{},'',e);
+  assert.equal(primeVideoVerified(valid,e.url,e),true);
+  assert.equal(primeVideoVerified(valid,t.url,t),false);
+  assert.equal(primeVideoVerified(tvodPage(tvod,{audioTracks:['Espa\u00f1ol'],subtitleTracks:['Catal\u00e0']},'',e),e.url,e),false);
+  assert.equal(primeVideoVerified(tvodPage(tvod,{duration:5996},'',e),e.url,e),false);
+  assert.equal(primeVideoVerified(tvodPage(rentOffer('Comprar','11,99'),{},'',e),e.url,e),false);
 });

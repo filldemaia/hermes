@@ -9,6 +9,16 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-295487","year":2023,"type":"series","name":"Dopamina","slug":"dopamina","assetId":68056},
+  {"titleId":"tmdb-series-74406","year":2015,"type":"series","name":"Economia en colors","slug":"economia-en-colors","assetId":54156},
+  {"titleId":"tmdb-movie-1602844","year":2025,"type":"movie","name":"Any 2025: Edició de Lux","slug":"el-monoleg-de-lany-edicio-de-lux","assetId":6377724},
+  {"titleId":"tmdb-movie-1403398","year":2024,"type":"movie","name":"Any 2024 - \"El 24\"","slug":"el-24","assetId":6316935},
+  {"titleId":"tmdb-movie-335293","year":2015,"type":"movie","name":"El cafè de la Marina","slug":"el-cafe-de-la-marina","assetId":5491493},
+  {"titleId":"tmdb-movie-1767951","year":2026,"type":"movie","name":"El cas de l'avi pistoler","slug":"el-cas-de-lavi-pistoler","assetId":6424022},
+  {"titleId":"tmdb-movie-396780","year":2014,"type":"movie","name":"El cas dels catalans","slug":"el-cas-dels-catalans","assetId":5234291},
+  {"titleId":"tmdb-movie-1510792","year":2025,"type":"movie","name":"El Cercle. Al costat bo de la història","slug":"el-cercle-al-costat-bo-de-la-historia","assetId":6350789},
+  {"titleId":"tmdb-movie-1296580","year":2022,"type":"movie","name":"El concert de l'S3","slug":"el-concert-de-ls3","assetId":6194116,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-296615","year":2010,"type":"series","name":"El convidat","slug":"el-convidat","assetId":45896},
   {"titleId":"tmdb-movie-1468308","year":2025,"type":"movie","name":"Des del silenci: Els garrotxins als camps nazis","slug":"des-del-silenci-els-garrotxins-als-camps-nazis","assetId":6336697},
   {"titleId":"tmdb-movie-888737","year":2020,"type":"movie","name":"Dibuixant Max","slug":"dibuixant-max","assetId":6101412},
   {"titleId":"tmdb-movie-1353925","year":2023,"type":"movie","name":"Dilluns","slug":"dilluns","assetId":6299061},

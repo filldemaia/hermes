@@ -18,8 +18,14 @@ export const PRIME_TVOD_CANDIDATE = {
   title: 'Centaures de la nit', year: 2025, duration: 6288, kind: 'rent',
   url: 'https://www.primevideo.com/-/es/detail/0NGUG7WU14BRNWDKDVCCLXC8LM',
 } as const;
-type Candidate = typeof PRIME_CANDIDATE | typeof PRIME_TVOD_CANDIDATE;
-const CANDIDATES: readonly Candidate[] = [PRIME_CANDIDATE, PRIME_TVOD_CANDIDATE];
+export const PRIME_EIXAM_CANDIDATE = {
+  titleId: 'tmdb-movie-1740328', asin: '0JLCAR6CCBRMSVK9MPJMZ86XHQ',
+  gti: 'amzn1.dv.gti.4af24206-b699-40dc-9ac1-c06593e1830e',
+  title: 'Enjambre', year: 2026, duration: 5997, kind: 'rent',
+  url: 'https://www.primevideo.com/-/es/detail/0JLCAR6CCBRMSVK9MPJMZ86XHQ',
+} as const;
+type Candidate = typeof PRIME_CANDIDATE | typeof PRIME_TVOD_CANDIDATE | typeof PRIME_EIXAM_CANDIDATE;
+const CANDIDATES: readonly Candidate[] = [PRIME_CANDIDATE, PRIME_TVOD_CANDIDATE, PRIME_EIXAM_CANDIDATE];
 
 function decode(text: string): string {
   return text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (whole, dec, hex, named) => {
