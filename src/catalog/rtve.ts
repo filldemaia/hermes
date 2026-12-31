@@ -4,7 +4,7 @@ import * as dbq from '../db';
 type Candidate = {
   titleId: string; year: number; type: 'movie' | 'series'; name: string; path: string;
   assetId?: number; programmeId?: number; minDurationSeconds?: number;
-  requireCanonical?: boolean; verifyPrimaryEpisode?: boolean; expectedDateYear?: number;
+  requireCanonical?: boolean; verifyPrimaryEpisode?: boolean; expectedDateYear?: number; episodeCanonicalPath?: string;
 };
 
 // Individually reviewed official edition URLs, not search results or recommendations.
@@ -19,8 +19,9 @@ export const RTVE_GRAN_TONINO: Candidate = {titleId:"tmdb-series-310615",year:20
 export const RTVE_HISTORIES_CREU: Candidate = {"titleId":"tmdb-series-335832","year":1986,"type":"series","name":"Històries de cara i creu","path":"histories-de-cara-i-creu/","programmeId":1000360,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1800};
 export const RTVE_I_ARA_QUE: Candidate = {titleId:"tmdb-series-327542",year:2026,type:"series",name:"I ara què?",path:"i-ara-que/",programmeId:1029671,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:2400};
 export const RTVE_JAVIER_CERCAS: Candidate = {"titleId":"tmdb-movie-1481003","year":2025,"type":"movie","name":"Javier Cercas i l'impostor","path":"docu2/javier-cercas-limpostor/16563025/","assetId":16563025,"minDurationSeconds":3000,"requireCanonical":true,"expectedDateYear":2025};
+export const RTVE_1121: readonly Candidate[] = [{"titleId":"tmdb-series-308884","year":2024,"type":"series","name":"L'altaveu","path":"laltaveu/","programmeId":1000232,"episodeCanonicalPath":"l-altaveu/","minDurationSeconds":3600,"requireCanonical":true,"verifyPrimaryEpisode":true},{"titleId":"tmdb-series-307726","year":2025,"type":"series","name":"L'altaveu al pati","path":"laltaveu-al-pati/","programmeId":1001548,"episodeCanonicalPath":"l-altaveu-al-pati/","minDurationSeconds":2400,"requireCanonical":true,"verifyPrimaryEpisode":true},{"titleId":"tmdb-series-307713","year":2025,"type":"series","name":"L'any que vas néixer","path":"lany-que-vas-neixer/","programmeId":1001540,"episodeCanonicalPath":"l-any-que-vas-neixer/","minDurationSeconds":2400,"requireCanonical":true,"verifyPrimaryEpisode":true}];
 const CANDIDATES: readonly Candidate[] = [
-  RTVE_I_ARA_QUE, RTVE_JAVIER_CERCAS,
+  RTVE_I_ARA_QUE, RTVE_JAVIER_CERCAS, ...RTVE_1121,
   RTVE_HISTORIES_CREU,
   RTVE_GLUPS, RTVE_GRAN_TONINO,
   RTVE_FITMES, RTVE_FONAMENTALS,
@@ -113,12 +114,17 @@ export function rtvePrimaryEpisode(html:string,path:string):{url:string,assetId:
 export function rtveSeriesEpisodeVerified(html:string,episode:{url:string,assetId:number},series:Candidate,now=Date.now()):boolean{
   const programme=BASE+series.path;
   if(!episode.url.startsWith(programme)||!/^[a-z0-9-]+\/[1-9]\d*\/$/.test(episode.url.slice(programme.length))||
-    Number(episode.url.split('/').at(-2))!==episode.assetId||!exactCanonical(html,episode.url))return false;
+    Number(episode.url.split('/').at(-2))!==episode.assetId)return false;
+  // RTVE's three identified apostrophe titles have a pinned hyphenated canonical episode
+  // alias, despite the programme CTA and structured URL using the non-hyphenated path.
+  // Still require exact episode suffix, asset ID and programme structured identity.
+  const canonicalEpisode=series.episodeCanonicalPath?BASE+series.episodeCanonicalPath+episode.url.slice(programme.length):episode.url;
+  if(!exactCanonical(html,canonicalEpisode))return false;
   for(const m of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){
     try{
       const x=JSON.parse(m[1]),p=x?.partOfSeries;
       if(x?.['@type']!=='TVEpisode'||typeof x.name!=='string'||x.url!==episode.url||p?.['@type']!=='TVSeries'||p.name!==series.name||p.url!==programme||p.inLanguage!=='ca')continue;
-      if(rtveVerified(html,{name:x.name,type:'movie',path:episode.url.slice(BASE.length),assetId:episode.assetId,minDurationSeconds:series.minDurationSeconds,requireCanonical:true},now))return true;
+      if(rtveVerified(html,{name:x.name,type:'movie',path:canonicalEpisode.slice(BASE.length),assetId:episode.assetId,minDurationSeconds:series.minDurationSeconds,requireCanonical:true},now))return true;
     }catch{continue;}
   }
   return false;

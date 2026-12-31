@@ -281,6 +281,11 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-243372","year":2024,"type":"series","name":"Històries de la primària","slug":"histories-de-la-primaria","assetId":68816,"minDurationSeconds":2400},
   {"titleId":"tmdb-series-295697","year":2022,"type":"series","name":"Històries gegants","slug":"histories-gegants","assetId":64136,"minDurationSeconds":1200},
   {"titleId":"tmdb-movie-1418250","year":2023,"type":"movie","name":"Insostenible, rere la brossa","slug":"insostenible","assetId":6226593,"minDurationSeconds":3000},
+  {"titleId":"tmdb-movie-1405911","year":2024,"type":"movie","name":"L'alegria que passa","slug":"t1xc1-lalegria-que-passa","assetId":6272631,"minDurationSeconds":5700},
+  {"titleId":"tmdb-series-297543","year":2021,"type":"series","name":"L'au pair","slug":"au-pair","assetId":63116,"minDurationSeconds":2400},
+  {"titleId":"tmdb-series-256540","year":2024,"type":"series","name":"L'eclipsi","slug":"eclipsi","assetId":70416,"minDurationSeconds":1200},
+  {"titleId":"tmdb-movie-1403965","year":2022,"type":"movie","name":"L'empremta de Joan Fuster","slug":"lempremta-de-joan-fuster","assetId":6187754,"minDurationSeconds":4200},
+  {"titleId":"tmdb-movie-282999","year":2014,"type":"movie","name":"L'endemà","slug":"lendema","assetId":5404231,"minDurationSeconds":5400},
 ];
 export const documentaryCandidateIds = new Set(CANDIDATES.map(c=>c.titleId));
 const BASE='https://www.3cat.cat/3cat/';
