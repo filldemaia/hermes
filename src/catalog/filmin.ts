@@ -6,6 +6,7 @@ export type FilminCandidate = {
 };
 
 export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
+  {"titleId":"tmdb-movie-1435941","tmdbId":1435941,"slug":"lea","year":2020,"title":"Lea","directUrl":"https://www.filmin.cat/curt/lea","goitaOfferUrl":"https://www.filmin.cat/curt/lea","directTitles":["Lea, veure ara a Filmincat","Lea | Filmin"]},
   {"titleId":"tmdb-movie-1552034","tmdbId":1552034,"slug":"la-identitat-del-vent","year":2025,"title":"La identitat del vent","directUrl":"https://www.filmin.cat/curt/la-identitat-del-vent","goitaOfferUrl":"https://www.filmin.cat/curt/la-identitat-del-vent","directTitles":["La identitat del vent, veure ara a Filmincat","La identitat del vent | Filmin"]},
   {"titleId":"tmdb-movie-1524906","tmdbId":1524906,"slug":"la-memoria-de-les-papallones","year":2025,"title":"La memòria de les papallones","directUrl":"https://www.filmin.cat/pelicula/la-memoria-de-les-papallones","goitaOfferUrl":"https://www.filmin.cat/pelicula/la-memoria-de-les-papallones","directTitles":["La memòria de les papallones, veure ara a Filmincat","La memòria de les papallones | Filmin"]},
   {"titleId":"tmdb-movie-597318","tmdbId":597318,"year":2016,"title":"La millor opció","slug":"la-millor-opcio","directUrl":"https://www.filmin.cat/pelicula/la-millor-opcio","goitaOfferUrl":"https://www.filmin.cat/pelicula/la-millor-opcio","directTitles":["La millor opció, veure ara a Filmincat","La millor opció | Filmin"]},

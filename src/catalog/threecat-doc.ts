@@ -9,6 +9,9 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-1337634","year":2023,"type":"movie","name":"Laietana, 43. El cau de la bèstia","slug":"laietana-43-el-cau-de-la-bestia","assetId":6258857,"minDurationSeconds":3700},
+  {"titleId":"tmdb-series-212515","year":2022,"type":"series","name":"Lara i Kali","slug":"lara-i-kali","assetId":65198,"minDurationSeconds":1200,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-315361","year":2026,"type":"series","name":"Lectura en veu alta","slug":"lectura-en-veu-alta","assetId":75376,"minDurationSeconds":180,"allowSx3Alias":true},
   {"titleId":"tmdb-movie-804767","year":2021,"type":"movie","name":"La Gemma té un pla","slug":"la-gemma-te-un-pla","assetId":6243222,"minDurationSeconds":4300},
   {"titleId":"tmdb-movie-553998","year":2018,"type":"movie","name":"La gent de l'escala","slug":"la-gent-de-lescala","assetId":5788564,"minDurationSeconds":3300},
   {"titleId":"tmdb-movie-1388344","year":2012,"type":"movie","name":"La gran aventura de La Canadenca","slug":"la-gran-aventura-de-la-canadenca","assetId":4368090,"minDurationSeconds":3100},
