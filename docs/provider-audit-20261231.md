@@ -112,3 +112,17 @@ Four films and one series verified via the current public exact title pages with
 - [Carla Simón. El poder femení al cinema](https://caixaforumplus.org/c/el-poder-femenino-en-el-cine), 2023, collection 251. Each of the five exact episodes was individually verified as current with Catalan audio; the adapter rechecks all five before showing the series.
 
 Three direct pages (Miró tapís, Miró La forja and No als poalets) had a disabled playback action despite Catalan audio metadata. Fashion vs. Words has a current Catalan audio listing but its catalogue year differs; a precise year/identity reconciliation is pending. No new videos or audio were fetched. The public HTML checks confirm metadata and current title action, not login-gated playback.
+
+### Additional CaixaForum+ and documentary audit
+
+Three further exact matching titles passed live HTML validation with non-disabled full-film action, explicit Catalan audio (not subtitles), exact asset ID, duration and production year:
+
+- [Tàpies, el joc de saber mirar](https://caixaforumplus.org/v/tapies-el-joc-de-saber-mirar), 2024, 54 min, asset 6364949433112; TMDb 1401332.
+- [Palau de la Música (Resurrecció)](https://caixaforumplus.org/v/resurreccio), 2019, 53 min, asset 6360344604112; TMDb 1319646; [Palau's 2019 press archive](https://www.palaumusica.cat/recull-de-premsa-del-20-al-23-de-juliol-de-2019_730832.pdf#page=41) corroborates the exact title and director Ernest Cauhé.
+- [Joan Oró. La fórmula de la vida](https://caixaforumplus.org/v/joan-oro-la-formula-de-la-vida), 2023, 55 min, asset 6338863092112; TMDb 1292353; [producer's release announcement](https://mediahub.fundacionlacaixa.org/ca/cultura/comunicacio/2023-10-23/pioner-cientific-catala-joan-oro-lartista-nord-america-mark-rothko-protagonistes-setmana-caixaforum-2386.html) corroborates identity.
+
+CaixaForum+ total: seven movies and one series. Migranland, SuperArte, Booklovers and La plaça (Teatre Lliure) could not be matched to the existing original-Catalan catalogue. Jujol-Gaudí has only Spanish audio, and FAKE/PAST examples list only Catalan audio description or subtitles rather than a standard Catalan track; they are excluded.
+
+GuideDoc lists Els tapissos de Miró, Fem via!, Exili al cor d'Europa, Palau de la Música (Resurrecció) and Al cim as unavailable; Món petit has a subscription listing but direct access returned HTTP 403, so its current regional offer and audio could not be independently confirmed. Digitalia Film Library's public language listing includes Catalan, but its official page timed out and no individual edition was verified. Neither provider is advertised without positive evidence.
+
+A fourth additional title passed: [L'odissea del vell marí](https://caixaforumplus.org/v/lodissea-del-vell-mari), 2026, 62 min, asset 6398074914112 (TMDb 1758911). CaixaForum+ total is eight movies and one series. Navis Romana's 51-minute documentary is not the matching series entry (TMDb 311642); Estimats taurons (2026, Ana Montserrat) is distinct from Gàdor i els taurons (2024). Neither mismatch is linked.

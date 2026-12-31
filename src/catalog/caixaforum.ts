@@ -4,6 +4,10 @@ import * as dbq from '../db';
 type Video = {slug:string; asset:string; name:string; year:number; minutes:number};
 type Movie = Video & {titleId:string; catalogueYear:number};
 const MOVIES: readonly Movie[] = [
+  {titleId:'tmdb-movie-1758911',catalogueYear:2026,slug:'lodissea-del-vell-mari',asset:'6398074914112',name:"L'odissea del vell marí",year:2026,minutes:62},
+  {titleId:'tmdb-movie-1401332',catalogueYear:2024,slug:'tapies-el-joc-de-saber-mirar',asset:'6364949433112',name:'Tàpies, el joc de saber mirar',year:2024,minutes:54},
+  {titleId:'tmdb-movie-1319646',catalogueYear:2019,slug:'resurreccio',asset:'6360344604112',name:'Resurrecció',year:2019,minutes:53},
+  {titleId:'tmdb-movie-1292353',catalogueYear:2023,slug:'joan-oro-la-formula-de-la-vida',asset:'6338863092112',name:'Joan Oró. La fórmula de la vida',year:2023,minutes:55},
   {titleId:'tmdb-movie-1320323',catalogueYear:2024,slug:'constel-lacio-portabella',asset:'6364638584112',name:'Constel·lació Portabella',year:2024,minutes:88},
   {titleId:'tmdb-movie-1490428',catalogueYear:2025,slug:'el-secret-de-miro',asset:'6368043339112',name:'El Secret de Miró',year:2025,minutes:51},
   // 3Cat credits the 2025 co-production released 16 March 2026.
