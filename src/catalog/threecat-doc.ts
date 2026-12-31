@@ -9,6 +9,10 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-1199683","year":2023,"type":"movie","name":"Màqkina. Història d'una subcultura","slug":"maqkina-historia-duna-subcultura","assetId":6345846,"minDurationSeconds":3950},
+  {"titleId":"tmdb-movie-316706","year":2014,"type":"movie","name":"Marcats per Tito","slug":"marcats-per-tito","assetId":5417172,"minDurationSeconds":2600},
+  {"titleId":"tmdb-series-261504","year":2017,"type":"series","name":"Marcians","slug":"marcians","assetId":56597,"minDurationSeconds":900},
+  {"titleId":"tmdb-movie-1438660","year":2025,"type":"movie","name":"Mares","slug":"mares","assetId":6390503,"minDurationSeconds":4400},
   {"titleId":"tmdb-movie-1337634","year":2023,"type":"movie","name":"Laietana, 43. El cau de la bèstia","slug":"laietana-43-el-cau-de-la-bestia","assetId":6258857,"minDurationSeconds":3700},
   {"titleId":"tmdb-series-212515","year":2022,"type":"series","name":"Lara i Kali","slug":"lara-i-kali","assetId":65198,"minDurationSeconds":1200,"allowSx3Alias":true},
   {"titleId":"tmdb-series-315361","year":2026,"type":"series","name":"Lectura en veu alta","slug":"lectura-en-veu-alta","assetId":75376,"minDurationSeconds":180,"allowSx3Alias":true},

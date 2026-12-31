@@ -6,6 +6,7 @@ export type FilminCandidate = {
 };
 
 export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
+  {"titleId":"tmdb-movie-1001682","tmdbId":1001682,"slug":"margalida","year":2022,"title":"Margalida","directUrl":"https://www.filmin.cat/pelicula/margalida","goitaOfferUrl":"https://www.filmin.cat/pelicula/margalida","directTitles":["Margalida, veure ara a Filmincat","Margalida | Filmin"]},
   {"titleId":"tmdb-movie-1435941","tmdbId":1435941,"slug":"lea","year":2020,"title":"Lea","directUrl":"https://www.filmin.cat/curt/lea","goitaOfferUrl":"https://www.filmin.cat/curt/lea","directTitles":["Lea, veure ara a Filmincat","Lea | Filmin"]},
   {"titleId":"tmdb-movie-465846","tmdbId":465846,"slug":"les-bones-nenes","year":2016,"title":"Les bones nenes","directUrl":"https://www.filmin.cat/curt/les-bones-nenes","goitaOfferUrl":"https://www.filmin.cat/curt/les-bones-nenes","directTitles":["Les bones nenes, veure ara a Filmincat","Les bones nenes | Filmin"]},
   {"titleId":"tmdb-movie-1000220","tmdbId":1000220,"slug":"les-coses-son-aixi","year":2022,"title":"Les coses són així","directUrl":"https://www.filmin.cat/curt/les-coses-son-aixi","goitaOfferUrl":"https://www.filmin.cat/curt/les-coses-son-aixi","directTitles":["Les coses són així, veure ara a Filmincat","Les coses són així | Filmin"]},
