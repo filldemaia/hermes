@@ -213,6 +213,7 @@ export function sourceSyncStatus(db: Database.Database): Record<string, unknown>
     lastNetflixError: dbq.getSyncState(db, 'sources_netflix_last_error') || null,
     lastPrimeVideoError: dbq.getSyncState(db, 'sources_primevideo_last_error') || null,
     lastFilminError: dbq.getSyncState(db, 'sources_filmin_last_error') || null,
+    lastMovistarError: dbq.getSyncState(db, 'sources_movistar_last_error') || null,
     counts: dbq.sourceStats(db),
     cinema: dbq.cinemaStats(db),
   };

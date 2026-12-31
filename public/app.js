@@ -849,11 +849,11 @@ async function renderDetail(id, opts) {
       const checked = date && !Number.isNaN(date.getTime()) ? ` · Revisat ${date.toLocaleDateString('ca-ES')}` : '';
       return `<a class="episode-item provider-item" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">
         <span class="episode-num">${escapeHtml(name)}</span>
-        <span class="episode-title">${escapeHtml(kind)}<small class="provider-evidence">${p.source==='filmin'?'Àudio català confirmat per Goita què fan ara':'Àudio català confirmat per la plataforma'}${escapeHtml(checked)}</small></span>
+        <span class="episode-title">${escapeHtml(kind)}<small class="provider-evidence">${['filmin','movistar'].includes(p.source)?'Àudio català confirmat per Goita què fan ara':'Àudio català confirmat per la plataforma'}${escapeHtml(checked)}</small></span>
         <span class="episode-progress">Obre ${ICON_CHEV_R}</span>
       </a>`;
     }).join('');
-    const goitaEvidence=providers.find(p=>p.source==='filmin'&&typeof p.evidence_url==='string'&&/^https:\/\/goitaquefanara\.cat\/item\/[a-z0-9-]+$/.test(p.evidence_url));
+    const goitaEvidence=providers.find(p=>['filmin','movistar'].includes(p.source)&&typeof p.evidence_url==='string'&&/^https:\/\/goitaquefanara\.cat\/item\/[A-Za-z0-9-]+$/.test(p.evidence_url));
 
     content.innerHTML = `
       <div class="detail ${title.backdrop_url?'has-art':'no-art'}">
@@ -886,7 +886,7 @@ async function renderDetail(id, opts) {
       <section class="episodes provider-section" id="providers" tabindex="-1">
         <h2>On veure-ho legalment</h2>
         ${title.details_missing_at ? '<p class="provider-explanation">TMDb ja no retorna aquesta fitxa. Conservem les dades anteriors; les fonts directes es comproven per separat.</p>' : ''}
-        ${providerRows ? `<p class="provider-explanation">Enllaços directes amb disponibilitat i àudio català verificats.</p><div class="episode-list">${providerRows}</div>${goitaEvidence?`<p class="provider-explanation">Font de l'àudio a Filmin: <a href="${escapeHtml(goitaEvidence.evidence_url)}" target="_blank" rel="noopener noreferrer">Goita què fan ara</a>.</p>`:''}` : `<p class="provider-explanation">Encara no tenim cap enllaç de reproducció en línia verificat amb àudio català per a aquest títol.</p>`}
+        ${providerRows ? `<p class="provider-explanation">Enllaços directes amb disponibilitat i àudio català verificats.</p><div class="episode-list">${providerRows}</div>${goitaEvidence?`<p class="provider-explanation">Font de la pista catalana: <a href="${escapeHtml(goitaEvidence.evidence_url)}" target="_blank" rel="noopener noreferrer">Goita què fan ara</a>.</p>`:''}` : `<p class="provider-explanation">Encara no tenim cap enllaç de reproducció en línia verificat amb àudio català per a aquest títol.</p>`}
         ${!playTarget && !providers.length && !cinema.length ? `<p class="provider-explanation">La reproducció integrada només està disponible per a obres amb drets lliures.</p>` : ''}
       </section>
       ${cinemaRows?`<section class="episodes provider-section" id="cinema-sessions" tabindex="-1"><h2>Al cinema</h2><p class="provider-explanation">Projeccions programades en versió original. Consulta la sala per confirmar l’horari i possibles canvis.</p><div class="episode-list">${cinemaRows}</div><p class="provider-explanation">Font: <a href="https://analisi.transparenciacatalunya.cat/Cultura-oci/Cinema-en-catal-/y2v3-axzp" target="_blank" rel="noopener noreferrer">Generalitat de Catalunya. Departament de Cultura, Cinema en català</a>. Darrera actualització: ${escapeHtml(cinemaCheck)}.</p></section>`:''}

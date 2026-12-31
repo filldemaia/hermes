@@ -640,3 +640,16 @@ test('SX3 canonical alias and shorter episodes require individually audited opti
   assert.equal(documentaryVideoVerified(html(canonical.replace('6312359','123')),url,6312359,undefined,new Date(),72076,{allowSx3Alias:true,minDurationSeconds:180}),false);
   assert.equal(documentaryVideoVerified(html(),url,6312359,undefined,new Date(),123,{allowSx3Alias:true,minDurationSeconds:180}),false);
 });
+test('Movistar exact signed-in-independent offer is shown with Goita evidence and expires', (t)=>{
+ const db=fixture(t);
+ add(db,1653854,'Cap al cel');
+ const url='https://www.movistarplus.es/cine/cap-al-cel/ficha?id=4445910&tipo=E';
+ dbq.upsertTitleSource(db,{titleId:'tmdb-movie-1653854',provider:'movistar',kind:'flatrate',url});
+ const p=(dbq.getTitle(db,'tmdb-movie-1653854')?.providers as dbq.ProviderEntry[])[0];
+ assert.equal(p.url,url); assert.equal(p.audio,'ca'); assert.equal(p.evidence_url,'https://goitaquefanara.cat/item/WgfDRqIB1MZFvS6qsiPz');
+ assert.deepEqual(dbq.sourceStats(db),{movistar:1});
+ db.prepare("UPDATE title_sources SET updated_at=datetime('now','-3 days') WHERE provider='movistar'").run();
+ assert.deepEqual(dbq.sourceStats(db),{});
+ dbq.upsertTitleSource(db,{titleId:'tmdb-movie-1653854',provider:'movistar',kind:'flatrate',url:'https://www.movistarplus.es/cine/'});
+ assert.deepEqual(dbq.sourceStats(db),{});
+});

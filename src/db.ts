@@ -39,10 +39,13 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
   if (provider === 'caixaforum' && kind === 'free') return Number(type === 'movie'
     ? /^https:\/\/caixaforumplus\.org\/v\/[a-z0-9-]+$/.test(url)
     : type === 'series' && /^https:\/\/caixaforumplus\.org\/c\/[a-z0-9-]+$/.test(url));
-  if (provider === 'primevideo') return Number(type === 'movie' && kind === 'flatrate' &&
-    /^https:\/\/www\.primevideo\.com\/-\/es\/detail\/[A-Z0-9]{26}\?tr=es$/.test(url));
+  if (provider === 'primevideo') return Number(type === 'movie' && (
+    kind === 'flatrate' && /^https:\/\/www\.primevideo\.com\/-\/es\/detail\/[A-Z0-9]{26}\?tr=es$/.test(url) ||
+    kind === 'rent' && /^https:\/\/www\.primevideo\.com\/-\/es\/detail\/[A-Z0-9]{26}$/.test(url)));
   if (provider === 'filmin') return Number(type === 'movie' && kind === 'flatrate' &&
     /^https:\/\/www\.filmin\.(?:cat|es)\/(?:pelicula|curt)\/[a-z0-9-]+$/.test(url));
+  if (provider === 'movistar') return Number(type === 'movie' && kind === 'flatrate' &&
+    /^https:\/\/www\.movistarplus\.es\/cine\/[a-z0-9-]+\/ficha\?id=[1-9][0-9]*&tipo=E$/.test(url));
   if (provider === 'mubi') return Number(type === 'movie' && kind === 'flatrate' &&
     /^https:\/\/mubi\.com\/es\/es\/films\/[a-z0-9-]+$/.test(url));
   if (provider === 'apple') return Number(type === 'movie' && (kind === 'rent' || kind === 'buy') &&
@@ -50,7 +53,7 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
   return Number(provider === 'netflix' && kind === 'flatrate' &&
     /^https:\/\/www\.netflix\.com\/es\/title\/[1-9][0-9]*$/.test(url));
 }
-const VERIFIED_SOURCE = "s.updated_at >= datetime('now', CASE WHEN s.provider IN ('primevideo','filmin') THEN '-2 days' ELSE '-7 days' END) AND verified_source(s.provider, t.type, s.kind, s.url) = 1";
+const VERIFIED_SOURCE = "s.updated_at >= datetime('now', CASE WHEN s.provider IN ('primevideo','filmin','movistar') THEN '-2 days' ELSE '-7 days' END) AND verified_source(s.provider, t.type, s.kind, s.url) = 1";
 
 export function registerCatalogueFunctions(db: Database.Database): void {
   db.function('verified_source', { deterministic: true }, verifiedSource);
@@ -579,6 +582,7 @@ const SOURCE_NAMES: Record<string, string> = {
   'caixaforum': 'CaixaForum+',
   'primevideo': 'Prime Video',
   'filmin': 'Filmin',
+  'movistar': 'Movistar Plus+',
 };
 
 /** Only recent first-party evidence is exposed as availability. TMDb ES is an internal discovery hint. */
@@ -587,7 +591,7 @@ function getProvidersFor(db: Database.Database, titleId: string): ProviderEntry[
     .all(titleId) as { provider: string; kind: ProviderEntry['kind']; url: string; checked_at: string }[];
   return rows.map(r => ({ name: SOURCE_NAMES[r.provider], kind: r.kind, url: r.url,
     source: r.provider, checked_at: r.checked_at, audio: 'ca', verified: true,
-    ...(r.provider==='filmin'?{evidence_url:'https://goitaquefanara.cat/item/'+new URL(r.url).pathname.split('/').pop()}:{}), }));
+    ...(r.provider==='filmin'?{evidence_url:'https://goitaquefanara.cat/item/'+new URL(r.url).pathname.split('/').pop()}:r.provider==='movistar'&&titleId==='tmdb-movie-1653854'?{evidence_url:'https://goitaquefanara.cat/item/WgfDRqIB1MZFvS6qsiPz'}:{}), }));
 }
 
 export interface ProviderEntry {

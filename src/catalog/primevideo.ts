@@ -7,11 +7,19 @@ export const PRIME_CANDIDATE = {
   gti: 'amzn1.dv.gti.4266a939-9b40-463e-bba5-1b1b56171185',
   title: 'Barcelona, noche de verano',
   year: 2013,
+  kind: 'flatrate',
   duration: 5525,
   url: 'https://www.primevideo.com/-/es/detail/0J34NDB5QDTFXRSDZDZM4SAWZP?tr=es',
 } as const;
 
-const CANDIDATES = [PRIME_CANDIDATE];
+export const PRIME_TVOD_CANDIDATE = {
+  titleId: 'tmdb-movie-1174485', asin: '0NGUG7WU14BRNWDKDVCCLXC8LM',
+  gti: 'amzn1.dv.gti.8c66d60d-51f3-4ebe-a26e-6138fc98ab8a',
+  title: 'Centaures de la nit', year: 2025, duration: 6288, kind: 'rent',
+  url: 'https://www.primevideo.com/-/es/detail/0NGUG7WU14BRNWDKDVCCLXC8LM',
+} as const;
+type Candidate = typeof PRIME_CANDIDATE | typeof PRIME_TVOD_CANDIDATE;
+const CANDIDATES: readonly Candidate[] = [PRIME_CANDIDATE, PRIME_TVOD_CANDIDATE];
 
 function decode(text: string): string {
   return text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (whole, dec, hex, named) => {
@@ -49,7 +57,7 @@ function canonicalAsin(value: string, asin: string): boolean {
 
 const UNAVAILABLE = /este (?:vídeo|video|título|contenido) no est[aá] disponible|no (?:est[aá]|se encuentra) disponible en (?:tu|su|esta) (?:país|región|ubicación)|no se puede (?:reproducir|ver) en (?:tu|su) (?:país|región|ubicación)|dejar[aá] de estar disponible|ya no est[aá] disponible|ha caducado|ha expirado|this (?:video|title) is (?:not|no longer|currently un) ?available|not available in your (?:country|location|region)/i;
 
-export function primeVideoVerified(html: string, responseUrl: string, candidate = PRIME_CANDIDATE): boolean {
+export function primeVideoVerified(html: string, responseUrl: string, candidate: Candidate = PRIME_CANDIDATE): boolean {
   if (responseUrl !== candidate.url || !canonicalAsin(responseUrl, candidate.asin)) return false;
   const links = Array.from(html.matchAll(/<link\b[^>]*>/gi), m => attrs(m[0])).filter(a => a.rel?.toLowerCase() === 'canonical');
   if (links.length !== 1 || links[0].href !== candidate.url || !canonicalAsin(links[0].href, candidate.asin)) return false;
@@ -74,6 +82,25 @@ export function primeVideoVerified(html: string, responseUrl: string, candidate 
     .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '')
     .replace(/<!--[\s\S]*?-->/g, '');
   if (UNAVAILABLE.test(plain(body))) return false;
+  if (candidate.kind === 'rent') {
+    // These are current TVOD offers, not a subscription. Require each button's own price.
+    const buttons = Array.from(body.matchAll(/(<button\b[^>]*>)([\s\S]*?)<\/button\s*>/gi));
+    const hasOffer = (verb: 'Alquilar' | 'Comprar'): boolean => buttons.some(m => {
+      const a = attrs(m[1]);
+      if (hidden(a) || a.type !== 'submit' || !a.class?.split(/\s+/).includes('tvod-button')) return false;
+      const spans = Array.from(m[2].matchAll(/(<span\b[^>]*>)([\s\S]*?)<\/span\s*>/gi))
+        .filter(x => attrs(x[1])['data-testid'] === 'text-component' && !hidden(attrs(x[1])))
+        .map(x => plain(x[2]));
+      if (spans.length !== 2 || !new RegExp('^'+verb+' (?:HD|SD|UHD)$').test(spans[0])) return false;
+      if (!/^\d+(?:[,.]\d{2})?\s*\u20ac$/.test(spans[1])) return false;
+      return plain(a['aria-label'] ?? '') === spans.join(' ');
+    });
+    const entitlement = Array.from(body.matchAll(/(<span\b[^>]*>)([\s\S]*?)<\/span\s*>/gi)).some(m => {
+      const a = attrs(m[1]);
+      return a['data-testid'] === 'entitlement-message' && !hidden(a) && plain(m[2]) === 'Disponible para alquilar o comprar';
+    });
+    return hasOffer('Alquilar') && hasOffer('Comprar') && entitlement;
+  }
   const trial = Array.from(body.matchAll(/(<a\b[^>]*>)([\s\S]*?)<\/a\s*>/gi)).some(m => {
     const a = attrs(m[1]);
     const marker = a['data-testid'] === 'text-component' ||
@@ -105,7 +132,7 @@ export async function syncPrimeSources(db: Database.Database): Promise<void> {
     if ([404,410].includes(res.status)) { remove.run(candidate.titleId); continue; }
     if (!res.ok) throw new Error('Prime Video HTTP ' + res.status);
     if (!primeVideoVerified(await res.text(), res.url, candidate)) { remove.run(candidate.titleId); continue; }
-    dbq.upsertTitleSource(db, { titleId: candidate.titleId, provider:'primevideo', kind:'flatrate', url:candidate.url });
+    dbq.upsertTitleSource(db, { titleId: candidate.titleId, provider:'primevideo', kind:candidate.kind, url:candidate.url });
   }
 }
 

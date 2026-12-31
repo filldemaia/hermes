@@ -8,6 +8,20 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-1295948","year":2022,"type":"movie","name":"Canta i balla amb l'S3","slug":"canta-i-balla-amb-ls3","assetId":6190749,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-258727","year":2003,"type":"series","name":"Cantada d'havaneres","slug":"cantada-dhavaneres","assetId":52676},
+  {"titleId":"tmdb-movie-1784678","year":2024,"type":"movie","name":"Canviant les regles del joc","slug":"canviant-les-regles-del-joc","assetId":6426128},
+  {"titleId":"tmdb-series-247625","year":2024,"type":"series","name":"Canvis","slug":"canvis","assetId":69216,"allowSx3Alias":true},
+  {"titleId":"tmdb-movie-1356430","year":2024,"type":"movie","name":"Carles Sabater. No espereu res de mi","slug":"carles-sabater-no-espereu-res-de-mi","assetId":6307129},
+  {"titleId":"tmdb-movie-1426962","year":2024,"type":"movie","name":"Casa Bloc, rehabilitació d'una idea","slug":"casa-bloc-rehabilitacio-duna-idea","assetId":6271115},
+  {"titleId":"tmdb-movie-1302451","year":2023,"type":"movie","name":"Castelleres, tossudament alçades","slug":"castelleres-tossudament-alcades","assetId":6342813},
+  {"titleId":"tmdb-movie-1444002","year":2025,"type":"movie","name":"Català, al resCat","slug":"catala-al-rescat","assetId":6328554},
+  {"titleId":"tmdb-movie-1034730","year":2020,"type":"movie","name":"Catalunya Nord, la llengua enyorada","slug":"catalunya-nord-la-llengua-enyorada","assetId":6072385},
+  {"titleId":"tmdb-movie-1451528","year":2023,"type":"movie","name":"Catalunya Nord: el català, a judici","slug":"catalunya-nord-el-catala-a-judici","assetId":6231365},
+  {"titleId":"tmdb-series-301778","year":2011,"type":"series","name":"Catalunya salvatge","slug":"catalunya-salvatge","assetId":52576},
+  {"titleId":"tmdb-series-297122","year":2021,"type":"series","name":"Celebrem!","slug":"celebrem","assetId":62616},
+  {"titleId":"tmdb-movie-1569235","year":2010,"type":"movie","name":"Cerdà, un visionari maleït","slug":"cerda-un-visionari-maleit","assetId":2594859},
+
   {"titleId":"tmdb-series-291208","year":2024,"type":"series","name":"Biologia","slug":"biologia","assetId":72076,"allowSx3Alias":true,"minDurationSeconds":180},
   {"titleId":"tmdb-series-298901","year":2014,"type":"series","name":"Blanc sobre blanc","slug":"blanc-sobre-blanc","assetId":53016},
   {"titleId":"tmdb-series-270475","year":2024,"type":"series","name":"Bob in Translation","slug":"bob-in-translation","assetId":71456},

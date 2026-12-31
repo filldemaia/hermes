@@ -9,6 +9,7 @@ import { syncMubiSources } from './mubi';
 import { syncCaixaSources } from './caixaforum';
 import { syncPrimeSources } from './primevideo';
 import { syncFilminSources } from './filmin';
+import { syncMovistarSources } from './movistar';
 
 const BASE = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p';
@@ -332,6 +333,12 @@ export async function runCatalogSync(db: Database.Database): Promise<void> {
       dbq.setSyncState(db, 'sources_filmin_last_error', '');
     } catch (e) {
       dbq.setSyncState(db, 'sources_filmin_last_error', String((e as Error).message || e));
+    }
+    try {
+      await syncMovistarSources(db);
+      dbq.setSyncState(db, 'sources_movistar_last_error', '');
+    } catch (e) {
+      dbq.setSyncState(db, 'sources_movistar_last_error', String((e as Error).message || e));
     }
   } catch (e) {
     dbq.setSyncState(db, 'sync_last_error', String((e as Error).message || e));

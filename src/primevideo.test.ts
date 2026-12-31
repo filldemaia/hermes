@@ -1,6 +1,8 @@
+import Database from 'better-sqlite3';
+import * as dbq from './db';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRIME_CANDIDATE as c, primeVideoVerified } from './catalog/primevideo';
+import { PRIME_CANDIDATE as c, PRIME_TVOD_CANDIDATE as t, primeVideoVerified, syncPrimeSources } from './catalog/primevideo';
 
 function page(options: { detail?: Record<string, unknown>; path?: string; canonical?: string; offer?: string; extra?: string } = {}): string {
   const d = { catalogId:c.gti, gti:c.gti, title:c.title, entityType:'Movie', titleType:'movie', releaseYear:c.year, duration:c.duration,
@@ -34,4 +36,34 @@ test('Prime Video rejects absent, hidden, generic and wrong-currency offers', ()
 test('Prime Video rejects explicit availability barriers', () => {
   for (const extra of ['Este vídeo no está disponible en estos momentos','No está disponible en tu país','Dejará de estar disponible dentro de 4 días','This video is currently unavailable.'])
     assert.equal(primeVideoVerified(page({extra}),c.url),false,extra);
+});
+
+const rentOffer = (verb: string, price: string) => '<button class="tvod-button av-button" aria-label="'+verb+' HD '+price+' \u20ac" type="submit"><div><span data-testid="text-component">'+verb+' HD</span></div><div><span data-testid="text-component">'+price+'&nbsp;\u20ac</span></div></button>';
+const tvod = rentOffer('Alquilar','2,99')+rentOffer('Comprar','7,99')+'<span data-testid="entitlement-message">Disponible para alquilar o comprar</span>';
+function tvodPage(offer=tvod, details:Record<string,unknown>={}, extra='') {
+ const d = {catalogId:t.gti,gti:t.gti,title:t.title,entityType:'Movie',titleType:'movie',releaseYear:t.year,duration:t.duration,audioTracks:['Catal\u00e0'],...details};
+ const data={init:{path:'/detail/'+t.asin,preparations:{body:{atf:{state:{detail:{headerDetail:{[t.gti]:d}}}}}}}};
+ return '<html><head><link rel="canonical" href="'+t.url+'"><script id="dv-web-page-hydration-data">'+JSON.stringify(data)+'</script></head><body><h1>'+t.title+'</h1>'+offer+extra+'</body></html>';
+}
+test('Prime TVOD exact Centaures identity and active EUR rent/buy',()=>{
+ assert.equal(primeVideoVerified(tvodPage(),t.url,t),true);
+ assert.equal(primeVideoVerified(tvodPage(),t.url),false);
+});
+test('Prime TVOD rejects incomplete or mislabeled purchase offers',()=>{
+ for(const offer of [rentOffer('Alquilar','2,99'),rentOffer('Comprar','7,99'),tvod.replace('2,99&nbsp;\u20ac','2,99&nbsp;$'),tvod.replace('aria-label="Alquilar HD 2,99 \u20ac','aria-label="Alquilar HD 3,99 \u20ac'),tvod.replace('class="tvod-button','disabled class="tvod-button'),tvod.replace('Disponible para alquilar o comprar','Disponible en Prime'),tvod.replace('type="submit"','type="button"')]) assert.equal(primeVideoVerified(tvodPage(offer),t.url,t),false);
+});
+test('Prime TVOD rejects identity, non-Catalan audio and unavailable page',()=>{
+ assert.equal(primeVideoVerified(tvodPage(tvod,{audioTracks:['Espa\u00f1ol'],subtitleTracks:['Catal\u00e0']}),t.url,t),false);
+ assert.equal(primeVideoVerified(tvodPage(tvod,{releaseYear:2024}),t.url,t),false);
+ assert.equal(primeVideoVerified(tvodPage(tvod,{},'Este v\u00eddeo no est\u00e1 disponible en estos momentos'),t.url,t),false);
+ assert.equal(primeVideoVerified(tvodPage(),t.url+'?tr=es',t),false);
+});
+
+test('Prime sync retains the TVOD rent kind rather than falsely advertising a subscription',async ctx=>{
+ const db=new Database(':memory:');dbq.initSchema(db);ctx.after(()=>db.close());
+ dbq.upsertCatalogTitle(db,{tmdbId:1174485,type:'movie',originalTitle:t.title,catalanTitle:t.title,year:t.year,synopsisCa:'Synthetic test',posterUrl:null,backdropUrl:null,genres:[],originalLanguage:'ca',popularity:1,voteAverage:5,hasCa:1,isAnime:0,providerData:null,detailsSynced:1});
+ ctx.mock.method(globalThis,'fetch',async()=>{const r=new Response(tvodPage());Object.defineProperty(r,'url',{value:t.url});return r;});
+ await syncPrimeSources(db);
+ const provider=(dbq.getTitle(db,t.titleId)?.providers as dbq.ProviderEntry[])[0];
+ assert.equal(provider.kind,'rent'); assert.equal(provider.url,t.url);assert.equal(provider.audio,'ca');
 });
