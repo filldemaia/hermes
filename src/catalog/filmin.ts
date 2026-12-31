@@ -66,6 +66,7 @@ export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
   {"titleId":"tmdb-movie-447263","tmdbId":447263,"year":2015,"title":"L'artèria invisible","slug":"l-arteria-invisible","directUrl":"https://www.filmin.cat/pelicula/larteria-invisible","goitaOfferUrl":"https://www.filmin.cat/pelicula/larteria-invisible","directTitles":["L'artèria invisible, veure ara a Filmincat","L'artèria invisible | Filmin","L'artèria invisible - Filmin"]},
   {"titleId":"tmdb-movie-282999","tmdbId":282999,"year":2014,"title":"L'endemà","slug":"l-endema","directUrl":"https://www.filmin.cat/pelicula/lendema","goitaOfferUrl":"https://www.filmin.cat/pelicula/lendema","directTitles":["L'endemà, veure ara a Filmincat","L'endemà | Filmin","L'endemà - Filmin"]},
   {"titleId":"tmdb-movie-1014480","tmdbId":1014480,"year":2022,"title":"L'últim salt","slug":"l-ultim-salt","directUrl":"https://www.filmin.cat/pelicula/lultim-salt","goitaOfferUrl":"https://www.filmin.cat/pelicula/lultim-salt","directTitles":["L'últim salt, veure ara a Filmincat","L'últim salt | Filmin","L'últim salt - Filmin"]},
+  {"titleId":"tmdb-movie-589963","tmdbId":589963,"year":2019,"title":"La filla d'algú","slug":"la-filla-d-algu","directUrl":"https://www.filmin.cat/pelicula/la-filla-dalgu","goitaOfferUrl":"https://www.filmin.cat/pelicula/la-filla-dalgu","directTitles":["La filla d'algú, veure ara a Filmincat","La filla d'algú | Filmin","La filla d'algú - Filmin"]},
 ];
 const GOITA = 'https://goitaquefanara.cat/item/';
 const filminCat = (slug: string) => 'https://www.filmin.cat/pelicula/'+slug;

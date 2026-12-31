@@ -3,7 +3,7 @@ import type { SourceUpsert } from '../db';
 import { upsertTitleSource } from '../db';
 
 type Candidate = {
-  titleId: string; year: number; type: 'movie'|'series'; name: string; slug: string; assetId: number; allowSx3Alias?: boolean; minDurationSeconds?: number;
+  titleId: string; year: number; type: 'movie'|'series'; name: string; slug: string; assetId: number; allowSx3Alias?: boolean; minDurationSeconds?: number; pinnedEpisode?: {id:number;slug:string};
 };
 // The supplemental documentary titles here were individually reviewed on the
 // official 3Cat programme/film and, for series, a current full episode page.
@@ -306,6 +306,10 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-256540","year":2024,"type":"series","name":"L'eclipsi","slug":"eclipsi","assetId":70416,"minDurationSeconds":1200},
   {"titleId":"tmdb-movie-1403965","year":2022,"type":"movie","name":"L'empremta de Joan Fuster","slug":"lempremta-de-joan-fuster","assetId":6187754,"minDurationSeconds":4200},
   {"titleId":"tmdb-movie-282999","year":2014,"type":"movie","name":"L'endemà","slug":"lendema","assetId":5404231,"minDurationSeconds":5400},
+  {"titleId":"tmdb-series-259629","year":2021,"type":"series","name":"Fons Rafael Tous","slug":"fons-rafael-tous","assetId":70716,"minDurationSeconds":90},
+  {"titleId":"tmdb-series-232603","year":2006,"type":"series","name":"La família","slug":"familia","assetId":51056,"minDurationSeconds":1200,"allowSx3Alias":true,"pinnedEpisode":{"id":5868046,"slug":"la-familia-capitol-645"}},
+  {"titleId":"tmdb-movie-1465910","year":2025,"type":"movie","name":"La fibra sensible","slug":"la-fibra-sensible","assetId":6368784,"minDurationSeconds":4200},
+  {"titleId":"tmdb-movie-1442216","year":2023,"type":"movie","name":"La Fifla","slug":"la-fifla","assetId":6327843,"minDurationSeconds":1680},
 ];
 export const documentaryCandidateIds = new Set(CANDIDATES.map(c=>c.titleId));
 const BASE='https://www.3cat.cat/3cat/';
@@ -355,11 +359,19 @@ export function documentaryVideoVerified(html:string,url:string,id:number,name?:
   }
   return false;
 }
-export function documentaryEpisode(html:string,url:string,id:number,name:string):{url:string,id:number}|null{
+export function documentaryEpisode(html:string,url:string,id:number,name:string,pinned?:{id:number;slug:string}):{url:string,id:number}|null{
   const p=pageProps(html,url);
   if(!p||String((p.mappingProgramaSlug as Obj|undefined)?.id)!==String(id))return null;
   const nodes=[...records(p.layout)];
   if(!nodes.some(x=>norm(x.nomPrograma)===norm(name)||norm(x.titol)===norm(name)))return null;
+  // The Super3 programme landing page prioritizes short gags. For this individually
+  // audited candidate require a known full episode with exact programme ID and canonical
+  // SX3 path in documentaryVideoVerified; the programme itself must remain current.
+  if(pinned){
+    if(!Number.isSafeInteger(pinned.id)||pinned.id<=0||!/^[a-z0-9][a-z0-9_-]*$/.test(pinned.slug))return null;
+    if(!nodes.some(o=>String(o.programaId)===String(id)&&o.tipologia==='DTY_VIDEO_MM'))return null;
+    return {id:pinned.id,url:BASE+pinned.slug+'/video/'+pinned.id+'/'};
+  }
   for(const o of nodes){
     if(String(o.programaId)!==String(id)||o.tipologia!=='DTY_VIDEO_MM')continue;
     const eid=Number(o.linkId);const slug=o.nombonic;
@@ -386,7 +398,7 @@ export async function collectDocumentarySources(db:Database.Database,baseIds:Set
       let verified=false;
       if(c.type==='movie')verified=documentaryVideoVerified(html,url,c.assetId,c.name,new Date(),undefined,c);
       else{
-        const ep=documentaryEpisode(html,url,c.assetId,c.name);
+        const ep=documentaryEpisode(html,url,c.assetId,c.name,c.pinnedEpisode);
         if(ep){
           const page=await fetchPage(ep.url);
           verified=!!page&&documentaryVideoVerified(page,ep.url,ep.id,undefined,new Date(),c.assetId,c);

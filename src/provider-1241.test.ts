@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {documentaryCandidateIds,documentaryVideoVerified,documentaryEpisode} from './catalog/threecat-doc';
+import {FILMIN_CANDIDATES,goitaVerification,filminVerification} from './catalog/filmin';
+const page=(url:string,layout:unknown,mappingProgramaSlug?:unknown)=>'<link rel="canonical" href="'+url+'"><script id="__NEXT_DATA__">'+JSON.stringify({props:{pageProps:{layout,mappingProgramaSlug}}})+'</script>';
+test('1241-1260 full 3Cat films and exact MACBA original series',()=>{
+ for(const id of ['tmdb-series-259629','tmdb-series-232603','tmdb-movie-1465910','tmdb-movie-1442216'])assert.ok(documentaryCandidateIds.has(id),id);
+ const url='https://www.3cat.cat/3cat/la-fibra-sensible/video/6368784/';
+ const v={id:6368784,titol:'La fibra sensible',tipologia:'DTY_VIDEO_MM',state:'PUB',video:'placeholder',durada:'01:11:31:00',idiomes:[{id:'PU_CATALA'}],endPubDate:'14/11/2034 23:59:59'};
+ assert.equal(documentaryVideoVerified(page(url,[v]),url,6368784,v.titol,new Date('2026-12-31'),undefined,{minDurationSeconds:4200}),true);
+ assert.equal(documentaryVideoVerified(page(url,[{...v,state:'PUBNC'}]),url,6368784,v.titol),false);
+ assert.equal(documentaryVideoVerified(page(url,[{...v,idiomes:[{id:'PU_CASTELLA'}]}]),url,6368784,v.titol),false);
+ const pUrl='https://www.3cat.cat/3cat/fons-rafael-tous/',eUrl='https://www.3cat.cat/3cat/la-donacio-de-rafael-tous-a-la-colleccio-macba-capitol-1-preparacio-i-embalatge/video/6290738/';
+ const listing=[{nomPrograma:'Fons Rafael Tous',programaId:70716,tipologia:'DTY_VIDEO_MM',linkId:6290738,nombonic:'la-donacio-de-rafael-tous-a-la-colleccio-macba-capitol-1-preparacio-i-embalatge'}];
+ assert.deepEqual(documentaryEpisode(page(pUrl,listing,{id:70716}),pUrl,70716,'Fons Rafael Tous'),{id:6290738,url:eUrl});
+ const ep={...v,id:6290738,programa:70716,titol:'T1xC1 - Preparació i embalatge',durada:'00:02:00:20'};
+ assert.equal(documentaryVideoVerified(page(eUrl,[ep]),eUrl,6290738,undefined,new Date(),70716,{minDurationSeconds:90}),true);
+});
+test('Super3 landing page with short gags still requires exact pinned full episode and same programme',()=>{
+ const u='https://www.3cat.cat/3cat/familia/',eUrl='https://www.3cat.cat/3cat/la-familia-capitol-645/video/5868046/';
+ const listing=[{nomPrograma:'La família',programaId:51056,tipologia:'DTY_VIDEO_MM',linkId:3449870,nombonic:'sant-jordi-2011-roser'}];
+ const pinned={id:5868046,slug:'la-familia-capitol-645'};
+ assert.deepEqual(documentaryEpisode(page(u,listing,{id:51056}),u,51056,'La família',pinned),{id:5868046,url:eUrl});
+ assert.equal(documentaryEpisode(page(u,[{...listing[0],programaId:5}],{id:51056}),u,51056,'La família',pinned),null);
+ assert.equal(documentaryEpisode(page(u,listing,{id:6}),u,51056,'La família',pinned),null);
+ const ep={id:5868046,programa:51056,titol:'T12xC34',tipologia:'DTY_VIDEO_MM',state:'PUB',video:'placeholder',durada:'00:25:15:06',idiomes:[{id:'PU_CATALA'}]};
+ const canonical=eUrl.replace('/3cat/','/tv3/sx3/');
+ assert.equal(documentaryVideoVerified(page(canonical,[ep]),eUrl,5868046,undefined,new Date(),51056,{minDurationSeconds:1200,allowSx3Alias:true}),true);
+ assert.equal(documentaryVideoVerified(page(canonical,[{...ep,durada:'00:01:54:03'}]),eUrl,5868046,undefined,new Date(),51056,{minDurationSeconds:1200,allowSx3Alias:true}),false);
+ assert.equal(documentaryVideoVerified(page(canonical,[{...ep,programa:6}]),eUrl,5868046,undefined,new Date(),51056,{minDurationSeconds:1200,allowSx3Alias:true}),false);
+ assert.equal(documentaryVideoVerified(page(canonical,[ep]),eUrl,5868046,undefined,new Date(),51056,{minDurationSeconds:1200}),false);
+});
+test("La filla d'algú exact 2019 Filmin and Goita active original Catalan offer",()=>{
+ const f=FILMIN_CANDIDATES.find(c=>c.tmdbId===589963)!;assert.ok(f);
+ const html=(audio:string)=>'<link rel="canonical" href="https://goitaquefanara.cat/item/'+f.slug+'"><h1>'+f.title+'</h1><span itemprop="datePublished">'+f.year+'</span><a href="https://www.themoviedb.org/movie/'+f.tmdbId+'">TMDb</a><div class="movie-details-prime" itemprop="offers"><meta itemprop="offeredBy" content="Filmin"/><meta itemprop="availability" content="https://schema.org/InStock"/><meta itemprop="url" content="'+f.directUrl+'"/><ul><li class="share"><img alt="Filmin" title="Creació: 1 de gener de 2026 a les 01:00\nActualització: 31 de desembre de 2026 a les 11:45"></li><li class="streaming"><span class="title">'+audio+'</span><span class="title">Modalitats:</span><span>Subscripció</span><div><div><span>Fins el 31 de desembre de 2031</span></div></div></li><li class="watch"><a href="'+f.directUrl+'">Web</a></li></ul></div>';
+ const now=Date.parse('2026-12-31T12:00:00+01:00');
+ assert.equal(goitaVerification(html('Àudio en català'),f,now),'verified');
+ assert.equal(goitaVerification(html('Subtítols en català'),f,now),'negative');
+ assert.equal(goitaVerification(html('Àudio en català').replace('589963','1'),f,now),'unrecognized');
+ const direct='<link rel="canonical" href="'+f.directUrl+'"><title>'+f.directTitles[0]+'</title>';
+ assert.equal(filminVerification(direct,f),'verified');assert.equal(filminVerification(direct+'<p>No disponible</p>',f),'negative');
+});
