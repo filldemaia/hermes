@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { FILMIN_CANDIDATES, filminVerification, goitaVerification } from './catalog/filmin';
+const [c,b]=FILMIN_CANDIDATES;
+const now=Date.parse('2026-12-31T12:00:00+01:00');
+const row=(url:string,provider='Filmin',audio='Àudio i subtítols en català',updated='31 de desembre de 2026 a les 11:00',expires='18 de juny de 2028',stock='InStock')=>`
+<div class="movie-details-prime" itemprop="offers"><meta itemprop="offeredBy" content="${provider}"/>
+<meta itemprop="availability" content="https://schema.org/${stock}"/><meta itemprop="url" content="${url}"/>
+<ul><li class="share"><img alt="${provider}" title="Creació: 1 de gener de 2026 a les 01:00
+Actualització: ${updated}"></li><li class="streaming"><span class="title">${audio}</span>
+<span class="title">Modalitats:</span><span>Subscripció</span><div><div><span>Fins el ${expires}</span></div></div></li>
+<li class="watch"><a href="${url}">Web</a></li></ul></div>`;
+const wrap=(candidate= c,offers=row('https://www.filmin.cat/pelicula/'+candidate.slug))=>`<html><head><link rel="canonical" href="https://goitaquefanara.cat/item/${candidate.slug}"/></head><body>
+<h1 itemprop="name">${candidate.title}</h1><span itemprop="datePublished">${candidate.year}</span>
+<a href="https://www.themoviedb.org/movie/${candidate.tmdbId}">TMDb</a>${offers}</body></html>`;
+const direct=(candidate=c)=>`<html><head><link rel="canonical" href="${candidate.directUrl}"><title>${candidate.directTitles[0]}</title></head><body><h1>${candidate.title}</h1></body></html>`;
+const url='https://www.filmin.cat/pelicula/'+c.slug;
+test('exact valid Goita evidence and title page, both candidates',()=>{
+ assert.equal(goitaVerification(wrap(),c,now),'verified');
+ assert.equal(goitaVerification(wrap(b,row('https://www.filmin.cat/pelicula/'+b.slug,'Filmin','Àudio en català','31 de desembre de 2026 a les 11:19','31 de desembre de 2031')),b,now),'verified');
+ assert.equal(filminVerification(direct(c),c),'verified');
+ assert.equal(filminVerification(direct(b),b),'verified');
+});
+test('rejects subtitles only, stale/future/invalid update, expired, wrong provider, wrong URL and out of stock',()=>{
+ for(const r of [
+ row(url,'Filmin','Subtítols en català'),row(url,'Filmin','Àudio en català','28 de desembre de 2026 a les 11:00'),
+ row(url,'Filmin','Àudio en català','1 de gener de 2027 a les 11:00'),
+ row(url,'Filmin','Àudio en català','31 de febrer de 2026 a les 11:00'),
+ row(url,'Filmin','Àudio en català','31 de desembre de 2026 a les 11:00','30 de desembre de 2026'),
+ row(url,'Other'),row(url+'-wrong'),row(url,'Filmin','Àudio en català','31 de desembre de 2026 a les 11:00','18 de juny de 2028','OutOfStock')
+ ])assert.equal(goitaVerification(wrap(c,r),c,now),'negative');
+});
+test('does not borrow evidence between rows',()=>{
+ assert.equal(goitaVerification(wrap(c,row(url,'Filmin','Subtítols en català')+row(url,'Other')),c,now),'negative');
+ assert.equal(goitaVerification(wrap(c,row(url).replace('<span>Subscripció</span>','<span>Lloguer</span>')),c,now),'negative');
+ assert.equal(goitaVerification(wrap(c,row(url).replace('<a href="'+url+'">','<a href="https://www.filmin.cat/">')),c,now),'negative');
+});
+test('rejects incorrect Goita identities and direct title/canonical mismatches',()=>{
+ for(const html of [wrap().replace('1442211','123'),wrap().replace('>2026<','>2025<'),wrap().replace(c.title,'Un altre film'),wrap().replace('https://goitaquefanara.cat/item/'+c.slug,'https://goitaquefanara.cat/item/other')]){
+   assert.equal(goitaVerification(html,c,now),'unrecognized');
+ }
+ assert.equal(filminVerification(direct().replace(c.directTitles[0],'Un altre film'),c),'unrecognized');
+ assert.equal(filminVerification(direct().replace(c.directUrl,'https://www.filmin.cat/'),c),'unrecognized');
+ assert.equal(filminVerification(direct().replace('</body>','No se han encontrado resultados</body>'),c),'negative');
+});
+
+
+test('ignores the generic search autocomplete empty-state label, not a title unavailability',()=>{
+  assert.equal(filminVerification(direct(b).replace('</body>','<label class="result-label about-search-label js-result-label">No se han encontrado resultados</label></body>'),b),'verified');
+  assert.equal(filminVerification(direct(b).replace('</body>','<p>No se han encontrado resultados</p></body>'),b),'negative');
+});

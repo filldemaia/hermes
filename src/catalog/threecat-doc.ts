@@ -8,6 +8,18 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-1304592","year":2024,"type":"movie","name":"Atrapats per la pantalla","slug":"atrapats-per-la-pantalla","assetId":6287423},
+  {"titleId":"tmdb-movie-1304589","year":2024,"type":"movie","name":"Atrapats per la pantalla: el repte","slug":"atrapats-per-la-pantalla-el-repte","assetId":6287421},
+  {"titleId":"tmdb-series-338272","year":2026,"type":"series","name":"Aura","slug":"aura","assetId":76916},
+  {"titleId":"tmdb-movie-1677222","year":2026,"type":"movie","name":"Avui: 50 anys en portada","slug":"avui-50-anys-en-portada","assetId":6400240},
+  {"titleId":"tmdb-movie-1560803","year":2011,"type":"movie","name":"Balls robats","slug":"balls-robats","assetId":3729330},
+  {"titleId":"tmdb-movie-1362675","year":2010,"type":"movie","name":"Barraques. La ciutat oblidada","slug":"barraques-la-ciutat-oblidada","assetId":2333059},
+  {"titleId":"tmdb-series-297267","year":2021,"type":"series","name":"Batalla monumental","slug":"batalla-monumental","assetId":61716},
+  {"titleId":"tmdb-series-321724","year":2026,"type":"series","name":"Ben parit","slug":"ben-parit","assetId":75936},
+  {"titleId":"tmdb-series-301819","year":2025,"type":"series","name":"Bestial","slug":"bestial","assetId":74356},
+  {"titleId":"tmdb-series-345154","year":2010,"type":"series","name":"Bestiari il·lustrat","slug":"bestiari","assetId":45616},
+  {"titleId":"tmdb-series-336660","year":2004,"type":"series","name":"Bèsties","slug":"besties","assetId":159418288},
+  {"titleId":"tmdb-series-271381","year":2025,"type":"series","name":"Bèsties i flames","slug":"besties-flames","assetId":72516},
   {"titleId":"tmdb-movie-1375815","year":2010,"type":"movie","name":"Anatomia d'un Rei","slug":"anatomia-dun-rei","assetId":3089930},
   {"titleId":"tmdb-movie-1561006","year":2025,"type":"movie","name":"Anhedonia, dins la depressió","slug":"anhedonia-dins-la-depressio","assetId":6361559},
   {"titleId":"tmdb-series-238523","year":2023,"type":"series","name":"Animals arquitectes","slug":"animals-arquitectes","assetId":68276},
@@ -87,6 +99,7 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId": "tmdb-movie-1826809", "year": 2026, "type": "movie", "name": "El somni de Secret Myers", "slug": "el-somni-de-secret-myers", "assetId": 6434866},
   {"titleId": "tmdb-series-238526", "year": 2023, "type": "series", "name": "Punt de no retorn", "slug": "punt-de-no-retorn", "assetId": 67216},
 ];
+export const documentaryCandidateIds = new Set(CANDIDATES.map(c=>c.titleId));
 const BASE='https://www.3cat.cat/3cat/';
 type Obj=Record<string,unknown>;
 function norm(s:unknown) {

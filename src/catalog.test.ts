@@ -548,7 +548,7 @@ test('3Cat supplemental documentaries coexist with the base catalogue and a prov
   assert.deepEqual(dbq.sourceStats(db),{'3cat':2});
   block=true;
   assert.equal((await sync3CatSources(db)).matched,1);
-  assert.deepEqual(dbq.sourceStats(db),{'3cat':1});
+  assert.deepEqual(dbq.sourceStats(db),{'3cat':2});
   assert.equal(sourceSyncStatus(db).last3CatError,'3Cat documentals HTTP 403');
 });
 
@@ -600,4 +600,20 @@ test('Cinema refuses ambiguous near-identical works and identifies the corrobora
   const session='<SESSIONS><IDFILM>40830</IDFILM><CINEID>1</CINEID><TITOL>Viva</TITOL><CINENOM>Sala</CINENOM><LOCALITAT>Barcelona</LOCALITAT><ses_data>'+d+'</ses_data><ORDRESESSIO>'+day.replace(/-/g,'')+'</ORDRESESSIO><ver>VO</ver></SESSIONS>';
   assert.equal(collectCinemaSessions(db,[root('provacin',film),root('cinemes',venue),root('film_sessions',session)]).rows[0].titleId,'tmdb-movie-1474225');
   assert.equal(collectCinemaSessions(db,[root('provacin',film.replace('Aina Clotet','Other')),root('cinemes',venue),root('film_sessions',session)]).rows.length,0);
+});
+
+test('new provider links require exact official URLs and expire after two days', (t) => {
+  const db=fixture(t);
+  add(db,1,'Original'); add(db,2,'Series','series'); add(db,3,'Foreign','movie','en');
+  const prime='https://www.primevideo.com/-/es/detail/0J34NDB5QDTFXRSDZDZM4SAWZP?tr=es';
+  const filmin='https://www.filmin.es/pelicula/benin-infancia-robada';
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-1',provider:'primevideo',kind:'flatrate',url:prime});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-1',provider:'filmin',kind:'flatrate',url:filmin});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-series-2',provider:'filmin',kind:'flatrate',url:filmin});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-3',provider:'filmin',kind:'flatrate',url:filmin});
+  assert.deepEqual(dbq.sourceStats(db),{filmin:1,primevideo:1});
+  db.prepare("UPDATE title_sources SET updated_at=datetime('now','-3 days') WHERE provider='primevideo'").run();
+  assert.deepEqual(dbq.sourceStats(db),{filmin:1});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-1',provider:'filmin',kind:'flatrate',url:'https://www.filmin.es/peliculas'});
+  assert.deepEqual(dbq.sourceStats(db),{});
 });

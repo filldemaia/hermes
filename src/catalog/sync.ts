@@ -7,6 +7,8 @@ import { syncAppleSources } from './apple';
 import { syncRtveSources } from './rtve';
 import { syncMubiSources } from './mubi';
 import { syncCaixaSources } from './caixaforum';
+import { syncPrimeSources } from './primevideo';
+import { syncFilminSources } from './filmin';
 
 const BASE = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p';
@@ -318,6 +320,18 @@ export async function runCatalogSync(db: Database.Database): Promise<void> {
       dbq.setSyncState(db, 'sources_caixaforum_last_error', '');
     } catch (e) {
       dbq.setSyncState(db, 'sources_caixaforum_last_error', String((e as Error).message || e));
+    }
+    try {
+      await syncPrimeSources(db);
+      dbq.setSyncState(db, 'sources_primevideo_last_error', '');
+    } catch (e) {
+      dbq.setSyncState(db, 'sources_primevideo_last_error', String((e as Error).message || e));
+    }
+    try {
+      await syncFilminSources(db);
+      dbq.setSyncState(db, 'sources_filmin_last_error', '');
+    } catch (e) {
+      dbq.setSyncState(db, 'sources_filmin_last_error', String((e as Error).message || e));
     }
   } catch (e) {
     dbq.setSyncState(db, 'sync_last_error', String((e as Error).message || e));

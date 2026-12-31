@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import * as dbq from '../db';
-import { collectDocumentarySources } from './threecat-doc';
+import { collectDocumentarySources, documentaryCandidateIds } from './threecat-doc';
 
 /**
  * Fonts externes de "on veure-ho en català".
@@ -186,7 +186,13 @@ export async function sync3CatSources(db: Database.Database): Promise<{ movies: 
   // La substitució i els marcadors de frescor són atòmics: una escriptura
   // fallida no pot deixar el catàleg parcial ni avançar la data de verificació.
   db.transaction(() => {
-    dbq.clearTitleSources(db, PROVIDER);
+    // A transient supplemental failure must not erase previously verified
+    // documentary links or renew their timestamps. They still expire naturally.
+    if (docs.error) {
+      const current=db.prepare("SELECT title_id FROM title_sources WHERE provider=?").all(PROVIDER) as {title_id:string}[];
+      const drop=db.prepare("DELETE FROM title_sources WHERE provider=? AND title_id=?");
+      for(const row of current) if(!documentaryCandidateIds.has(row.title_id)) drop.run(PROVIDER,row.title_id);
+    } else dbq.clearTitleSources(db, PROVIDER);
     for (const s of sources) dbq.upsertTitleSource(db, s);
     dbq.setSyncState(db, 'sources_3cat_last_ok', new Date().toISOString());
     dbq.setSyncState(db, 'sources_3cat_stats', JSON.stringify(stats));
@@ -205,6 +211,8 @@ export function sourceSyncStatus(db: Database.Database): Record<string, unknown>
     lastRtveError: dbq.getSyncState(db, 'sources_rtve_last_error') || null,
     lastAppleError: dbq.getSyncState(db, 'sources_apple_last_error') || null,
     lastNetflixError: dbq.getSyncState(db, 'sources_netflix_last_error') || null,
+    lastPrimeVideoError: dbq.getSyncState(db, 'sources_primevideo_last_error') || null,
+    lastFilminError: dbq.getSyncState(db, 'sources_filmin_last_error') || null,
     counts: dbq.sourceStats(db),
     cinema: dbq.cinemaStats(db),
   };
