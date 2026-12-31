@@ -24,7 +24,9 @@ export const RTVE_1121: readonly Candidate[] = [{"titleId":"tmdb-series-308884",
 export const RTVE_BOSNIA: Candidate = {"titleId":"tmdb-movie-855853","year":2020,"type":"movie","name":"La última cinta des de Bòsnia","path":"som-documentals/ultim-cinta-bosnia/6254359/","assetId":6254359,"minDurationSeconds":3200,"requireCanonical":true,"expectedDateYear":2021};
 export const RTVE_1201: readonly Candidate[] = [{"titleId":"tmdb-movie-1800693","year":2026,"type":"movie","name":"La cadira buida","path":"docu2/cadira-buida/17371096/","assetId":17371096,"requireCanonical":true,"expectedDateYear":2026,"minDurationSeconds":2900},{"titleId":"tmdb-movie-1809869","year":2026,"type":"movie","name":"La casa de Peret","path":"docu2/casa-peret/17269386/","assetId":17269386,"requireCanonical":true,"expectedDateYear":2026,"minDurationSeconds":2700}];
 export const RTVE_CLAROR: Candidate = {titleId:'tmdb-series-335864',year:1989,type:'series',name:'La claror daurada',path:'la-claror-daurada/',programmeId:133110,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:1400};
+export const RTVE_1321: readonly Candidate[] = [{"titleId":"tmdb-series-221518","year":1983,"type":"series","name":"La plaça del diamant","path":"la-placa-del-diamant/","programmeId":59290,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":3000},{"titleId":"tmdb-series-307766","year":2022,"type":"series","name":"La recepta perduda","path":"la-recepta-perduda/","programmeId":145611,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":2400}];
 const CANDIDATES: readonly Candidate[] = [
+  ...RTVE_1321,
   RTVE_BOSNIA, ...RTVE_1121, ...RTVE_1201, RTVE_CLAROR,
   RTVE_I_ARA_QUE, RTVE_JAVIER_CERCAS,
   RTVE_HISTORIES_CREU,
