@@ -61,6 +61,11 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-movie-1199075","year":2023,"type":"movie","name":"La Simfonia dels Herois","slug":"la-simfonia-dels-herois","assetId":6274776,"minDurationSeconds":3500},
   {"titleId":"tmdb-movie-1516016","year":2024,"type":"movie","name":"Les del criquet","slug":"19032024","assetId":6271600,"minDurationSeconds":3700},
   {"titleId":"tmdb-movie-1473633","year":2021,"type":"movie","name":"Les llistes de Trias i Peitx. El Schindler català","slug":"les-llistes-de-trias-i-peitx-el-schindler-catala","assetId":6127907,"minDurationSeconds":3000},
+  // Lo repte olímpic primary is PUBNC; exact publicly listed complete chapter 8 is PUB.
+  {"titleId":"tmdb-movie-1521186","year":2025,"type":"movie","name":"Lluc, una crònica de la pastisseria","slug":"lluc-una-cronica-de-la-pastisseria","assetId":6356481,"minDurationSeconds":2950},
+  {"titleId":"tmdb-series-270863","year":2024,"type":"series","name":"Lo repte","slug":"lo-repte","assetId":71636,"minDurationSeconds":1350},
+  {"titleId":"tmdb-series-334597","year":2026,"type":"series","name":"Lo repte olímpic","slug":"lo-repte-olimpic","assetId":76816,"minDurationSeconds":600,"pinnedEpisode":{"id":6421251,"slug":"t1xc8-va-passar-de-quedar-se-fora-a-anar-als-jjoo-en-24-hores-el-cas-de-daniela-terol"}},
+  {"titleId":"tmdb-series-245912","year":2024,"type":"series","name":"Love cost","slug":"love-cost","assetId":69256,"minDurationSeconds":3000},
   {"titleId":"tmdb-movie-1887189","year":2025,"type":"movie","name":"Hospital de campanya. Una ciutat al cor de Barcelona","slug":"hospital-de-campanya-una-ciutat-al-cor-de-barcelona","assetId":6441803,"minDurationSeconds":2700},
   {"titleId":"tmdb-movie-612859","year":2019,"type":"movie","name":"Idrissa, crònica d'una mort qualsevol","slug":"idrissa-cronica-duna-mort-qualsevol","assetId":6195616,"minDurationSeconds":5400},
   {"titleId":"tmdb-series-305770","year":2025,"type":"series","name":"Jo soc la Raisa","slug":"jo-soc-la-raisa","assetId":74856,"minDurationSeconds":900},
