@@ -206,5 +206,6 @@ export function sourceSyncStatus(db: Database.Database): Record<string, unknown>
     lastAppleError: dbq.getSyncState(db, 'sources_apple_last_error') || null,
     lastNetflixError: dbq.getSyncState(db, 'sources_netflix_last_error') || null,
     counts: dbq.sourceStats(db),
+    cinema: dbq.cinemaStats(db),
   };
 }

@@ -10,6 +10,7 @@ import { GoogleAuth, googleConfig, googleUser, GOOGLE_COOKIE, GOOGLE_FLOW_AGE } 
 import * as ff from './lib/ffmpeg';
 import { startCatalogSync, runCatalogSync, syncStatus } from './catalog/sync';
 import { sourceSyncStatus } from './catalog/sources';
+import { startCinemaSync } from './catalog/cinema';
 
 loadEnvFile(path.join(process.cwd(), '.env'));
 loadEnvFile(path.join(__dirname, '..', '.env'));
@@ -256,6 +257,7 @@ app.get('/api/titles', (req, res) => {
     genre: genre || undefined,
     provider: provider || undefined,
     direct: req.query.direct === '1',
+    cinema: req.query.cinema === '1',
     sort,
     year: yearRaw ? parseInt(yearRaw, 10) || null : null,
     anime: animeRaw === '' ? null : animeRaw === '1' || animeRaw === 'true',
@@ -831,6 +833,7 @@ const PORT = Number(env('PORT', '3000'));
 app.listen(PORT, env('HOST', '127.0.0.1'), () => {
   console.log(`Hermes API escoltant a http://127.0.0.1:${PORT} (DB: ${DB_PATH})`);
   startCatalogSync(db);
+  if (env('TMDB_API_KEY')) startCinemaSync(db);
 });
 
 export { db };

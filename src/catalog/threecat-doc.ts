@@ -8,6 +8,13 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-1383739","year":2023,"type":"movie","name":"508 dies","slug":"508-dies","assetId":6309423},
+  {"titleId":"tmdb-movie-660143","year":2012,"type":"movie","name":"1711. El Setge","slug":"1711-el-setge-de-cardona","assetId":4238530},
+  {"titleId":"tmdb-movie-1447088","year":2025,"type":"movie","name":"A un lloc de la ment","slug":"a-un-lloc-de-la-ment","assetId":6407666},
+  {"titleId":"tmdb-movie-1142887","year":2022,"type":"movie","name":"265 dies sense onades","slug":"265-dies-sense-onades","assetId":6167683},
+  {"titleId":"tmdb-series-297127","year":2025,"type":"series","name":"8 coses a fer abans de morir","slug":"8-coses-a-fer-abans-de-morir","assetId":74116},
+  {"titleId":"tmdb-series-286332","year":2025,"type":"series","name":"A mi també em passa","slug":"a-mi-tambe-em-passa","assetId":72676},
+  {"titleId":"tmdb-series-258848","year":2021,"type":"series","name":"A2Veus","slug":"a-2-veus","assetId":62236},
   {"titleId": "tmdb-series-301777", "year": 2014, "type": "series", "name": "300", "slug": "300", "assetId": 52956},
   {"titleId": "tmdb-series-250937", "year": 1984, "type": "series", "name": "30 minuts", "slug": "30-minuts", "assetId": 120086514},
   {"titleId": "tmdb-series-301471", "year": 2025, "type": "series", "name": "A contracorrent: 10 anys d'Open Arms", "slug": "a-contracorrent-10-anys-open-arms", "assetId": 74476},

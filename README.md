@@ -138,3 +138,8 @@ Aquest producte fa servir l'API de TMDb però no està avalat ni certificat per 
 ## Marca i desenvolupament
 
 El caduceu de Hermes (`public/assets/caduceus.svg`) deriva de la referència oficial escollida pel propietari; la silueta es conserva a les icones, favicon i càrrega. La interfície és fosca i platejada amb disseny accessible i adaptat al mòbil. Les regles d'Apple Design, Ponytail i el graf de Graphify s'integren al flux descrit a `AGENTS.md` i a les skills de projecte, sense dependències de producció d'IA. OmniRoute queda documentat com a opció de l'entorn de desenvolupament, no com a integració activa del servei.
+
+
+### Cartellera de cinema
+
+Les sessions es consulten cada sis hores a les [dades obertes Cinema en català](https://analisi.transparenciacatalunya.cat/Cultura-oci/Cinema-en-catal-/y2v3-axzp), Generalitat de Catalunya, Departament de Cultura. Només s'hi mostren les coincidències de pel·lícules originals del catàleg amb projecció VO, data vigent i sala confirmada. La llista es reemplaça atòmicament amb cada instantània vàlida; els dies passats i les dades amb més de 48 hores s'amaguen. La fitxa enllaça la projecció concreta a la cartellera oficial; els horaris i entrades els confirma l'exhibidor. No s'incorporen pel·lícules doblades, ni es redistribueixen vídeos, cartells o marques de la Generalitat. [Llicència i atribució](https://web.gencat.cat/ca/generalitat/dades-indicadors/dades-obertes/llicencies).

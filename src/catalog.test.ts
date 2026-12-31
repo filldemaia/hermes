@@ -497,7 +497,7 @@ test('availability inventory distinguishes hints, unchecked and verified titles 
   db.prepare("INSERT INTO users (id,display_name) VALUES ('private-user','PRIVATE TEST')").run();
   db.pragma('query_only=ON');
   const audit=dbq.availabilityAudit(db);
-  assert.deepEqual(audit.summary,{titles:4,verifiedTitles:1,verifiedLinks:1,unverifiedTitles:3,titlesWithLeads:2,titlesWithoutHints:1,titlesWithoutProviderCheck:1});
+  assert.deepEqual(audit.summary,{titles:4,verifiedTitles:1,verifiedLinks:1,unverifiedTitles:3,titlesWithLeads:2,titlesWithoutHints:1,titlesWithoutProviderCheck:1,cinemaTitles:0,cinemaSessions:0,titlesWithoutAnyLink:3});
   assert.equal(audit.titles.find(x=>x.id==='tmdb-movie-983')?.availability,'not_verified');
   assert.deepEqual(audit.titles.find(x=>x.id==='tmdb-movie-983')?.tmdb_provider_hints,['Netflix']);
   assert.ok(!JSON.stringify(audit).includes('PRIVATE TEST'));
@@ -547,4 +547,54 @@ test('3Cat supplemental documentaries coexist with the base catalogue and a prov
   assert.equal((await sync3CatSources(db)).matched,1);
   assert.deepEqual(dbq.sourceStats(db),{'3cat':1});
   assert.equal(sourceSyncStatus(db).last3CatError,'3Cat documentals HTTP 403');
+});
+
+test('Cinema open data matches only original Catalan films, future VO screenings and exact venues',async t=>{
+  const {collectCinemaSessions}=await import('./catalog/cinema');
+  const db=fixture(t);
+  add(db,101,'Film original');add(db,102,'Film subtitulat','movie','ca');add(db,103,'Film doblat','movie','es');
+  add(db,104,'Film original','series');
+  const today=dbq.cinemaDay(),d=today.split('-').reverse().join('/');
+  const past='01/01/2020';
+  const root=(file:string,children:string,generated=today+'T09:00:00')=>'<dataroot xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="'+file+'.xsd" generated="'+generated+'">'+children+'</dataroot>';
+  const film=(id:number,name:string,lang:string)=>'<FILM><IDFILM>'+id+'</IDFILM><TITOL>'+name+'</TITOL><ORIGINAL>'+name+'</ORIGINAL><ANY>2020</ANY><IDIOMA_x0020_ORIGINAL>'+lang+'</IDIOMA_x0020_ORIGINAL></FILM>';
+  const cinema=(id:number,name:string,city:string,address:string)=>'<CINEMES><CINEID>'+id+'</CINEID><CINENOM>'+name+'</CINENOM><LOCALITAT>'+city+'</LOCALITAT><CINEADRECA>'+address+'</CINEADRECA><COMARCA>Barcelonès</COMARCA></CINEMES>';
+  const session=(id:number,title:string,venue:number,name:string,city:string,date:string,version:string)=>'<SESSIONS><IDFILM>'+id+'</IDFILM><CINEID>'+venue+'</CINEID><TITOL>'+title+'</TITOL><CINENOM>'+name+'</CINENOM><LOCALITAT>'+city+'</LOCALITAT><ses_data>'+date+'</ses_data><ORDRESESSIO>'+date.split('/').reverse().join('')+'</ORDRESESSIO><ver>'+version+'</ver></SESSIONS>';
+  const f=root('provacin',film(1,'Film original','català')+film(2,'Film subtitulat','anglès')+film(3,'Film doblat','anglès'));
+  const c=root('cinemes',cinema(1,'Sala &amp; cinema','Barcelona','Carrer 1')+cinema(2,'Pendent de confirmar','Pendent de confirmar','--'));
+  const good=session(1,'Film original',1,'Sala &amp; cinema','Barcelona',d,'VO');
+  const XML=root('film_sessions',good+good+session(1,'Film original',1,'Sala &amp; cinema','Barcelona',past,'VO')+session(2,'Film subtitulat',1,'Sala &amp; cinema','Barcelona',d,'VOSC')+session(3,'Film doblat',1,'Sala &amp; cinema','Barcelona',d,'VD')+session(1,'Film original',2,'Pendent de confirmar','Pendent de confirmar',d,'VO'));
+  const results=collectCinemaSessions(db,[f,c,XML]);
+  assert.equal(results.rows.length,1);
+  assert.equal(results.rows[0].titleId,'tmdb-movie-101');
+  assert.equal(results.rows[0].venue,'Sala & cinema');
+  dbq.replaceCinemaSessions(db,results.rows);
+  const links=dbq.getCinemaSessions(db,'tmdb-movie-101');
+  assert.equal(links.length,1);assert.equal(links[0].url,'https://www.gencat.cat/llengua/cinema/sessions_film.html?film=1&captacine=1&captadata='+d);
+  assert.equal(links[0].version,'VO');assert.equal(dbq.listTitles(db,{cinema:true,page:1,limit:10}).total,1);
+  assert.equal(dbq.listTitles(db,{direct:true,page:1,limit:10}).total,0);
+  assert.equal(dbq.availabilityAudit(db).summary.titlesWithoutAnyLink,2);
+  assert.throws(()=>collectCinemaSessions(db,[f,c,root('film_sessions',good,'2020-01-01T10:00:00')]),/desactualitzada/);
+  assert.throws(()=>collectCinemaSessions(db,[f,c,'<!DOCTYPE x [<!ENTITY x SYSTEM "file:///etc/passwd">]>'+XML]),/XML/);
+  assert.equal(dbq.getCinemaSessions(db,'tmdb-movie-101').length,1);
+  db.prepare("UPDATE cinema_sessions SET checked_at=datetime('now','-49 hours')").run();
+  assert.equal(dbq.getCinemaSessions(db,'tmdb-movie-101').length,0);
+  assert.equal(dbq.listTitles(db,{cinema:true,page:1,limit:10}).total,0);
+  dbq.replaceCinemaSessions(db,results.rows);
+  dbq.replaceCinemaSessions(db,collectCinemaSessions(db,[f,c,root('film_sessions','')]).rows);
+  assert.equal(dbq.cinemaStats(db).sessions,0);
+});
+
+test('Cinema refuses ambiguous near-identical works and identifies the corroborated release edition',async t=>{
+  const {collectCinemaSessions}=await import('./catalog/cinema');
+  const db=fixture(t);
+  add(db,1474225,'Viva');db.prepare("UPDATE titles SET year=2026 WHERE tmdb_id=1474225").run();
+  add(db,111,'Viva'); // 2020, not the 2025 production
+  const day=dbq.cinemaDay(),d=day.split('-').reverse().join('/');
+  const root=(file:string,content:string)=>'<dataroot xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="'+file+'.xsd" generated="'+day+'T08:00:00">'+content+'</dataroot>';
+  const film='<FILM><IDFILM>40830</IDFILM><TITOL>Viva</TITOL><ORIGINAL>Viva</ORIGINAL><ANY>2025</ANY><DIRECCIO>Aina Clotet</DIRECCIO><ESTRENA>19/06/2026</ESTRENA><IDIOMA_x0020_ORIGINAL>català (88 %); anglès</IDIOMA_x0020_ORIGINAL></FILM>';
+  const venue='<CINEMES><CINEID>1</CINEID><CINENOM>Sala</CINENOM><LOCALITAT>Barcelona</LOCALITAT><CINEADRECA>Carrer</CINEADRECA></CINEMES>';
+  const session='<SESSIONS><IDFILM>40830</IDFILM><CINEID>1</CINEID><TITOL>Viva</TITOL><CINENOM>Sala</CINENOM><LOCALITAT>Barcelona</LOCALITAT><ses_data>'+d+'</ses_data><ORDRESESSIO>'+day.replace(/-/g,'')+'</ORDRESESSIO><ver>VO</ver></SESSIONS>';
+  assert.equal(collectCinemaSessions(db,[root('provacin',film),root('cinemes',venue),root('film_sessions',session)]).rows[0].titleId,'tmdb-movie-1474225');
+  assert.equal(collectCinemaSessions(db,[root('provacin',film.replace('Aina Clotet','Other')),root('cinemes',venue),root('film_sessions',session)]).rows.length,0);
 });

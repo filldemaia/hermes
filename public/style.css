@@ -1595,3 +1595,9 @@ button:active,a:active {
 .watch-btn::before { content:""; position:absolute; inset:6px; border-radius:50%; background:#111318d9; }
 .watch-btn.saved::before,.watch-btn:hover::before { background:#252b36; }
 .watch-ico { position:relative; }
+
+/* Cinema schedule: date and venue stay readable in narrow layouts. */
+.cinema-item { display:grid; grid-template-columns: minmax(0,1fr) auto; gap: .75rem; align-items: center; }
+.cinema-item .episode-title { min-width: 0; white-space: normal; }
+.cinema-item .episode-progress { white-space: nowrap; }
+#cinema-sessions { scroll-margin-top: 6rem; }

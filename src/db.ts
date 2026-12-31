@@ -158,6 +158,21 @@ CREATE TABLE IF NOT EXISTS title_sources (
   PRIMARY KEY (title_id, provider)
 );
 
+CREATE TABLE IF NOT EXISTS cinema_sessions (
+  title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+  film_id INTEGER NOT NULL,
+  cinema_id INTEGER NOT NULL,
+  date TEXT NOT NULL,
+  venue TEXT NOT NULL,
+  city TEXT NOT NULL,
+  address TEXT NOT NULL,
+  region TEXT NOT NULL,
+  source_updated TEXT NOT NULL,
+  checked_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (title_id, cinema_id, date)
+);
+CREATE INDEX IF NOT EXISTS idx_cinema_date ON cinema_sessions(date, title_id);
+
 CREATE INDEX IF NOT EXISTS idx_titles_type ON titles(type);
 CREATE INDEX IF NOT EXISTS idx_titles_year ON titles(year);
 CREATE INDEX IF NOT EXISTS idx_titles_popularity ON titles(popularity DESC);
@@ -371,6 +386,7 @@ export interface TitleFilters {
   free?: boolean | null;
   provider?: string;
   direct?: boolean;
+  cinema?: boolean;
   sort?: string;
   page: number;
   limit: number;
@@ -391,6 +407,10 @@ export function listTitles(db: Database.Database, f: TitleFilters): { data: Reco
   if (f.direct || f.provider) {
     where.push(`EXISTS (SELECT 1 FROM title_sources s WHERE s.title_id = t.id AND ${VERIFIED_SOURCE}${f.provider ? ' AND s.provider = lower(?)' : ''})`);
     if (f.provider) params.push(f.provider);
+  }
+  if (f.cinema) {
+    where.push("EXISTS (SELECT 1 FROM cinema_sessions c WHERE c.title_id=t.id AND "+CURRENT_CINEMA+")");
+    params.push(cinemaDay());
   }
   if (f.type === 'movie' || f.type === 'series') {
     where.push('t.type = ?');
@@ -440,8 +460,36 @@ export function getTitle(db: Database.Database, id: string): Record<string, unkn
   if (!t) return null;
   const row = parseRow(t);
   row.providers = getProvidersFor(db, id);
+  row.cinema_sessions = getCinemaSessions(db, id);
   row.search_links = [];
   return row;
+}
+
+export interface CinemaInput {
+  titleId:string; filmId:number; cinemaId:number; date:string; venue:string; city:string; address:string; region:string; sourceUpdated:string;
+}
+export function cinemaDay(now=new Date()):string {
+  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+}
+const CURRENT_CINEMA="c.date >= ? AND c.checked_at >= datetime('now','-48 hours') AND datetime(c.source_updated) >= datetime('now','-48 hours')";
+export function replaceCinemaSessions(db:Database.Database,rows:readonly CinemaInput[]):void {
+  const put=db.prepare("INSERT INTO cinema_sessions(title_id,film_id,cinema_id,date,venue,city,address,region,source_updated) VALUES (?,?,?,?,?,?,?,?,?)");
+  db.transaction(()=>{
+    db.exec('DELETE FROM cinema_sessions');
+    for(const r of rows)put.run(r.titleId,r.filmId,r.cinemaId,r.date,r.venue,r.city,r.address,r.region,r.sourceUpdated);
+  })();
+}
+export function getCinemaSessions(db:Database.Database,titleId:string,now=new Date()) {
+  const rows=db.prepare("SELECT c.film_id,c.cinema_id,c.date,c.venue,c.city,c.address,c.region,c.source_updated FROM cinema_sessions c JOIN titles t ON t.id=c.title_id WHERE c.title_id=? AND t.type='movie' AND t.original_language='ca' AND "+CURRENT_CINEMA+" ORDER BY c.date,c.city,c.venue").all(titleId,cinemaDay(now)) as {film_id:number;cinema_id:number;date:string;venue:string;city:string;address:string;region:string;source_updated:string}[];
+  return rows.filter(r=>Number.isSafeInteger(r.film_id)&&r.film_id>0&&Number.isSafeInteger(r.cinema_id)&&r.cinema_id>0&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)).map(r=>({
+    date:r.date,venue:r.venue,city:r.city,address:r.address,region:r.region,
+    source_updated:r.source_updated,version:'VO',audio:'ca',verified:true,
+    url:'https://www.gencat.cat/llengua/cinema/sessions_film.html?film='+r.film_id+'&captacine='+r.cinema_id+'&captadata='+r.date.split('-').reverse().join('/')
+  }));
+}
+export function cinemaStats(db:Database.Database) {
+  const r=db.prepare("SELECT COUNT(*) AS sessions,COUNT(DISTINCT c.title_id) AS titles FROM cinema_sessions c JOIN titles t ON t.id=c.title_id WHERE t.type='movie' AND t.original_language='ca' AND "+CURRENT_CINEMA).get(cinemaDay()) as {sessions:number;titles:number};
+  return {...r,sourceUpdated:getSyncState(db,'cinema_generated'),lastOk:getSyncState(db,'cinema_last_ok'),lastError:getSyncState(db,'cinema_last_error')||null};
 }
 
 export interface SourceUpsert {
@@ -484,6 +532,7 @@ export function availabilityAudit(db: Database.Database) {
   const byTitle = db.prepare(`SELECT s.provider,s.kind,s.url,s.updated_at AS checked_at
     FROM title_sources s JOIN titles t ON t.id=s.title_id WHERE s.title_id=? AND t.original_language='ca' AND `+VERIFIED_SOURCE+` ORDER BY s.provider`);
   let verifiedTitles=0, verifiedLinks=0, titlesWithLeads=0, titlesWithoutHints=0, titlesWithoutProviderCheck=0;
+  let cinemaTitles=0, cinemaSessions=0, titlesWithoutAnyLink=0;
   const rows=titles.map(title=>{
     const verified=byTitle.all(title.id);
     const hints=new Set<string>();
@@ -501,16 +550,19 @@ export function availabilityAudit(db: Database.Database) {
         }
       }catch{validSnapshot=false;}
     }
+    const cinema=title.type==='movie'?getCinemaSessions(db,title.id):[];
+    if(cinema.length){cinemaTitles++;cinemaSessions+=cinema.length;}
+    if(!verified.length&&!cinema.length)titlesWithoutAnyLink++;
     if(verified.length){verifiedTitles++;verifiedLinks+=verified.length;}
     if(hints.size)titlesWithLeads++;
     else if(validSnapshot)titlesWithoutHints++;
     else titlesWithoutProviderCheck++;
     return {id:title.id,title:title.catalan_title||title.original_title,original_title:title.original_title,year:title.year,
       type:title.type,availability:verified.length?'verified':'not_verified',verified_sources:verified,
-      tmdb_provider_hints:[...hints].sort(),tmdb_checked_at:validSnapshot?title.providers_checked_at:null};
+      cinema_sessions:cinema,tmdb_provider_hints:[...hints].sort(),tmdb_checked_at:validSnapshot?title.providers_checked_at:null};
   });
   return {checked_at:new Date().toISOString(),summary:{titles:rows.length,verifiedTitles,verifiedLinks,
-    unverifiedTitles:rows.length-verifiedTitles,titlesWithLeads,titlesWithoutHints,titlesWithoutProviderCheck},titles:rows};
+    unverifiedTitles:rows.length-verifiedTitles,titlesWithLeads,titlesWithoutHints,titlesWithoutProviderCheck,cinemaTitles,cinemaSessions,titlesWithoutAnyLink},titles:rows};
 }
 
 /** Noms de marca per als proveïdors de fonts pròpies. */

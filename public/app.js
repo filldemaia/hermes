@@ -216,6 +216,7 @@ function buildQuery(extra = {}) {
   const params = new URLSearchParams();
   if (state.search) params.set('q', state.search);
   if (state.section === '3cat') { params.set('direct', '1'); params.set('provider', '3cat'); }
+  if (state.section === 'cinema') params.set('cinema','1');
   if (state.type) params.set('type', state.type);
   if (state.genre) params.set('genre', state.genre);
   if (state.year) params.set('year', state.year);
@@ -274,7 +275,7 @@ async function renderLibrary() {
     if (state.section === 'meva-llista') return await renderMyList(version);
     if (state.section === 'usuari') return await renderUserPage(version);
     if (state.section === 'continuar') return await renderContinueWatching(version);
-    const labels = {'cataleg':'Explora','3cat':'Disponibles a 3Cat','pel·lícules':'Pel·lícules','sèries':'Sèries'};
+    const labels = {'cataleg':'Explora','3cat':'Disponibles a 3Cat','cinema':'Al cinema','pel·lícules':'Pel·lícules','sèries':'Sèries'};
     const label = labels[state.section] || 'Explora';
     const [page, genres] = await Promise.all([
       api(`/api/titles?${buildQuery()}`),
@@ -313,7 +314,7 @@ function rowSection(label, items, card = posterCard, browse = false) {
       <div class="row-head">
         <h2 class="row-title">${escapeHtml(label)}</h2>
         <div class="row-side">
-          ${browse ? '<a class="row-more" href="/3cat" data-section-link="3cat">Veure totes</a>' : ''}
+          ${browse ? '<a class="row-more" href="'+(browse==='cinema'?'/cinema':'/3cat')+'" data-section-link="'+(browse==='cinema'?'cinema':'3cat')+'">Veure totes</a>' : ''}
           <span class="row-arrows">
             <button class="row-arrow" data-dir="-1" aria-label="Enrere">${ICON_CHEV_L}</button>
             <button class="row-arrow" data-dir="1" aria-label="Endavant">${ICON_CHEV_R}</button>
@@ -398,7 +399,7 @@ function setupInfiniteGrid(content, firstPage, version) {
 async function renderWelcome(version) {
   const content = $('#content');
   content.innerHTML = `<div id="homeFeature">${caduceusLoader()}</div><div class="home-shelves">
-    <div id="homeContinue"></div><div id="homeWatch"></div><div id="homeDirect"></div>
+    <div id="homeContinue"></div><div id="homeWatch"></div><div id="homeCinema"></div><div id="homeDirect"></div>
     <div id="welcomeDiscover"></div><div id="homeNew"></div></div>
     <footer class="legal-footer"><p>Hermes · Cinema i sèries de producció catalana.</p><p>Enllaços a plataformes legals. Metadades i imatges: <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDb</a> · <a href="https://github.com/filldemaia/hermes" target="_blank" rel="noopener noreferrer">Codi font</a></p></footer>`;
   const request = (query) => api('/api/titles?' + query + (showAnimeEnabled()?'':'&anime=0')).then(d=>d.data);
@@ -407,10 +408,11 @@ async function renderWelcome(version) {
     request('sort=popularity&limit=48'),
     request('sort=new&limit=36'),
     activeProfileId()?api('/api/continue-watching'):Promise.resolve([]),
-    activeProfileId()?api('/api/me/watchlist'):Promise.resolve([])
+    activeProfileId()?api('/api/me/watchlist'):Promise.resolve([]),
+    request('cinema=1&type=movie&limit=18')
   ]);
   if (version !== viewVersion) return;
-  const [direct,popular,newItems,continued,saved] = jobs.map(r=>r.status==='fulfilled'&&Array.isArray(r.value)?r.value:[]);
+  const [direct,popular,newItems,continued,saved,cinema] = jobs.map(r=>r.status==='fulfilled'&&Array.isArray(r.value)?r.value:[]);
   const feature = direct.find(t=>t.backdrop_url) || direct[0] || popular.find(t=>t.backdrop_url) || popular[0];
   const directIds = new Set(direct.map(t=>t.id));
   const hero = $('#homeFeature');
@@ -435,6 +437,7 @@ async function renderWelcome(version) {
   }
   shelf('#homeContinue','Continua mirant',continued.filter(t=>t.playable),continueCard,false,false);
   shelf('#homeWatch','La meva llista',saved,posterCard,false,false);
+  shelf('#homeCinema','Al cinema',cinema,posterCard,'cinema',false);
   const directOthers=direct.filter(t=>t.id!==feature?.id);
   shelf('#homeDirect','Disponibles a 3Cat',directOthers,posterCard,true,false);
   if(direct.length && !directOthers.length){const slot=$('#homeDirect');slot.innerHTML='<a class="row-more" href="/3cat" data-section-link="3cat">Veure totes les obres disponibles a 3Cat</a>';wireRowArrows(slot);}
@@ -827,6 +830,18 @@ async function renderDetail(id, opts) {
     const validLink = p => { try { return new URL(p.url).protocol === 'https:' && p.verified === true && p.audio === 'ca'; } catch { return false; } };
     const providers = (title.providers || []).filter(validLink);
     const directProvider = providers[0];
+    const cinema = (title.cinema_sessions || []).filter(p=>{
+      try {const u=new URL(p.url);return p.verified===true&&p.audio==='ca'&&p.version==='VO'&&u.origin==='https://www.gencat.cat'&&u.pathname==='/llengua/cinema/sessions_film.html'&&/^\d+$/.test(u.searchParams.get('film')||'')&&/^\d+$/.test(u.searchParams.get('captacine')||'')&&/^\d{2}\/\d{2}\/\d{4}$/.test(u.searchParams.get('captadata')||'');}catch{return false;}
+    });
+    const cinemaRows=cinema.map(p=>{
+      const date=new Date(p.date+'T12:00:00');
+      return `<a class="episode-item cinema-item" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">
+        <span class="episode-title"><strong>${escapeHtml(p.venue)}</strong><small class="provider-evidence">${escapeHtml(p.city)} · ${escapeHtml(date.toLocaleDateString('ca-ES',{day:'numeric',month:'long',year:'numeric'}))} · VO en català</small>${p.address?`<small class="provider-evidence">${escapeHtml(p.address)}</small>`:''}</span>
+        <span class="episode-progress">Sessió ${ICON_CHEV_R}</span>
+      </a>`;
+    }).join('');
+    const cinemaCheck=cinema.length?cinema[0].source_updated.slice(0,10).split('-').reverse().join('/'):'';
+
     const providerRows = providers.map(p => {
       const name = PROVIDER_LABELS[p.name] || p.name;
       const kind = PROVIDER_KIND_LABELS[p.kind] || p.kind;
@@ -858,7 +873,8 @@ async function renderDetail(id, opts) {
           ${(title.genres && title.genres.length) ? `<div class="genres">${title.genres.map(g => `<span class="genre-tag">${escapeHtml(GENRE_LABELS[g] || g)}</span>`).join('')}</div>` : ''}
           <div class="detail-actions">
             ${directProvider ? `<a class="btn-play" id="directWatch" href="${escapeHtml(directProvider.url)}" target="_blank" rel="noopener noreferrer">Veure a ${escapeHtml(PROVIDER_LABELS[directProvider.name]||directProvider.name)} ${ICON_CHEV_R}</a>` : ''}
-            ${playTarget ? `<button class="${providers.length ? 'btn-arrow' : 'btn-play'}" id="playBtn" data-episode="${escapeHtml(playTarget.id)}">${ICON_PLAY_SMALL} Reprodueix</button>` : ''}
+            ${!directProvider&&cinema.length?`<a class="btn-play" href="#cinema-sessions">Veure sessions ${ICON_CHEV_R}</a>`:''}
+            ${playTarget ? `<button class="${providers.length || cinema.length ? 'btn-arrow' : 'btn-play'}" id="playBtn" data-episode="${escapeHtml(playTarget.id)}">${ICON_PLAY_SMALL} Reprodueix</button>` : ''}
             <button class="btn-watch-detail ${state.watch.has(title.id) ? 'saved' : ''}" id="detailWatchBtn" aria-label="Desa a la meva llista" aria-pressed="${state.watch.has(title.id)}" data-watch-detail="${escapeHtml(title.id)}">
               <span class="win-ico">${state.watch.has(title.id) ? ICON_HEART_FILL : ICON_HEART_EMPTY}</span>
               <span class="win-txt">${state.watch.has(title.id) ? 'Desat' : 'Desa'}</span>
@@ -869,9 +885,10 @@ async function renderDetail(id, opts) {
       <section class="episodes provider-section" id="providers" tabindex="-1">
         <h2>On veure-ho legalment</h2>
         ${title.details_missing_at ? '<p class="provider-explanation">TMDb ja no retorna aquesta fitxa. Conservem les dades anteriors; les fonts directes es comproven per separat.</p>' : ''}
-        ${providerRows ? `<p class="provider-explanation">Enllaços directes amb disponibilitat i àudio català indicats per la plataforma.</p><div class="episode-list">${providerRows}</div>` : `<p class="provider-explanation">Encara no tenim cap enllaç verificat amb àudio català per a aquest títol.</p>`}
-        ${!playTarget && !providers.length ? `<p class="provider-explanation">La reproducció integrada només està disponible per a obres amb drets lliures.</p>` : ''}
+        ${providerRows ? `<p class="provider-explanation">Enllaços directes amb disponibilitat i àudio català indicats per la plataforma.</p><div class="episode-list">${providerRows}</div>` : `<p class="provider-explanation">Encara no tenim cap enllaç de reproducció en línia verificat amb àudio català per a aquest títol.</p>`}
+        ${!playTarget && !providers.length && !cinema.length ? `<p class="provider-explanation">La reproducció integrada només està disponible per a obres amb drets lliures.</p>` : ''}
       </section>
+      ${cinemaRows?`<section class="episodes provider-section" id="cinema-sessions" tabindex="-1"><h2>Al cinema</h2><p class="provider-explanation">Projeccions programades en versió original. Consulta la sala per confirmar l’horari i possibles canvis.</p><div class="episode-list">${cinemaRows}</div><p class="provider-explanation">Font: <a href="https://analisi.transparenciacatalunya.cat/Cultura-oci/Cinema-en-catal-/y2v3-axzp" target="_blank" rel="noopener noreferrer">Generalitat de Catalunya. Departament de Cultura, Cinema en català</a>. Darrera actualització: ${escapeHtml(cinemaCheck)}.</p></section>`:''}
     `;
 
     $('#backBtn').onclick = () => {
@@ -1816,6 +1833,7 @@ const SECTION_ROUTES = {
   'inici': '/',
   'cataleg': '/cataleg',
   '3cat': '/3cat',
+  'cinema': '/cinema',
   'pel·lícules': '/pelicules',
   'sèries': '/series',
   'continuar': '/continuar',
@@ -1827,7 +1845,7 @@ const ROUTE_SECTIONS = Object.fromEntries(Object.entries(SECTION_ROUTES).map(([k
 function routeForSection(section) { return SECTION_ROUTES[section] || '/'; }
 function browseRoute() {
   const path = routeForSection(state.section);
-  if (!['cataleg','3cat','pel·lícules','sèries'].includes(state.section)) return path;
+  if (!['cataleg','3cat','cinema','pel·lícules','sèries'].includes(state.section)) return path;
   const q = new URLSearchParams();
   if (state.search)q.set('q',state.search);
   if (state.genre)q.set('genre',state.genre);
@@ -1879,10 +1897,10 @@ function setSection(section, opts) {
     const navSearch = $('#navbarSearch');
     if (navSearch) navSearch.value = '';
   }
-  if (section === 'pel·lícules') { state.type = 'movie'; }
+  if (section === 'pel·lícules' || section === 'cinema') { state.type = 'movie'; }
   else if (section === 'sèries') { state.type = 'series'; }
   else { state.type = ''; }
-  if (opts.navigate === false && ['cataleg','3cat','pel·lícules','sèries'].includes(section)) {
+  if (opts.navigate === false && ['cataleg','3cat','cinema','pel·lícules','sèries'].includes(section)) {
     const q=new URLSearchParams(location.search);
     state.search=q.get('q')||''; state.genre=q.get('genre')||''; state.sort=['popularity','year','new','rating','title'].includes(q.get('sort'))?q.get('sort'):'popularity';
     if(['cataleg','3cat'].includes(section)&&['movie','series'].includes(q.get('type')))state.type=q.get('type');

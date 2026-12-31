@@ -196,3 +196,19 @@ Four were not added: Fons de documentació audiovisual and Kukurota lacked confi
 | Imade | movie | [3Cat](https://www.3cat.cat/3cat/imade/video/6434856/) |
 | El somni de Secret Myers | movie | [3Cat](https://www.3cat.cat/3cat/el-somni-de-secret-myers/video/6434866/) |
 | Punt de no retorn | series | [3Cat](https://www.3cat.cat/3cat/punt-de-no-retorn/) |
+
+## Revisió individual, primer lot (60/2.287)
+
+Noves fonts verificades directament amb el parser i pàgines oficials (sense reproducció audiovisual):
+
+- 508 dies: https://www.3cat.cat/3cat/508-dies/video/6309423/
+- 1711. El Setge: https://www.3cat.cat/3cat/1711-el-setge-de-cardona/video/4238530/
+- A un lloc de la ment: https://www.3cat.cat/3cat/a-un-lloc-de-la-ment/video/6407666/
+- 265 dies sense onades: https://www.3cat.cat/3cat/265-dies-sense-onades/video/6167683/
+- 8 coses a fer abans de morir: https://www.3cat.cat/3cat/8-coses-a-fer-abans-de-morir/
+- A mi també em passa: https://www.3cat.cat/3cat/a-mi-tambe-em-passa/
+- A2Veus: https://www.3cat.cat/3cat/a-2-veus/
+- 18.250 dies de Ràdio 4: https://www.rtve.es/play/videos/docu2/docu-2-18250-dies-radio-4/17352255/ (Catalán, 68:05, asset 17352255).
+- A l'est del Besòs: https://www.rtve.es/play/videos/a-lest-del-besos/ (Catalán, programa 94150, acció de reproducció d'episodi 3345701).
+
+La resta de les coincidències de la cerca es queden com a pistes, no com a fonts confirmades (inclosa Filmin quan manca evidència de la pista concreta).

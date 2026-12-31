@@ -8,6 +8,8 @@ type Candidate = {
 
 // Individually reviewed official edition URLs, not search results or recommendations.
 const CANDIDATES: readonly Candidate[] = [
+  { titleId:'tmdb-movie-1873157', year:2026, type:'movie', name:'18.250 dies de Ràdio 4', path:'docu2/docu-2-18250-dies-radio-4/17352255/', assetId:17352255 },
+  { titleId:'tmdb-series-335886', year:1988, type:'series', name:"A L'est del Besòs", path:'a-lest-del-besos/', programmeId:94150 },
   { titleId:'tmdb-movie-436828', year:2017, type:'movie', name:'Incerta glòria', path:'cinema-en-catala/incerta-gloria-vo/15927472/', assetId:15927472 },
   { titleId:'tmdb-movie-575440', year:2019, type:'movie', name:'Els dies que vindran', path:'cinema-en-catala/els-dies-vindran/16008596/', assetId:16008596 },
   { titleId:'tmdb-movie-438634', year:2017, type:'movie', name:'Verano 1993', path:'somos-cine/verano-1993/5926719/', assetId:5926719 },
