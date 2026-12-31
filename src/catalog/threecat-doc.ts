@@ -46,6 +46,8 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-movie-1715750","year":2019,"type":"movie","name":"La Sagi, una pionera del Barça","slug":"la-sagi-una-pionera-del-barca","assetId":5829196,"minDurationSeconds":3000},
   {"titleId":"tmdb-series-270473","year":2024,"type":"series","name":"La selva","slug":"la-selva","assetId":71276,"minDurationSeconds":4500},
   {"titleId":"tmdb-movie-1199075","year":2023,"type":"movie","name":"La Simfonia dels Herois","slug":"la-simfonia-dels-herois","assetId":6274776,"minDurationSeconds":3500},
+  {"titleId":"tmdb-movie-1516016","year":2024,"type":"movie","name":"Les del criquet","slug":"19032024","assetId":6271600,"minDurationSeconds":3700},
+  {"titleId":"tmdb-movie-1473633","year":2021,"type":"movie","name":"Les llistes de Trias i Peitx. El Schindler català","slug":"les-llistes-de-trias-i-peitx-el-schindler-catala","assetId":6127907,"minDurationSeconds":3000},
   {"titleId":"tmdb-movie-1887189","year":2025,"type":"movie","name":"Hospital de campanya. Una ciutat al cor de Barcelona","slug":"hospital-de-campanya-una-ciutat-al-cor-de-barcelona","assetId":6441803,"minDurationSeconds":2700},
   {"titleId":"tmdb-movie-612859","year":2019,"type":"movie","name":"Idrissa, crònica d'una mort qualsevol","slug":"idrissa-cronica-duna-mort-qualsevol","assetId":6195616,"minDurationSeconds":5400},
   {"titleId":"tmdb-series-305770","year":2025,"type":"series","name":"Jo soc la Raisa","slug":"jo-soc-la-raisa","assetId":74856,"minDurationSeconds":900},

@@ -31,8 +31,7 @@ export const PRIME_SOMNI_CANDIDATE = {
   url: 'https://www.primevideo.com/-/es/detail/0TFEI9ADA2CE524UXAUJ4YFVEF?tr=es',
 } as const;
 export const PRIME_VAMPIRA_CANDIDATE = {"titleId":"tmdb-movie-742472","asin":"0KC3LU5HN595DFMQ6TYT8OUALT","gti":"amzn1.dv.gti.57805def-12e5-46f6-bd31-4c5b94d01931","title":"La vampira de Barcelona","year":2020,"duration":6349,"kind":"flatrate","url":"https://www.primevideo.com/-/es/detail/0KC3LU5HN595DFMQ6TYT8OUALT"} as const;
-type Candidate = typeof PRIME_CANDIDATE | typeof PRIME_TVOD_CANDIDATE | typeof PRIME_EIXAM_CANDIDATE | typeof PRIME_SOMNI_CANDIDATE | typeof PRIME_VAMPIRA_CANDIDATE;
-const CANDIDATES: readonly Candidate[] = [PRIME_CANDIDATE, PRIME_TVOD_CANDIDATE, PRIME_EIXAM_CANDIDATE, PRIME_SOMNI_CANDIDATE, PRIME_VAMPIRA_CANDIDATE];
+export const PRIME_IRRESPONSABLES_CANDIDATE = {"titleId":"tmdb-movie-1396371","asin":"0JBUQJGAC10LBUJO7BUJ1LZMZJ","gti":"amzn1.dv.gti.467ea05e-968f-4d5e-9900-7b25b30ee81f","title":"Las irresponsables","year":2025,"duration":5455,"kind":"rent","url":"https://www.primevideo.com/-/es/detail/0JBUQJGAC10LBUJO7BUJ1LZMZJ"} as const;
 
 // This reviewed offer is explicitly standard Amazon Prime, not a paid channel.
 // The signup is inspected as inert metadata; nothing is clicked or purchased.
