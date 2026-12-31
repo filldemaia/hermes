@@ -51,4 +51,16 @@ All 19 regional candidates were submitted to the documented Apple Search API; no
 | Saben aquell | [1721236890](https://tv.apple.com/es/movie/saben-aquell/umc.cmc.16bjvz4wpyhx4v7jmt3uivwz1?playableId=tvs.sbd.9001:1721236890) | Rent |
 | Estiu 1993 | [1773448840](https://tv.apple.com/es/movie/verano-1993/umc.cmc.4qc5uythw1thu3cvfw7m6ygb8?playableId=tvs.sbd.9001:1773448840) | Rent |
 
-The other 14 remain inconclusive and hidden pending source evidence. No purchase was made.
+Subsequent discovery from public title pages recovered seven more precise editions. All were checked with the same regional price, identity and actual audio requirements.
+
+| Film | Edition | Offer |
+|---|---|---|
+| Les distàncies (2018) | [1446649403](https://tv.apple.com/es/movie/las-distancias/umc.cmc.7fao85r55wa1cb5qpf1r1y4d8?playableId=tvs.sbd.9001:1446649403) | Buy |
+| La innocència | [1504489819](https://tv.apple.com/es/movie/la-inocencia/umc.cmc.1zu16glm9i349k6bmjnb1paoi?playableId=tvs.sbd.9001:1504489819) | Buy |
+| Suro | [1667037024](https://tv.apple.com/es/movie/suro/umc.cmc.2khafix1tx1ent0n2dcpsdw0p?playableId=tvs.sbd.9001:1667037024) | Buy |
+| Insensibles | [718311638](https://tv.apple.com/es/movie/insensibles/umc.cmc.5f9l14bbsiv7no9oz4h78kg7m?playableId=tvs.sbd.9001:718311638) | Buy |
+| Cançó per a tu | [1516616440](https://tv.apple.com/es/movie/canco-per-a-tu/umc.cmc.2tglubv3y2tpckda5ph2d6vk4?playableId=tvs.sbd.9001:1516616440) | Rent |
+| Wolfgang | [1806388654](https://tv.apple.com/es/movie/wolfgang/umc.cmc.72r7zkjhz4ifp75bllcng0cqc?playableId=tvs.sbd.9001:1806388654) | Buy |
+| L'Olívia i el terratrèmol invisible | [1878656481](https://tv.apple.com/es/movie/olivia-y-el-terremoto-invisible/umc.cmc.4vudyydm7q75yu1kl069irfcd?playableId=tvs.sbd.9001:1878656481) | Rent |
+
+Store release dates may differ from premiere year; the known differences are explicitly mapped. Sis dies corrents lists only Spanish in its official actual Audio field. Six remaining candidates have no verified edition. No purchase was made.

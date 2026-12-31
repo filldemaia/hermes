@@ -31,6 +31,9 @@ let browser,server;
   // The actual server serves browser-generated silent media. Track metadata is injected solely because local ffprobe may be absent.
   await page.route('**/api/episodes/**/tracks',r=>r.fulfill({json:{audios:[],subtitles:[]}}));
   await page.goto(base+'/reproductor/tmdb-movie-999090');await page.locator('#playerOverlay').waitFor({state:'visible'});
+  // Autoplay policy can legitimately pause a new page. Exercise the real play control.
+  await page.locator('video').evaluate(v=>new Promise(r=>{if(v.readyState>=2)r();else v.addEventListener('loadeddata',r,{once:true});}));
+  if(await page.locator('video').evaluate(v=>v.paused))await page.locator('#btnPlay').click();
   await page.waitForFunction(()=>document.querySelector('video').currentTime>0.3,{},{timeout:15000}).catch(async e=>{console.error(await page.locator('video').evaluate(v=>({readyState:v.readyState,networkState:v.networkState,paused:v.paused,currentTime:v.currentTime,error:v.error?.message})));throw e;});
   if(await page.locator('#playerStage').evaluate(el=>el.classList.contains('controls-hidden')))await page.locator('#playerStage').dispatchEvent('pointermove');
   await page.locator('#btnPlay').click();await page.waitForFunction(()=>document.querySelector('video').paused);
