@@ -370,6 +370,10 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-232603","year":2006,"type":"series","name":"La família","slug":"familia","assetId":51056,"minDurationSeconds":1200,"allowSx3Alias":true,"pinnedEpisode":{"id":5868046,"slug":"la-familia-capitol-645"}},
   {"titleId":"tmdb-movie-1465910","year":2025,"type":"movie","name":"La fibra sensible","slug":"la-fibra-sensible","assetId":6368784,"minDurationSeconds":4200},
   {"titleId":"tmdb-movie-1442216","year":2023,"type":"movie","name":"La Fifla","slug":"la-fifla","assetId":6327843,"minDurationSeconds":1680},
+  // Reviewed 1541–1560: Mésnit is the renamed 2015 Més324, same programme.
+  {"titleId":"tmdb-movie-1462311","year":2022,"type":"movie","name":"Més enllà de La Cubana","slug":"mes-enlla-de-la-cubana","assetId":6151615,"minDurationSeconds":5250},
+  {"titleId":"tmdb-series-270838","year":2015,"type":"series","name":"Mésnit","slug":"mesnit","assetId":54096,"minDurationSeconds":5400},
+  {"titleId":"tmdb-series-293904","year":2007,"type":"series","name":"Mic","slug":"mic","assetId":231495433,"minDurationSeconds":540,"allowSx3Alias":true},
 ];
 export const documentaryCandidateIds = new Set(CANDIDATES.map(c=>c.titleId));
 const BASE='https://www.3cat.cat/3cat/';
