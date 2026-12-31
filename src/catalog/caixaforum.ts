@@ -47,7 +47,9 @@ export const CAIXA_CIENCIA={titleId:'tmdb-series-329197',year:2026,slug:'la-cien
     {slug:'el-periple-del-marbre-de-sant-pere-de-rodes',asset:'6396241567112',name:'El periple del marbre de Sant Pere de Rodes',year:2026,minutes:17,creditedYear:'MNAC, 2026'},
   ] as readonly Video[],
 };
-const COLLECTIONS=[SERIES, JE_SUIS_UN_ANGE, CAIXA_CIENCIA] as const;
+ // Offstage: all four original 2022 season-one episodes are explicitly Catalan.
+export const CAIXA_OFFSTAGE = {"titleId":"tmdb-series-259567","year":2022,"slug":"offstage","asset":"231","name":"Offstage","episodes":[{"slug":"offstage-con-xavier-sabata-y-daniel-riera","asset":"6322218674112","name":"Offstage con Xavier Sabata y Daniel Riera","year":2022,"minutes":30},{"slug":"offstage-con-anja-bihlmaier-y-laia-palau","asset":"6322225006112","name":"Offstage con Anja Bihlmaier y Laia Palau","year":2022,"minutes":14},{"slug":"offstage-con-jaume-plensa-y-quartet-casals","asset":"6322662561112","name":"Offstage con Jaume Plensa y Quartet Casals ","year":2022,"minutes":19},{"slug":"offstage-con-antonio-ruz-y-cesc-casadesus","asset":"6322661870112","name":"Offstage con Antonio Ruz y Cesc Casadesús","year":2022,"minutes":22}]};
+const COLLECTIONS=[SERIES, JE_SUIS_UN_ANGE, CAIXA_CIENCIA, CAIXA_OFFSTAGE] as const;
 const BASE='https://caixaforumplus.org/';
 function decode(s:string):string {
   return s.replace(/&#(x[0-9a-f]+|[0-9]+);/gi,(_,n:string)=>{

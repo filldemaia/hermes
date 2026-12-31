@@ -391,6 +391,15 @@ const CANDIDATES: readonly Candidate[] = [
   // Individually audited 1601–1620. Select the original-version asset.
   {"titleId":"tmdb-movie-1636193","year":2026,"type":"movie","name":"Moure muntanyes (VO)","slug":"moure-muntanyes","assetId":6386649,"minDurationSeconds":3800},
   {"titleId":"tmdb-series-262341","year":2018,"type":"series","name":"Natura sàvia","slug":"natura-savia","assetId":58137,"minDurationSeconds":2400},
+  // The broadcaster groups the two distinct 1985 and 1986 Oliana Molls
+  // productions as T1/T2; each is independently pinned to its own full episode.
+  {"titleId":"tmdb-series-285989","year":1985,"type":"series","name":"Oliana Molls","slug":"oliana-molls","assetId":56376,"minDurationSeconds":1100,"pinnedEpisode":{"id":5677523,"slug":"el-testament-de-lord-sebastian-apricot"}},
+  {"titleId":"tmdb-series-285991","year":1986,"type":"series","name":"Oliana Molls","slug":"oliana-molls","assetId":56376,"minDurationSeconds":1100,"allowSx3Alias":true,"pinnedEpisode":{"id":5664866,"slug":"oliana-molls-1-el-cas-dels-cucurutxus"}},
+  {"titleId":"tmdb-series-304135","year":2013,"type":"series","name":"Olor de colònia","slug":"olor-de-colonia","assetId":51696,"minDurationSeconds":4800},
+  {"titleId":"tmdb-series-256179","year":2024,"type":"series","name":"On és la pasta?","slug":"on-es-la-pasta","assetId":70396,"minDurationSeconds":2700,"pinnedEpisode":{"id":6286525,"slug":"can-putades"}},
+  {"titleId":"tmdb-series-72652","year":2011,"type":"series","name":"Òpera en texans","slug":"opera-en-texans","assetId":47276,"minDurationSeconds":1500},
+  // Liceu project launched in 2022; current exact programme still offers original Catalan works.
+  {"titleId":"tmdb-series-259563","year":2022,"type":"series","name":"Òh!pera","slug":"oh-pera","assetId":70876,"minDurationSeconds":1700},
 ];
 export const documentaryCandidateIds = new Set(CANDIDATES.map(c=>c.titleId));
 const BASE='https://www.3cat.cat/3cat/';
