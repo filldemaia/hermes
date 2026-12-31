@@ -480,3 +480,26 @@ test('CaixaForum+ accepts only correct official title URL types',t=>{
   assert.equal(dbq.listTitles(db,{provider:'caixaforum',page:1,limit:10}).total,2);
   assert.deepEqual(dbq.sourceStats(db),{caixaforum:2});
 });
+
+test('availability inventory distinguishes hints, unchecked and verified titles without exposing user data',t=>{
+  const db=fixture(t);
+  add(db,981,'Verified','movie','ca',OLD_PROVIDER);
+  add(db,982,'No hint','movie');
+  add(db,983,'Stale offer','movie','ca',OLD_PROVIDER);
+  add(db,984,'Unchecked','movie');
+  add(db,985,'Foreign','movie','es',OLD_PROVIDER);
+  db.prepare("UPDATE titles SET providers_checked_at='2026-01-01' WHERE tmdb_id IN (981,982,983,985)").run();
+  db.prepare("UPDATE titles SET providers_checked_at=NULL WHERE tmdb_id=984").run();
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-981',provider:'netflix',kind:'flatrate',url:'https://www.netflix.com/es/title/12345'});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-983',provider:'netflix',kind:'flatrate',url:'https://www.netflix.com/es/title/67890'});
+  db.prepare("UPDATE title_sources SET updated_at=datetime('now','-8 days') WHERE title_id='tmdb-movie-983'").run();
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-982',provider:'filmin',kind:'link',url:'https://www.filmin.es/'});
+  db.prepare("INSERT INTO users (id,display_name) VALUES ('private-user','PRIVATE TEST')").run();
+  db.pragma('query_only=ON');
+  const audit=dbq.availabilityAudit(db);
+  assert.deepEqual(audit.summary,{titles:4,verifiedTitles:1,verifiedLinks:1,unverifiedTitles:3,titlesWithLeads:2,titlesWithoutHints:1,titlesWithoutProviderCheck:1});
+  assert.equal(audit.titles.find(x=>x.id==='tmdb-movie-983')?.availability,'not_verified');
+  assert.deepEqual(audit.titles.find(x=>x.id==='tmdb-movie-983')?.tmdb_provider_hints,['Netflix']);
+  assert.ok(!JSON.stringify(audit).includes('PRIVATE TEST'));
+  assert.ok(!JSON.stringify(audit).includes('https://www.filmin.es/'));
+});

@@ -48,9 +48,13 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
 }
 const VERIFIED_SOURCE = "s.updated_at >= datetime('now', '-7 days') AND verified_source(s.provider, t.type, s.kind, s.url) = 1";
 
-export function initSchema(db: Database.Database): void {
+export function registerCatalogueFunctions(db: Database.Database): void {
   db.function('verified_source', { deterministic: true }, verifiedSource);
   db.function('search_text', { deterministic: true }, searchText);
+}
+
+export function initSchema(db: Database.Database): void {
+  registerCatalogueFunctions(db);
   // Migració v1→v2 (condicional, només si hi ha esquema antic centrat en fitxers).
   // El catàleg nou el reconstrueix el sincronitzador TMDb.
   const tcols = (db.prepare('PRAGMA table_info(titles)').all() as { name: string }[]).map((c) => c.name);
@@ -464,6 +468,49 @@ export function sourceStats(db: Database.Database): Record<string, number> {
   const out: Record<string, number> = {};
   for (const r of rows) out[r.provider] = r.c;
   return out;
+}
+
+/**
+ * Operator-only, read-only inventory. A TMDb lead is not a confirmed offer.
+ * No accounts, viewing history, credentials or file paths are consulted.
+ */
+export function availabilityAudit(db: Database.Database) {
+  registerCatalogueFunctions(db);
+  const titles = db.prepare(`SELECT id,original_title,catalan_title,year,type,provider_data,providers_checked_at,details_missing_at
+    FROM titles WHERE original_language='ca' ORDER BY id`).all() as {
+      id:string; original_title:string; catalan_title:string|null; year:number|null; type:string;
+      provider_data:string|null; providers_checked_at:string|null; details_missing_at:string|null;
+    }[];
+  const byTitle = db.prepare(`SELECT s.provider,s.kind,s.url,s.updated_at AS checked_at
+    FROM title_sources s JOIN titles t ON t.id=s.title_id WHERE s.title_id=? AND t.original_language='ca' AND `+VERIFIED_SOURCE+` ORDER BY s.provider`);
+  let verifiedTitles=0, verifiedLinks=0, titlesWithLeads=0, titlesWithoutHints=0, titlesWithoutProviderCheck=0;
+  const rows=titles.map(title=>{
+    const verified=byTitle.all(title.id);
+    const hints=new Set<string>();
+    const providerCheckComplete=!!title.providers_checked_at && !title.details_missing_at;
+    let validSnapshot=providerCheckComplete;
+    if(providerCheckComplete && title.provider_data){
+      try{
+        const data=JSON.parse(title.provider_data) as Record<string,unknown>;
+        if(!data || typeof data!=='object' || Array.isArray(data)) validSnapshot=false;
+        else for(const kind of ['flatrate','rent','buy','free','ads']){
+          const leads=data[kind];
+          if(Array.isArray(leads)) for(const lead of leads){
+            if(typeof lead?.provider_name==='string' && lead.provider_name.trim()) hints.add(lead.provider_name.trim());
+          }
+        }
+      }catch{validSnapshot=false;}
+    }
+    if(verified.length){verifiedTitles++;verifiedLinks+=verified.length;}
+    if(hints.size)titlesWithLeads++;
+    else if(validSnapshot)titlesWithoutHints++;
+    else titlesWithoutProviderCheck++;
+    return {id:title.id,title:title.catalan_title||title.original_title,original_title:title.original_title,year:title.year,
+      type:title.type,availability:verified.length?'verified':'not_verified',verified_sources:verified,
+      tmdb_provider_hints:[...hints].sort(),tmdb_checked_at:validSnapshot?title.providers_checked_at:null};
+  });
+  return {checked_at:new Date().toISOString(),summary:{titles:rows.length,verifiedTitles,verifiedLinks,
+    unverifiedTitles:rows.length-verifiedTitles,titlesWithLeads,titlesWithoutHints,titlesWithoutProviderCheck},titles:rows};
 }
 
 /** Noms de marca per als proveïdors de fonts pròpies. */
