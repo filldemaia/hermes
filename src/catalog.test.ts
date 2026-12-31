@@ -352,6 +352,9 @@ test('RTVE only accepts the actual Catalan technical language and exact full vid
   assert.equal(rtveVerified(card.replace('Catalán','Castellano'),film,now),false);
   assert.equal(rtveVerified(card.replace('"inLanguage":"ca"','"inLanguage":"es"'),film,now),false);
   assert.equal(rtveVerified(card.replace('PT1H50M57S','PT2M'),film,now),false);
+  assert.equal(rtveVerified(card.replace('PT1H50M57S','PT55M3S'),film,now),false);
+  assert.equal(rtveVerified(card.replace('PT1H50M57S','PT55M3S'),{...film,minDurationSeconds:3300},now),true);
+  assert.equal(rtveVerified(card.replace('PT1H50M57S','PT2M'),{...film,minDurationSeconds:3300},now),false);
   assert.equal(rtveVerified(card.replace('data-idasset=15927472','data-idasset=99'),film,now),false);
   assert.equal(rtveVerified(card.replace('2032-04-16','2025-04-16'),film,now),false);
   assert.equal(rtveVerified(card+'vídeo no está disponible',film,now),false);

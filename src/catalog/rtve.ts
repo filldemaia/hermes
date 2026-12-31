@@ -3,11 +3,17 @@ import * as dbq from '../db';
 
 type Candidate = {
   titleId: string; year: number; type: 'movie' | 'series'; name: string; path: string;
-  assetId?: number; programmeId?: number;
+  assetId?: number; programmeId?: number; minDurationSeconds?: number;
 };
 
 // Individually reviewed official edition URLs, not search results or recommendations.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-1356425","year":2024,"type":"movie","name":"Anita, la miliciana tenia nom","path":"docu2/docu2-anita-miliciana-tenia-nom/16389990/","assetId":16389990,"minDurationSeconds":3300},
+  {"titleId":"tmdb-movie-1224496","year":1983,"type":"movie","name":"Antaviana","path":"teatre-a-larxiu/antaviana/6842409/","assetId":6842409},
+  {"titleId":"tmdb-series-307722","year":2025,"type":"series","name":"Aquí la Terra","path":"aqui-la-terra/","programmeId":1001635},
+  {"titleId":"tmdb-series-335036","year":1981,"type":"series","name":"Amor meu","path":"amor-meu/","programmeId":168650},
+  {"titleId":"tmdb-series-336634","year":1987,"type":"series","name":"Amor, salut i feina","path":"amor-salut-i-feina/","programmeId":129453},
+  {"titleId":"tmdb-movie-1464284","year":2025,"type":"movie","name":"Alexina B. Vides en composició","path":"docu2/alexina-vidas-composicion/16920006/","assetId":16920006},
   { titleId:'tmdb-movie-1873157', year:2026, type:'movie', name:'18.250 dies de Ràdio 4', path:'docu2/docu-2-18250-dies-radio-4/17352255/', assetId:17352255 },
   { titleId:'tmdb-series-335886', year:1988, type:'series', name:"A L'est del Besòs", path:'a-lest-del-besos/', programmeId:94150 },
   { titleId:'tmdb-movie-436828', year:2017, type:'movie', name:'Incerta glòria', path:'cinema-en-catala/incerta-gloria-vo/15927472/', assetId:15927472 },
@@ -29,7 +35,7 @@ function decode(s: string): string {
 const clean = (s: string) => decode(s.replace(/<[^>]*>/g,'')).replace(/\s+/g,' ').trim().normalize('NFC');
 const unavailable = /(?:vídeo|video|contingut|contenido)\s+(?:ya\s+)?no\s+(?:está|està)\s+disponible|ha\s+caducad[oa]|no\s+disponible\s+en\s+tu\s+país|no\s+disponible\s+al\s+teu\s+país/i;
 
-export function rtveVerified(html: string, candidate: Pick<Candidate,'name'|'type'|'assetId'|'programmeId'|'path'>, now = Date.now()): boolean {
+export function rtveVerified(html: string, candidate: Pick<Candidate,'name'|'type'|'assetId'|'programmeId'|'path'|'minDurationSeconds'>, now = Date.now()): boolean {
   const title = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
   if (!title || clean(title) !== candidate.name || unavailable.test(html)) return false;
   const langs = [...html.matchAll(/<dt[^>]*>\s*Idiom(?:as|es)\s*<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi)].map(m=>clean(m[1]));
@@ -46,7 +52,7 @@ export function rtveVerified(html: string, candidate: Pick<Candidate,'name'|'typ
       const v = x.video as Record<string,unknown>;
       if (v.embedUrl !== 'https://www.rtve.es/drmn/embed/video/'+candidate.assetId || v.name !== candidate.name) continue;
       const duration = typeof v.duration === 'string' && v.duration.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
-      if (!duration || Number(duration[1]||0)*3600 + Number(duration[2]||0)*60 + Number(duration[3]||0) < 3600) continue;
+      if (!duration || Number(duration[1]||0)*3600 + Number(duration[2]||0)*60 + Number(duration[3]||0) < (candidate.minDurationSeconds ?? 3600)) continue;
       // The visible title page must retain its full-video player asset, not a teaser or archive entry.
       return new RegExp('data-idasset=["\']?'+candidate.assetId+'(?:["\']|\\s|>)','i').test(html)
         && [...html.matchAll(/data-setup='([\s\S]*?)'/g)].some(m=>{
