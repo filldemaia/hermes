@@ -768,3 +768,24 @@ test('3Cat targeted follow-up registers ten individually audited candidates with
     assert.equal(documentaryVideoVerified(page(canonical,[short]),ep,6297196,undefined,new Date(),71076),false);
     assert.equal(documentaryVideoVerified(page(canonical,[short]),ep,6297196,undefined,new Date(),73596,{allowSx3Alias:true,minDurationSeconds:420}),false);
   });
+
+  test('3Cat 841-900 audit accepts full programmes and excludes unpublished documentary variants',async()=>{
+    const {documentaryCandidateIds,documentaryVideoVerified,documentaryEpisode}=await import('./catalog/threecat-doc');
+    for(const id of ["tmdb-movie-1356429","tmdb-movie-667187","tmdb-series-261485","tmdb-series-196632","tmdb-series-294153","tmdb-series-215101","tmdb-movie-1521203","tmdb-series-271379","tmdb-movie-1366194","tmdb-series-252290","tmdb-series-297128","tmdb-series-275727"]) assert.ok(documentaryCandidateIds.has(id),id);
+    for(const id of ['tmdb-movie-1601004','tmdb-movie-1362909']) assert.equal(documentaryCandidateIds.has(id),false,id);
+    const page=(url:string,layout:unknown,mappingProgramaSlug?:unknown)=>'<link rel="canonical" href="'+url+'"><script id="__NEXT_DATA__">'+JSON.stringify({props:{pageProps:{layout,mappingProgramaSlug}}})+'</script>';
+    const url='https://www.3cat.cat/3cat/et-faran-un-home/video/6313181/';
+    const asset={id:6313181,titol:'Et faran un home',tipologia:'DTY_VIDEO_MM',state:'PUB',directe:false,video:'asset',durada:'01:05:20:07',idiomes:[{id:'PU_CATALA'}]};
+    assert.equal(documentaryVideoVerified(page(url,[asset]),url,6313181,asset.titol,new Date(),undefined,{minDurationSeconds:3600}),true);
+    assert.equal(documentaryVideoVerified(page(url,[{...asset,state:'PUBNC'}]),url,6313181,asset.titol),false);
+    assert.equal(documentaryVideoVerified(page(url,[{...asset,titol:'Et faran un home. Morts silenciades'}]),url,6313181,asset.titol),false);
+    const programme='https://www.3cat.cat/3cat/euforia-dance-kids/';
+    const ep='https://www.3cat.cat/3cat/t1xc1-gala-1/video/6360006/';
+    const canonical=ep.replace('/3cat/','/tv3/sx3/');
+    const p=page(programme,[{nomPrograma:'Eufòria Dance Kids'},{programaId:74136,tipologia:'DTY_VIDEO_MM',nombonic:'t1xc1-gala-1',linkId:6360006}],{id:74136});
+    assert.deepEqual(documentaryEpisode(p,programme,74136,'Eufòria Dance Kids'),{url:ep,id:6360006});
+    const gala={...asset,id:6360006,titol:'T1xC1 - Gala 1',durada:'01:17:26:07',programa:'74136'};
+    assert.equal(documentaryVideoVerified(page(canonical,[gala]),ep,6360006,undefined,new Date(),74136,{allowSx3Alias:true,minDurationSeconds:3600}),true);
+    assert.equal(documentaryVideoVerified(page(canonical,[{...gala,durada:'00:05:30:01'}]),ep,6360006,undefined,new Date(),74136,{allowSx3Alias:true,minDurationSeconds:3600}),false);
+    assert.equal(documentaryVideoVerified(page(canonical,[gala]),ep,6360006,undefined,new Date(),63476,{allowSx3Alias:true,minDurationSeconds:3600}),false);
+  });

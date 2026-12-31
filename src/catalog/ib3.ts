@@ -74,17 +74,69 @@ async function get(url:string):Promise<string|null>{
  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2*1024*1024){await reader.cancel();throw new Error('IB3 HTML too large');}s+=d.decode(value,{stream:true});}
  return s+d.decode();
 }
-export async function syncIb3Sources(db:Database.Database):Promise<void>{
- const remove=()=>db.prepare("DELETE FROM title_sources WHERE title_id=? AND provider='ib3'").run(IB3_TITLE);
- if(!db.prepare("SELECT id FROM titles WHERE id=? AND type='series' AND original_language='ca' AND year=2018").get(IB3_TITLE)){remove();return;}
- const checks: [string,(h:string)=>Result][]=[[IB3_IDENTITY,identityVerified],[IB3_EVIDENCE,audioOfferVerified],[IB3_URL,ib3ProgrammeVerified],...IDs.map(id=>[IB3_URL+'/e'+id,(h:string)=>ib3EpisodeVerified(h,id)] as [string,(h:string)=>Result])];
+
+export const FAV_TITLE='tmdb-series-282772';
+export const FAV_URL='https://totib3.org/play/tv/favaritx';
+export const FAV_IDENTITY='https://3xp.cat/serie/favartix/';
+export const FAV_EVIDENCE='https://www.desdelsofa.cat/cataleg/favaritx/';
+const FAV_EPISODES=[
+ {id:1,minutes:55,date:'2025-05-19'}, {id:2,minutes:57,date:'2025-05-26'},
+ {id:3,minutes:58,date:'2025-06-02'}, {id:4,minutes:58,date:'2025-06-09'},
+ {id:5,minutes:57,date:'2025-06-16'},
+] as const;
+export function favIdentityVerified(raw:string):Result{
+ const h=visible(raw),a=links(h),body=clean(h);
+ if(!canonical(h,FAV_IDENTITY)||title(h)!=='Favàritx'||!a.some(x=>attr(x.head,'href')==='https://www.themoviedb.org/tv/282772?language=ca'))return 'unrecognized';
+ // The programme link is verified independently in the current explicit VO/free row.
+ return body.includes('Versió original en català')?'verified':'negative';
+}
+export function favOfferVerified(raw:string):Result{
+ const h=visible(raw);
+ if(!canonical(h,FAV_EVIDENCE)||title(h)!=='Favàritx')return 'unrecognized';
+ const row=links(h).filter(x=>attr(x.head,'href')===FAV_URL&&attr(x.head,'class')?.split(/\s+/).includes('plat-ib3'));
+ return row.length===1&&clean(row[0].body.match(/<small\b[^>]*>([\s\S]*?)<\/small>/i)?.[1]||'')==='VO català / VOSC - (Gratuït) - (5 vídeos)'?'verified':'negative';
+}
+export function favProgrammeVerified(raw:string):Result{
+ const h=visible(raw),ms=tags(h,'meta'),a=links(h);
+ if(!ms.some(t=>attr(t,'property')==='og:title'&&attr(t,'content')==='tot IB3 | Favàritx')
+    ||!ms.some(t=>attr(t,'property')==='og:url'&&attr(t,'content')==='/play/tv/favaritx'))return 'unrecognized';
+ if(!a.some(x=>attr(x.head,'aria-label')==='Veure ara'&&FAV_EPISODES.some(e=>attr(x.head,'href')==='/play/tv/favaritx/e'+e.id)))return 'negative';
+ return FAV_EPISODES.every(e=>a.some(x=>attr(x.head,'href')==='/play/tv/favaritx/e'+e.id&&attr(x.head,'class')?.split(/\s+/).includes('epiConDesc')&&clean(x.body).includes('Capítol '+e.id)&&clean(x.body).includes(e.minutes+' min')))?'verified':'negative';
+}
+export function favEpisodeVerified(raw:string,id:number,now=Date.now()):Result{
+ const episode=FAV_EPISODES.find(e=>e.id===id);
+ if(!episode)return 'unrecognized';
+ const h=visible(raw),expected=FAV_URL+'%2Fe'+id,movieName='Favàritx | Favàritx | E'+id;
+ if(!tags(h,'meta').some(t=>attr(t,'property')==='og:title'&&attr(t,'content')==='tot IB3 | '+movieName))return 'unrecognized';
+ for(const m of raw.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)){
+   try{
+    const x=JSON.parse(m[1]);
+    if(x['@type']!=='TVEpisode'||normalize(x.name??'')!=='Favàritx'||x.episodeNumber!==id||x.url!==expected||x.partOfTVSeries?.name!=='Favàritx'||x.partOfTVSeries?.url!==FAV_URL)continue;
+    const v=x.video,p=x.publication;
+    if(v?.['@type']!=='VideoObject'||v.name!==movieName||v.duration!=='PT'+episode.minutes+'M'||typeof v.contentUrl!=='string'||!v.contentUrl.startsWith('https://')||!Array.isArray(p)||p.length!==1||p[0]['@type']!=='OnDemandEvent')return 'negative';
+    const start=Date.parse(p[0].startDate??'');
+    if(!Number.isFinite(start)||start>now||p[0].startDate!==v.uploadDate||!p[0].startDate.startsWith(episode.date+'T'))return 'negative';
+    for(const expiry of [x.expires,v.expires,p[0].endDate])if(expiry!==undefined&&!(Date.parse(expiry)>now))return 'negative';
+    return tags(h,'div').some(t=>attr(t,'id')==='ib3-player')&&tags(h,'video').some(t=>attr(t,'id')==='myVideo')?'verified':'negative';
+   }catch{/* ignore unrelated scripts */}
+ }
+ return 'unrecognized';
+}
+type Check=[string,(html:string)=>Result];
+async function syncCandidate(db:Database.Database,titleId:string,year:number,url:string,checks:Check[]):Promise<void>{
+ const remove=()=>db.prepare("DELETE FROM title_sources WHERE title_id=? AND provider='ib3'").run(titleId);
+ if(!db.prepare("SELECT id FROM titles WHERE id=? AND type='series' AND original_language='ca' AND year=?").get(titleId,year)){remove();return;}
  for(let i=0;i<checks.length;i++){
-   const [url,check]=checks[i];
-   const html=await get(url);if(html===null){remove();return;}
+   const [page,check]=checks[i];
+   const html=await get(page);if(html===null){remove();return;}
    const result=check(html);
-   if(result==='unrecognized')throw new Error('IB3 identity/markup unrecognized: '+url);
+   if(result==='unrecognized')throw new Error('IB3 identity/markup unrecognized: '+page);
    if(result==='negative'){remove();return;}
    if(i<checks.length-1)await new Promise<void>(r=>setTimeout(r,500));
  }
- dbq.upsertTitleSource(db,{titleId:IB3_TITLE,provider:'ib3',kind:'free',url:IB3_URL});
+ dbq.upsertTitleSource(db,{titleId,provider:'ib3',kind:'free',url});
+}
+export async function syncIb3Sources(db:Database.Database):Promise<void>{
+ await syncCandidate(db,IB3_TITLE,2018,IB3_URL,[[IB3_IDENTITY,identityVerified],[IB3_EVIDENCE,audioOfferVerified],[IB3_URL,ib3ProgrammeVerified],...IDs.map(id=>[IB3_URL+'/e'+id,(h:string)=>ib3EpisodeVerified(h,id)] as Check)]);
+ await syncCandidate(db,FAV_TITLE,2025,FAV_URL,[[FAV_IDENTITY,favIdentityVerified],[FAV_EVIDENCE,favOfferVerified],[FAV_URL,favProgrammeVerified],...FAV_EPISODES.map(e=>[FAV_URL+'/e'+e.id,(h:string)=>favEpisodeVerified(h,e.id)] as Check)]);
 }

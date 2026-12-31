@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3';
 
 export type MovistarCandidate = {
   titleId: string; tmdbId: number; slug: string; year: number; title: string;
-  directUrl: string; directCanonical: string; watchUrl: string; director: string;
+  directUrl: string; directCanonical: string; watchUrl: string; director: string; directTitle?: string;
 };
 
 export const MOVISTAR_CANDIDATES: readonly MovistarCandidate[] = [
@@ -11,6 +11,7 @@ export const MOVISTAR_CANDIDATES: readonly MovistarCandidate[] = [
     directUrl:'https://www.movistarplus.es/cine/cap-al-cel/ficha?id=4445910&tipo=E',
     directCanonical:'https://www.movistarplus.es/cine/cap-al-cel/ficha?tipo=E&id=4445910',
     watchUrl:'https://ver.movistarplus.es/ficha?id=4445910' },
+  { titleId:'tmdb-movie-1025389', tmdbId:1025389, slug:'estrany-riu', year:2025, title:'Estrany riu', directTitle:'Extraño río (Estrany riu)', director:'Jaume Claret Muxart', directUrl:'https://www.movistarplus.es/cine/extrano-rio-estrany-riu/ficha?id=4141274&tipo=E', directCanonical:'https://www.movistarplus.es/cine/extrano-rio-estrany-riu/ficha?tipo=E&id=4141274', watchUrl:'https://ver.movistarplus.es/ficha?id=4141274' },
 ];
 const GOITA = 'https://goitaquefanara.cat/item/';
 const normalize = (s: string) => s.normalize('NFC').replace(/\s+/g,' ').trim();
@@ -111,13 +112,13 @@ export function movistarVerification(raw:string,c:MovistarCandidate):Verificatio
   const html=visibleHtml(raw);
   if(canon(html)!==c.directCanonical)return 'unrecognized';
   const heading=html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
-  if(!heading||clean(heading[1])!==c.title)return 'unrecognized';
+  if(!heading||clean(heading[1])!==(c.directTitle??c.title))return 'unrecognized';
   let matched=false;
   for(const script of raw.replace(/<!--[\s\S]*?-->/g,'').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){
     if(attrs(script[1]).type!=='application/ld+json')continue;
     try{
       const data=JSON.parse(script[2]);
-      if(data?.['@type']==='Movie'&&data.name===c.title&&String(data.datePublished)===String(c.year)
+      if(data?.['@type']==='Movie'&&data.name===(c.directTitle??c.title)&&String(data.datePublished)===String(c.year)
          &&Array.isArray(data.director)&&data.director.some((d:{name?:unknown})=>d.name===c.director))matched=true;
     }catch{ /* invalid metadata cannot validate */ }
   }

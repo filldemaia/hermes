@@ -9,6 +9,18 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-1356429","year":2024,"type":"movie","name":"Et faran un home","slug":"et-faran-un-home","assetId":6313181,"minDurationSeconds":3600},
+  {"titleId":"tmdb-movie-667187","year":2011,"type":"movie","name":"ETA a la ciutat dels sants. Un atemptat al cor de Catalunya","slug":"eta-a-la-ciutat-dels-sants","assetId":3441011,"minDurationSeconds":3300},
+  {"titleId":"tmdb-series-261485","year":2023,"type":"series","name":"Ets un motivat","slug":"ets-un-motivat","assetId":68216,"minDurationSeconds":600},
+  {"titleId":"tmdb-series-196632","year":2022,"type":"series","name":"Eufòria","slug":"euforia","assetId":63476,"minDurationSeconds":2400},
+  {"titleId":"tmdb-series-294153","year":2025,"type":"series","name":"Eufòria Dance Kids","slug":"euforia-dance-kids","assetId":74136,"minDurationSeconds":3600,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-215101","year":2022,"type":"series","name":"Eufòria Street Dance","slug":"euforia-street-dance","assetId":65356,"minDurationSeconds":2400},
+  {"titleId":"tmdb-movie-1521203","year":2020,"type":"movie","name":"Ferran Latorre. Més enllà dels 8.000","slug":"ferran-latorre-mes-enlla-dels-8000","assetId":6069403,"minDurationSeconds":3300},
+  {"titleId":"tmdb-series-271379","year":2025,"type":"series","name":"Experiment Aüc","slug":"experiment-auc","assetId":72496,"minDurationSeconds":1200},
+  {"titleId":"tmdb-movie-1366194","year":2019,"type":"movie","name":"Fabra, diccionari d'un home sense biografia","slug":"fabra-diccionari-dun-home-sense-biografia","assetId":5845287,"minDurationSeconds":3000},
+  {"titleId":"tmdb-series-252290","year":2024,"type":"series","name":"Fang!","slug":"fang","assetId":69756,"minDurationSeconds":1500,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-297128","year":2026,"type":"series","name":"Fanzone","slug":"fanzone","assetId":75136,"minDurationSeconds":3600},
+  {"titleId":"tmdb-series-275727","year":2024,"type":"series","name":"Faraday","slug":"faraday","assetId":71716,"minDurationSeconds":900,"allowSx3Alias":true},
   {"titleId":"tmdb-series-289467","year":2025,"type":"series","name":"Emocionari il·lustrat","slug":"emocionari-illustrat","assetId":72456,"minDurationSeconds":1200},
   {"titleId":"tmdb-series-291210","year":2024,"type":"series","name":"Entendre el canvi climàtic","slug":"entendre-el-canvi-climatic","assetId":70036,"minDurationSeconds":180},
   {"titleId":"tmdb-series-334199","year":2026,"type":"series","name":"Entendre les matemàtiques","slug":"entendre-les-matematiques","assetId":75659,"minDurationSeconds":180},
