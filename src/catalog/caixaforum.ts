@@ -26,6 +26,16 @@ const SERIES={titleId:'tmdb-series-259043',year:2023,slug:'el-poder-femenino-en-
     {slug:'sobre-la-transformacion',asset:'6337868291112',name:'Sobre la transformación',year:2023,minutes:11},
   ] as readonly Video[],
 };
+// Exact 2024 documentary miniseries about the creation of Alexina B., not a concert offer.
+export const JE_SUIS_UN_ANGE={titleId:'tmdb-series-284951',year:2024,slug:'je-suis-un-ange',asset:'257',name:'Je suis un ange',
+  episodes:[
+    {slug:'iestadisticamente-muy-improbable',asset:'6344221987112',name:'I.Estadísticamente muy improbable',year:2024,minutes:33},
+    {slug:'iiser-extraordinario',asset:'6344253890112',name:'II.Ser extraordinario',year:2024,minutes:36},
+    {slug:'iiiel-verde-es-el-sistema',asset:'6344256744112',name:'III.El verde es el sistema',year:2024,minutes:31},
+    {slug:'ivel-doble-de-uno',asset:'6344255480112',name:'IV.El doble de uno',year:2024,minutes:28},
+  ] as readonly Video[],
+};
+const COLLECTIONS=[SERIES, JE_SUIS_UN_ANGE] as const;
 const BASE='https://caixaforumplus.org/';
 function decode(s:string):string {
   return s.replace(/&#(x[0-9a-f]+|[0-9]+);/gi,(_,n:string)=>{
@@ -54,9 +64,9 @@ export function caixaVideoVerified(html:string,v:Video):boolean {
   const synopsis=html.match(/<div class="p-capsule__synopsis-content">([\s\S]*?)<\/div>/)?.[1]||'';
   return clean(synopsis).includes('España, '+v.year);
 }
-export function caixaSeriesVerified(html:string):boolean {
-  return hasCanonical(html,BASE+'c/'+SERIES.slug)&&hasShare(html,'share_collection',SERIES.asset,SERIES.name)
-    && hasPlay(html,'p-collection__start-watch')&&SERIES.episodes.every(e=>html.includes('href="/v/'+e.slug+'"'));
+export function caixaSeriesVerified(html:string,series:typeof SERIES=SERIES):boolean {
+  return hasCanonical(html,BASE+'c/'+series.slug)&&hasShare(html,'share_collection',series.asset,series.name)
+    && hasPlay(html,'p-collection__start-watch')&&series.episodes.every(e=>html.includes('href="/v/'+e.slug+'"'));
 }
 
 export async function syncCaixaSources(db:Database.Database):Promise<void>{
@@ -77,12 +87,16 @@ export async function syncCaixaSources(db:Database.Database):Promise<void>{
     if(html&&caixaVideoVerified(html,v))dbq.upsertTitleSource(db,{titleId:v.titleId,provider:'caixaforum',kind:'free',url});
     else remove.run(v.titleId);
   }
-  if(!exists.get(SERIES.titleId,'series',SERIES.year)){remove.run(SERIES.titleId);return;}
-  const url=BASE+'c/'+SERIES.slug,html=await fetchPage(url);
-  if(!html||!caixaSeriesVerified(html)){remove.run(SERIES.titleId);return;}
-  for(const v of SERIES.episodes){
-    const page=await fetchPage(BASE+'v/'+v.slug);
-    if(!page||!caixaVideoVerified(page,v)){remove.run(SERIES.titleId);return;}
+  for(const series of COLLECTIONS){
+    if(!exists.get(series.titleId,'series',series.year)){remove.run(series.titleId);continue;}
+    const url=BASE+'c/'+series.slug,html=await fetchPage(url);
+    if(!html||!caixaSeriesVerified(html,series)){remove.run(series.titleId);continue;}
+    let verified=true;
+    for(const v of series.episodes){
+      const page=await fetchPage(BASE+'v/'+v.slug);
+      if(!page||!caixaVideoVerified(page,v)){verified=false;break;}
+    }
+    if(verified)dbq.upsertTitleSource(db,{titleId:series.titleId,provider:'caixaforum',kind:'free',url});
+    else remove.run(series.titleId);
   }
-  dbq.upsertTitleSource(db,{titleId:SERIES.titleId,provider:'caixaforum',kind:'free',url});
 }

@@ -11,6 +11,11 @@ type Candidate = {
 const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-movie-1887189","year":2025,"type":"movie","name":"Hospital de campanya. Una ciutat al cor de Barcelona","slug":"hospital-de-campanya-una-ciutat-al-cor-de-barcelona","assetId":6441803,"minDurationSeconds":2700},
   {"titleId":"tmdb-movie-612859","year":2019,"type":"movie","name":"Idrissa, crònica d'una mort qualsevol","slug":"idrissa-cronica-duna-mort-qualsevol","assetId":6195616,"minDurationSeconds":5400},
+  {"titleId":"tmdb-series-305770","year":2025,"type":"series","name":"Jo soc la Raisa","slug":"jo-soc-la-raisa","assetId":74856,"minDurationSeconds":900},
+  {"titleId":"tmdb-series-246883","year":2017,"type":"series","name":"Joc de cartes","slug":"joc-de-cartes","assetId":55896,"minDurationSeconds":3600},
+  {"titleId":"tmdb-movie-1677606","year":2026,"type":"movie","name":"Jordi i Nil, la conversa infinita","slug":"jordi-i-nil-la-conversa-infinita","assetId":6403546,"minDurationSeconds":3300},
+  {"titleId":"tmdb-movie-1490119","year":2025,"type":"movie","name":"Jordi Mir. Pompeufabrant Catalunya","slug":"jordi-mir-pompeufabrant-catalunya","assetId":6375434,"minDurationSeconds":4200},
+  {"titleId":"tmdb-series-279315","year":2021,"type":"series","name":"Jugada mestra","slug":"jugada-mestra","assetId":61596,"minDurationSeconds":3000},
   {"titleId":"tmdb-movie-1391237","year":2011,"type":"movie","name":"Gitanos catalans!","slug":"gitanos-catalans","assetId":4299350,"minDurationSeconds":2900},
   {"titleId":"tmdb-series-290996","year":2024,"type":"series","name":"Gramàtica, lèxic i ortografia","slug":"gramatica-lexic-ortografia","assetId":71376,"minDurationSeconds":180},
   {"titleId":"tmdb-series-291201","year":2024,"type":"series","name":"Grans artistes universals","slug":"grans-artistes-universals","assetId":69976,"minDurationSeconds":180},
