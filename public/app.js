@@ -823,29 +823,21 @@ async function renderDetail(id, opts) {
       ? `<span class="meta-pill pill-rating">${ICON_STAR} ${rating.toFixed(1)}</span>`
       : '';
 
-    // Una font pròpia i una disponibilitat indicada a TMDb no tenen la mateixa verificació.
-    const validLink = url => { try { return ['https:', 'http:'].includes(new URL(url).protocol); } catch { return false; } };
-    const providers = (title.providers || []).filter(p => validLink(p.url));
-    const isDirect = p => Boolean(p.source && p.source !== 'tmdb');
-    providers.sort((a, b) => Number(isDirect(b)) - Number(isDirect(a)));
-    const directProvider=providers.find(p=>isDirect(p));
+    // Only verified direct URLs with Catalan audio are shown.
+    const validLink = p => { try { return new URL(p.url).protocol === 'https:' && p.verified === true && p.audio === 'ca'; } catch { return false; } };
+    const providers = (title.providers || []).filter(validLink);
+    const directProvider = providers[0];
     const providerRows = providers.map(p => {
       const name = PROVIDER_LABELS[p.name] || p.name;
       const kind = PROVIDER_KIND_LABELS[p.kind] || p.kind;
       const date = p.checked_at ? new Date(p.checked_at) : null;
-      const checked = date && !Number.isNaN(date.getTime()) ? ` · Revisat ${date.toLocaleDateString('ca-ES')}` : ' · Data de revisió desconeguda';
+      const checked = date && !Number.isNaN(date.getTime()) ? ` · Revisat ${date.toLocaleDateString('ca-ES')}` : '';
       return `<a class="episode-item provider-item" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">
         <span class="episode-num">${escapeHtml(name)}</span>
-        <span class="episode-title">${escapeHtml(kind)}<small class="provider-evidence">${isDirect(p) ? 'Font directa' : 'Disponibilitat indicada a Espanya'}${escapeHtml(checked)}</small></span>
+        <span class="episode-title">${escapeHtml(kind)}<small class="provider-evidence">Àudio català confirmat per la plataforma${escapeHtml(checked)}</small></span>
         <span class="episode-progress">Obre ${ICON_CHEV_R}</span>
       </a>`;
     }).join('');
-    const searchLinks = (title.search_links || []).filter(l => validLink(l.url)).map(l => `
-      <a class="episode-item provider-item" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">
-        <span class="episode-num">${escapeHtml(l.name)}</span>
-        <span class="episode-title">Disponibilitat no confirmada</span>
-        <span class="episode-progress">Cerca ${ICON_CHEV_R}</span>
-      </a>`).join('');
 
     content.innerHTML = `
       <div class="detail ${title.backdrop_url?'has-art':'no-art'}">
@@ -865,7 +857,7 @@ async function renderDetail(id, opts) {
           ${(title.synopsis_ca || title.synopsis_fallback) ? `<details class="detail-description"><summary>Més informació</summary><p class="detail-synopsis">${escapeHtml(title.synopsis_ca || title.synopsis_fallback)}</p></details>` : ''}
           ${(title.genres && title.genres.length) ? `<div class="genres">${title.genres.map(g => `<span class="genre-tag">${escapeHtml(GENRE_LABELS[g] || g)}</span>`).join('')}</div>` : ''}
           <div class="detail-actions">
-            ${directProvider ? `<a class="btn-play" id="directWatch" href="${escapeHtml(directProvider.url)}" target="_blank" rel="noopener noreferrer">Veure a ${escapeHtml(PROVIDER_LABELS[directProvider.name]||directProvider.name)} ${ICON_CHEV_R}</a>` : providers.length || searchLinks.length ? `<a class="${providers.length || !playTarget ? 'btn-play' : 'btn-arrow'}" href="#providers" id="providersBtn">On veure-ho ${ICON_CHEV_R}</a>` : ''}
+            ${directProvider ? `<a class="btn-play" id="directWatch" href="${escapeHtml(directProvider.url)}" target="_blank" rel="noopener noreferrer">Veure a ${escapeHtml(PROVIDER_LABELS[directProvider.name]||directProvider.name)} ${ICON_CHEV_R}</a>` : ''}
             ${playTarget ? `<button class="${providers.length ? 'btn-arrow' : 'btn-play'}" id="playBtn" data-episode="${escapeHtml(playTarget.id)}">${ICON_PLAY_SMALL} Reprodueix</button>` : ''}
             <button class="btn-watch-detail ${state.watch.has(title.id) ? 'saved' : ''}" id="detailWatchBtn" aria-label="Desa a la meva llista" aria-pressed="${state.watch.has(title.id)}" data-watch-detail="${escapeHtml(title.id)}">
               <span class="win-ico">${state.watch.has(title.id) ? ICON_HEART_FILL : ICON_HEART_EMPTY}</span>
@@ -877,9 +869,8 @@ async function renderDetail(id, opts) {
       <section class="episodes provider-section" id="providers" tabindex="-1">
         <h2>On veure-ho legalment</h2>
         ${title.details_missing_at ? '<p class="provider-explanation">TMDb ja no retorna aquesta fitxa. Conservem les dades anteriors; les fonts directes es comproven per separat.</p>' : ''}
-        ${providerRows ? `<p class="provider-explanation">Comprova l’idioma disponible a la plataforma abans de veure el títol.</p><div class="episode-list">${providerRows}</div>` : `<p class="provider-explanation">No tenim cap plataforma confirmada per a aquest títol.</p>`}
+        ${providerRows ? `<p class="provider-explanation">Enllaços directes amb disponibilitat i àudio català indicats per la plataforma.</p><div class="episode-list">${providerRows}</div>` : `<p class="provider-explanation">Encara no tenim cap enllaç verificat amb àudio català per a aquest títol.</p>`}
         ${!playTarget && !providers.length ? `<p class="provider-explanation">La reproducció integrada només està disponible per a obres amb drets lliures.</p>` : ''}
-        ${searchLinks ? `<h3>Altres llocs on cercar</h3><div class="episode-list">${searchLinks}</div>` : ''}
       </section>
     `;
 
@@ -888,11 +879,6 @@ async function renderDetail(id, opts) {
     else setSection('inici');
   };
     $('#playBtn')?.addEventListener('click', (e) => openPlayer(e.currentTarget.dataset.episode, title));
-    $('#providersBtn')?.addEventListener('click', e => {
-      e.preventDefault();
-      $('#providers').focus({ preventScroll: true });
-      $('#providers').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
-    });
     $('#detailWatchBtn')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
       const id = btn.dataset.watchDetail;

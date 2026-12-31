@@ -2,6 +2,7 @@ import type Database from 'better-sqlite3';
 import { env } from '../util';
 import * as dbq from '../db';
 import { sync3CatSources } from './sources';
+import { syncNetflixSources } from './netflix';
 
 const BASE = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p';
@@ -283,6 +284,12 @@ export async function runCatalogSync(db: Database.Database): Promise<void> {
       await sync3CatSources(db);
     } catch (e) {
       dbq.setSyncState(db, 'sources_3cat_last_error', String((e as Error).message || e));
+    }
+    try {
+      await syncNetflixSources(db);
+      dbq.setSyncState(db, 'sources_netflix_last_error', '');
+    } catch (e) {
+      dbq.setSyncState(db, 'sources_netflix_last_error', String((e as Error).message || e));
     }
   } catch (e) {
     dbq.setSyncState(db, 'sync_last_error', String((e as Error).message || e));

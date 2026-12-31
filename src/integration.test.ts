@@ -164,7 +164,7 @@ function makeFixture(): void {
 
   // Font pròpia: 3Cat per a la pel·lícula original en català
   db.prepare(
-    "INSERT INTO title_sources (title_id, provider, kind, url) VALUES ('tmdb-movie-1001', '3cat', 'free', 'https://www.3cat.cat/3cat/film-cata/')"
+    "INSERT INTO title_sources (title_id, provider, kind, url) VALUES ('tmdb-movie-1001', '3cat', 'free', 'https://www.3cat.cat/3cat/film-cata/video/1234/')"
   ).run();
   db.close();
 }
@@ -273,9 +273,8 @@ test('GET /api/titles/:id: detall amb providers i playable', async () => {
   const r = await fetch(`${base}/api/titles/tmdb-movie-1002`);
   const d = await json(r);
   assert.equal(r.status, 200);
-  assert.equal(d.providers.length, 2);
-  assert.equal(d.providers[0].name, 'Amazon Prime Video');
-  assert.equal(d.providers[0].kind, 'flatrate');
+  assert.deepEqual(d.providers, []);
+  assert.equal(d.provider_data, undefined);
   assert.equal(d.playable, false);
   assert.equal(d.has_ca, 1);
 });
@@ -295,14 +294,14 @@ test('Fonts pròpies: 3Cat apareix com a proveïdor gratuït amb URL directa', a
   const three = d.providers.find((p: { name: string }) => p.name === '3Cat');
   assert.ok(three);
   assert.equal(three.kind, 'free');
-  assert.equal(three.url, 'https://www.3cat.cat/3cat/film-cata/');
-  // amb font 3Cat → només queda l'enllaç de cerca de FilminCAT
-  assert.equal(d.search_links.length, 1);
-  assert.equal(d.search_links[0].name, 'FilminCAT');
+  assert.equal(three.url, 'https://www.3cat.cat/3cat/film-cata/video/1234/');
+  assert.equal(three.audio, 'ca');
+  assert.equal(three.verified, true);
+  assert.deepEqual(d.search_links, []);
   const r2 = await fetch(`${base}/api/titles/tmdb-movie-1002`);
   const d2 = await json(r2);
-  assert.equal(d2.search_links[0].name, '3Cat');
-  assert.equal(d2.search_links[1].name, 'FilminCAT');
+  assert.deepEqual(d2.search_links, []);
+  assert.deepEqual(d2.providers, []);
 });
 
 test('GET /api/titles/:id: 404 per a inexistents', async () => {

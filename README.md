@@ -22,7 +22,7 @@ Hermes 2 replanteja l'experiència al voltant del descobriment d'obres originals
 - **Catàleg TMDb sincronitzat**: sincronitza les pel·lícules i sèries amb idioma original català, amb títols, sinopsi, pòsters i fons. Es redescobreixen noves obres diàriament i es revisen regularment les fitxes i els proveïdors.
 - **Fitxes retirades de TMDb:** es conserven les dades i llistes personals, s'amaga la disponibilitat antiga i es reintenta la verificació al cap de set dies.
 - **Disponibles a 3Cat:** selecció i pàgina completa de les fonts directes recents, amb cerca de títols sense accents i cap doblatge estranger.
-- **On veure-ho**: cada fitxa diferencia les fonts directes 3Cat amb coincidència fiable, els proveïdors de TMDb de la regió ES (que no confirmen l'idioma de la pista) i les cerques sense disponibilitat confirmada.
+- **On veure-ho**: només enllaços directes verificats a les plataformes amb àudio original en català. La resta de dades són indicis interns, no opcions de visionament.
 - **Reproducció de contingut lliure**: els títols marcats com a `is_free` amb un fitxer local es reprodueixen al reproductor integrat (àudio alternatiu via remux ffmpeg, subtítols incrustats, velocitats, dreceres de teclat...).
 - **Animació:** la preferència d'anime existent es conserva, però mai incorpora obres estrangeres doblades.
 - **Comptes locals**: perfils amb contrasenya (scrypt), llista personal, continuació de reproducció i preferències; sessions de servidor amb cookies HttpOnly i reautenticació en canvis sensibles. Vegeu [seguretat i desplegament](docs/security.md).
@@ -112,6 +112,10 @@ public/
 deploy/
   hermes.service, hermes.conf, backup-db.sh, hermes-backup.{service,timer}
 ```
+
+## Enllaços verificats
+
+Hermes mostra només enllaços directes a fitxes amb àudio català confirmat per la font oficial. Les dades regionals de TMDb no demostren l'idioma o la disponibilitat de l'obra i no es publiquen com a opcions de visionament. El catàleg oficial de 3Cat es comprova diàriament; les fitxes espanyoles concretes de Netflix es revaliden amb títol, any, àudio original i senyals de disponibilitat. Les comprovacions caducades al cap de set dies deixen de mostrar-se. Altres plataformes requereixen fonts equivalents: no es generen enllaços de cerca com si fossin reproduccions.
 
 ## Notes legals
 

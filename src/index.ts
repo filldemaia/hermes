@@ -224,7 +224,7 @@ app.use(express.static(PUBLIC_DIR, { etag: false, maxAge: 0 }));
 
 /** Les rutes locals del reproductor no han de sortir mai de l'API pública. */
 function publicTitle(title: Record<string, unknown>): Record<string, unknown> {
-  const { file_path, ...visible } = title;
+  const { file_path, provider_data, ...visible } = title;
   if (visible.playable || visible.is_free) visible.playable = Boolean(visible.is_free && typeof file_path === 'string' && safeStat(file_path)?.isFile());
   return visible;
 }

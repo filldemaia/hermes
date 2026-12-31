@@ -26,7 +26,20 @@ function searchText(value: unknown): string {
     .replace(/[\u2018\u2019\u02bc]/g, "'");
 }
 
+function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: unknown): number {
+  if (typeof url !== 'string') return 0;
+  if (provider === '3cat' && kind === 'free') {
+    return Number(type === 'movie'
+      ? /^https:\/\/www\.3cat\.cat\/3cat\/[a-z0-9][a-z0-9_-]*\/video\/[1-9][0-9]*\/$/i.test(url)
+      : type === 'series' && /^https:\/\/www\.3cat\.cat\/3cat\/[a-z0-9][0-9a-z_-]*\/$/i.test(url));
+  }
+  return Number(provider === 'netflix' && kind === 'flatrate' &&
+    /^https:\/\/www\.netflix\.com\/es\/title\/[1-9][0-9]*$/.test(url));
+}
+const VERIFIED_SOURCE = "s.updated_at >= datetime('now', '-7 days') AND verified_source(s.provider, t.type, s.kind, s.url) = 1";
+
 export function initSchema(db: Database.Database): void {
+  db.function('verified_source', { deterministic: true }, verifiedSource);
   db.function('search_text', { deterministic: true }, searchText);
   // Migració v1→v2 (condicional, només si hi ha esquema antic centrat en fitxers).
   // El catàleg nou el reconstrueix el sincronitzador TMDb.
@@ -361,8 +374,8 @@ export function listTitles(db: Database.Database, f: TitleFilters): { data: Reco
   // Include all Catalan originals, including works with no poster.
   const where: string[] = ["t.original_language = 'ca'"];
   const params: unknown[] = [];
-  if (f.direct) {
-    where.push(`EXISTS (SELECT 1 FROM title_sources s WHERE s.title_id = t.id AND s.updated_at >= datetime('now', '-7 days')${f.provider ? ' AND s.provider = lower(?)' : ''})`);
+  if (f.direct || f.provider) {
+    where.push(`EXISTS (SELECT 1 FROM title_sources s WHERE s.title_id = t.id AND ${VERIFIED_SOURCE}${f.provider ? ' AND s.provider = lower(?)' : ''})`);
     if (f.provider) params.push(f.provider);
   }
   if (f.type === 'movie' || f.type === 'series') {
@@ -384,10 +397,6 @@ export function listTitles(db: Database.Database, f: TitleFilters): { data: Reco
   if (f.free != null) {
     where.push('t.is_free = ?');
     params.push(f.free ? 1 : 0);
-  }
-  if (f.provider && !f.direct) {
-    where.push("((t.details_missing_at IS NULL AND t.provider_data LIKE ?) OR EXISTS (SELECT 1 FROM title_sources s WHERE s.title_id = t.id AND s.provider = lower(?)))");
-    params.push(`%${f.provider}%`, f.provider);
   }
   if (f.q) {
     where.push("(instr(search_text(t.original_title), ?) > 0 OR instr(search_text(t.catalan_title), ?) > 0)");
@@ -416,9 +425,8 @@ export function getTitle(db: Database.Database, id: string): Record<string, unkn
   const t = db.prepare("SELECT * FROM titles WHERE id = ? AND original_language = 'ca'").get(id) as Record<string, unknown> | undefined;
   if (!t) return null;
   const row = parseRow(t);
-  const displayTitle = String(t.catalan_title || t.original_title || '');
-  row.providers = getProvidersFor(db, id, String(row.provider_data || ''), displayTitle, typeof t.providers_checked_at === 'string' ? t.providers_checked_at : null);
-  row.search_links = getSearchLinksFor(db, id, displayTitle);
+  row.providers = getProvidersFor(db, id);
+  row.search_links = [];
   return row;
 }
 
@@ -442,7 +450,7 @@ export function clearTitleSources(db: Database.Database, provider: string): void
 }
 
 export function sourceStats(db: Database.Database): Record<string, number> {
-  const rows = db.prepare("SELECT s.provider, COUNT(*) AS c FROM title_sources s JOIN titles t ON t.id = s.title_id WHERE t.original_language = 'ca' GROUP BY s.provider").all() as { provider: string; c: number }[];
+  const rows = db.prepare("SELECT s.provider, COUNT(*) AS c FROM title_sources s JOIN titles t ON t.id = s.title_id WHERE t.original_language = 'ca' AND "+VERIFIED_SOURCE+" GROUP BY s.provider").all() as { provider: string; c: number }[];
   const out: Record<string, number> = {};
   for (const r of rows) out[r.provider] = r.c;
   return out;
@@ -451,99 +459,26 @@ export function sourceStats(db: Database.Database): Record<string, number> {
 /** Noms de marca per als proveïdors de fonts pròpies. */
 const SOURCE_NAMES: Record<string, string> = {
   '3cat': '3Cat',
-  'filmincat': 'FilminCAT',
+  'netflix': 'Netflix',
 };
 
-/** URL de cerca dins una plataforma per a un títol. */
-export function providerSearchUrl(provider: string, title: string): string {
-  const q = encodeURIComponent(title);
-  const p = provider.toLowerCase();
-  if (p.includes('3cat') || p.includes('3 cat') || p.includes('ccma')) {
-    return `https://www.3cat.cat/cercador/?text=${q}`;
-  }
-  if (p.includes('filmin')) {
-    return `https://www.filmin.cat/cerca?text=${q}`;
-  }
-  if (p.includes('prime') || p.includes('amazon')) {
-    return `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${q}`;
-  }
-  if (p.includes('netflix')) {
-    return `https://www.netflix.com/search?q=${q}`;
-  }
-  if (p.includes('apple')) {
-    return `https://tv.apple.com/search?term=${q}`;
-  }
-  if (p.includes('disney')) {
-    return `https://www.disneyplus.com/search?q=${q}`;
-  }
-  return '';
-}
-
-/** Proveïdors d'un títol: fonts pròpies (3Cat...) + watch/providers de TMDb. */
-function getProvidersFor(db: Database.Database, titleId: string, providerData: string, displayTitle: string, checkedAt: string | null): ProviderEntry[] {
-  const out: ProviderEntry[] = [];
-  const rows = db.prepare("SELECT provider, kind, url, strftime('%Y-%m-%dT%H:%M:%fZ', updated_at) AS checked_at FROM title_sources WHERE title_id = ?")
-    .all(titleId) as { provider: string; kind: string; url: string; checked_at: string | null }[];
-  for (const r of rows) {
-    out.push({ name: SOURCE_NAMES[r.provider] || r.provider, kind: r.kind === 'free' ? 'free' : r.kind === 'link' ? 'flatrate' : (r.kind as ProviderEntry['kind']), url: r.url, source: r.provider, checked_at: r.checked_at });
-  }
-  const tmdb = parseProviders(providerData);
-  // evitem duplicats pel mateix nom
-  const seen = new Set(out.map((p) => p.name.toLowerCase()));
-  for (const p of tmdb) {
-    if (seen.has(p.name.toLowerCase())) continue;
-    // Els proveïdors coneguts reben un enllaç de cerca directe; la resta, la
-    // pàgina watch de TMDb.
-    const direct = providerSearchUrl(p.name, displayTitle);
-    out.push({ ...p, url: direct || p.url, source: 'tmdb', checked_at: checkedAt });
-  }
-  return out;
-}
-
-/** Enllaços de cerca quan no sabem que hi és (3Cat cercador + FilminCAT). */
-function getSearchLinksFor(db: Database.Database, titleId: string, title: string): { name: string; url: string }[] {
-  const has3cat = !!db.prepare("SELECT 1 FROM title_sources WHERE title_id = ? AND provider = '3cat'").get(titleId);
-  const links: { name: string; url: string }[] = [];
-  const q = encodeURIComponent(title);
-  if (!has3cat) links.push({ name: '3Cat', url: `https://www.3cat.cat/cercador/?text=${q}` });
-  links.push({ name: 'FilminCAT', url: `https://www.filmin.cat/cerca?text=${q}` });
-  return links;
+/** Only recent first-party evidence is exposed as availability. TMDb ES is an internal discovery hint. */
+function getProvidersFor(db: Database.Database, titleId: string): ProviderEntry[] {
+  const rows = db.prepare("SELECT s.provider, s.kind, s.url, strftime('%Y-%m-%dT%H:%M:%fZ', s.updated_at) AS checked_at FROM title_sources s JOIN titles t ON t.id=s.title_id WHERE s.title_id=? AND t.original_language='ca' AND " + VERIFIED_SOURCE + " ORDER BY CASE s.provider WHEN '3cat' THEN 0 ELSE 1 END, s.provider")
+    .all(titleId) as { provider: string; kind: ProviderEntry['kind']; url: string; checked_at: string }[];
+  return rows.map(r => ({ name: SOURCE_NAMES[r.provider], kind: r.kind, url: r.url,
+    source: r.provider, checked_at: r.checked_at, audio: 'ca', verified: true }));
 }
 
 export interface ProviderEntry {
   name: string;
   kind: 'flatrate' | 'rent' | 'buy' | 'free';
-  url: string | null;
-  source?: string;
-  checked_at?: string | null;
+  url: string;
+  source: string;
+  checked_at: string;
+  audio: 'ca';
+  verified: true;
 }
-
-/** Converteix el JSON de watch/providers de TMDb en llista plana per a la UI. */
-export function parseProviders(providerData: string): ProviderEntry[] {
-  if (!providerData) return [];
-  try {
-    const d = JSON.parse(providerData) as {
-      link?: string;
-      flatrate?: { provider_name: string }[];
-      rent?: { provider_name: string }[];
-      buy?: { provider_name: string }[];
-      free?: { provider_name: string }[];
-    };
-    const out: ProviderEntry[] = [];
-    const push = (list: { provider_name: string }[] | undefined, kind: ProviderEntry['kind']) => {
-      for (const p of list || []) out.push({ name: p.provider_name, kind, url: d.link || null });
-    };
-    push(d.flatrate, 'flatrate');
-    push(d.free, 'free');
-    push(d.rent, 'rent');
-    push(d.buy, 'buy');
-    return out;
-  } catch {
-    return [];
-  }
-}
-
-// ── Progrés i "Continua veient" (a nivell de títol) ─────────────────────────
 
 export function getProgress(db: Database.Database, userId: string, titleId: string): ProgressState | null {
   const r = db.prepare("SELECT wp.position_seconds, wp.completed FROM watch_progress wp JOIN titles t ON t.id = wp.title_id WHERE wp.user_id = ? AND wp.title_id = ? AND t.original_language = 'ca'").get(userId, titleId) as

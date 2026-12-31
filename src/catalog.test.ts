@@ -4,6 +4,7 @@ import Database from 'better-sqlite3';
 import * as dbq from './db';
 import { runCatalogSync, syncStatus } from './catalog/sync';
 import { sourceSyncStatus, sync3CatSources } from './catalog/sources';
+import { netflixVerified, syncNetflixSources } from './catalog/netflix';
 
 const STALE = '2020-01-01T00:00:00.000Z';
 const POSTER = 'https://image.tmdb.org/t/p/w500/test.jpg';
@@ -97,11 +98,11 @@ test('descobreix de nou després d’un estat done antic, ignora doblatges i rev
   assert.equal(dbq.getTitle(db, 'tmdb-movie-5'), null);
   assert.equal((db.prepare("SELECT original_language AS language FROM titles WHERE tmdb_id = 5").get() as { language: string }).language, 'pt');
   const providers = dbq.getTitle(db, 'tmdb-series-3')?.providers as dbq.ProviderEntry[];
-  assert.equal(providers.length, 2);
+  assert.equal(providers.length, 1);
   assert.equal(providers[0].source, '3cat');
   assert.ok(providers[0].checked_at);
-  assert.equal(providers[1].source, 'tmdb');
-  assert.ok(providers[1].checked_at);
+  assert.equal(providers[0].audio, 'ca');
+  assert.equal(providers[0].verified, true);
   await runCatalogSync(db);
   assert.equal(discovers, 2); // evitar rescans duplicats durant 24 hores
   dbq.setSyncState(db, 'originals_movie_last_ok', STALE);
@@ -266,4 +267,47 @@ test('a removed TMDb record is deferred, preserves the list, hides old providers
   assert.equal(syncStatus(db).missingDetails, 0);
   assert.ok(dbq.getTitle(db, 'tmdb-movie-401')?.provider_data);
   assert.equal(dbq.countPendingDetails(db), 0);
+});
+
+test('provider filters and detail expose only fresh exact verified source URLs', t => {
+  const db = fixture(t);
+  add(db, 701, 'Verified', 'movie', 'ca', OLD_PROVIDER);
+  add(db, 702, 'Stale', 'series', 'ca', OLD_PROVIDER);
+  add(db, 703, 'Search only', 'movie', 'ca', OLD_PROVIDER);
+  add(db, 704, 'Impostor', 'series', 'ca', OLD_PROVIDER);
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-701',provider:'3cat',kind:'free',url:'https://www.3cat.cat/3cat/film/video/4567/'});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-series-702',provider:'3cat',kind:'free',url:'https://www.3cat.cat/3cat/serie/'});
+  db.prepare("UPDATE title_sources SET updated_at=? WHERE title_id='tmdb-series-702'").run(STALE);
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-703',provider:'3cat',kind:'free',url:'https://www.3cat.cat/cercador/?text=film'});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-series-704',provider:'3cat',kind:'free',url:'https://www.3cat.cat.example.org/3cat/serie/'});
+  for (const id of ['tmdb-series-702','tmdb-movie-703','tmdb-series-704']) assert.deepEqual(dbq.getTitle(db,id)?.providers,[]);
+  assert.equal(dbq.listTitles(db,{provider:'Netflix',page:1,limit:20}).total,0);
+  assert.equal(dbq.listTitles(db,{provider:'3cat',page:1,limit:20}).total,1);
+  assert.equal(dbq.listTitles(db,{direct:true,page:1,limit:20}).total,1);
+  assert.deepEqual(dbq.sourceStats(db),{'3cat':1});
+});
+test('Netflix requires exact heading and year, original audio, availability, not subtitles', () => {
+  const card='<h1>Casa en flames</h1><li>2024</li><div aria-label="Suscr\u00edbete a Netflix o reactiva tu suscripci\u00f3n."></div><h4>Audio</h4><span>Catal\u00e1n [V.O.] y Espa\u00f1ol</span>';
+  assert.ok(netflixVerified(card,'Casa en flames',2024));
+  assert.equal(netflixVerified(card,'Different',2024),false);
+  assert.equal(netflixVerified(card,'Casa en flames',2020),false);
+  assert.equal(netflixVerified(card.replace('<h4>Audio','<h4>Subt\u00edtulos'),'Casa en flames',2024),false);
+  assert.equal(netflixVerified(card+'Este t\u00edtulo no puede verse en tu pa\u00eds','Casa en flames',2024),false);
+  assert.equal(netflixVerified(card.replace('[V.O.]',''),'Casa en flames',2024),false);
+});
+test('Netflix sync removes a verified link as soon as the platform reports unavailable', async t => {
+  const db=fixture(t);
+  add(db,1218193,'Casa en flames');
+  db.prepare("UPDATE titles SET year=2024 WHERE tmdb_id=1218193").run();
+  let missing=false;
+  mocked(t,url=>{
+    const response=new Response('<h1>Casa en flames</h1><li>2024</li><div aria-label="Suscr\u00edbete a Netflix o reactiva tu suscripci\u00f3n."></div><h4>Audio</h4><span>Catal\u00e1n [V.O.]</span>'+ (missing?'no puede verse en tu pa\u00eds':''));
+    Object.defineProperty(response,'url',{value:url.href});
+    return response;
+  });
+  await syncNetflixSources(db);
+  assert.equal((dbq.getTitle(db,'tmdb-movie-1218193')?.providers as dbq.ProviderEntry[])[0].url,'https://www.netflix.com/es/title/81698637');
+  missing=true;
+  await syncNetflixSources(db);
+  assert.deepEqual(dbq.getTitle(db,'tmdb-movie-1218193')?.providers,[]);
 });

@@ -8,8 +8,7 @@ import * as dbq from '../db';
  *
  * - 3Cat: catàleg complet (pel·lícules + sèries) incrustat al __NEXT_DATA__
  *   de les pàgines tot-cataleg. Només s'enllacen coincidències amb originals catalans.
- * - FilminCAT: bloqueja peticions automatitzades (403) → de moment només
- *   enllaç de cerca per títol (el genera getTitle via search_links).
+ * - Altres plataformes: no es publiquen cerques ni disponibilitat sense confirmar l'idioma.
  */
 
 const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
@@ -198,6 +197,7 @@ export function sourceSyncStatus(db: Database.Database): Record<string, unknown>
     last3CatOk: dbq.getSyncState(db, 'sources_3cat_last_ok'),
     last3CatError: dbq.getSyncState(db, 'sources_3cat_last_error') || null,
     stats3Cat: JSON.parse(dbq.getSyncState(db, 'sources_3cat_stats') || '{}'),
+    lastNetflixError: dbq.getSyncState(db, 'sources_netflix_last_error') || null,
     counts: dbq.sourceStats(db),
   };
 }
