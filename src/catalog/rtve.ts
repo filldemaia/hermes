@@ -8,6 +8,10 @@ type Candidate = {
 
 // Individually reviewed official edition URLs, not search results or recommendations.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-307724","year":2025,"type":"series","name":"Cuina Brutal","path":"cuina-brutal/","programmeId":1001529},
+  {"titleId":"tmdb-movie-1710698","year":2025,"type":"movie","name":"De Badalona a Brooklyn","path":"docu2/badalona-brooklyn-jordi-fernandez/16987985/","assetId":16987985,"minDurationSeconds":3400},
+  {"titleId":"tmdb-series-308995","year":2025,"type":"series","name":"De cara a barraca","path":"de-cara-a-barraca/","programmeId":1001536},
+
   {"titleId":"tmdb-movie-622086","year":2019,"type":"movie","name":"Cinema Mon Amour","path":"especials-en-catala/especial-tve-catalunya-cinema-mon-amour/5556744/","assetId":5556744,"minDurationSeconds":3000},
 
   {"titleId":"tmdb-series-342005","year":2026,"type":"series","name":"Catalunya fantàstica","path":"catalunya-fantastica/","programmeId":1031247},
