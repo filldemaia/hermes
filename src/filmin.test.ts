@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FILMIN_CANDIDATES, filminVerification, goitaVerification } from './catalog/filmin';
-const [c,b]=FILMIN_CANDIDATES;
+const c=FILMIN_CANDIDATES.find(x=>x.tmdbId===1442211)!;
+const b=FILMIN_CANDIDATES.find(x=>x.tmdbId===1323762)!;
 const now=Date.parse('2026-12-31T12:00:00+01:00');
 const row=(url:string,provider='Filmin',audio='Àudio i subtítols en català',updated='31 de desembre de 2026 a les 11:00',expires='18 de juny de 2028',stock='InStock')=>`
 <div class="movie-details-prime" itemprop="offers"><meta itemprop="offeredBy" content="${provider}"/>
@@ -54,4 +55,10 @@ test('short-film path is accepted only when the exact Goita offer links to it',(
   assert.equal(goitaVerification(wrap(short,row(short.directUrl)),short,now),'verified');
   assert.equal(goitaVerification(wrap(short,row('https://www.filmin.cat/pelicula/ca-nostra')),short,now),'negative');
   assert.equal(filminVerification(direct(short),short),'verified');
+});
+test('Desgana exact short-film offer',()=>{
+ const film=FILMIN_CANDIDATES.find(x=>x.tmdbId===1029800)!;
+ assert.equal(goitaVerification(wrap(film,row(film.directUrl)),film,now),'verified');
+ assert.equal(goitaVerification(wrap(film,row('https://www.filmin.cat/pelicula/desgana')),film,now),'negative');
+ assert.equal(filminVerification(direct(film),film),'verified');
 });

@@ -8,6 +8,7 @@ type Candidate = {
 
 // Individually reviewed official edition URLs, not search results or recommendations.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-325062","year":1979,"type":"series","name":"Doctor Caparrós, medicina general","path":"doctor-caparros-medicina-general/","programmeId":59291},
   {"titleId":"tmdb-series-307724","year":2025,"type":"series","name":"Cuina Brutal","path":"cuina-brutal/","programmeId":1001529},
   {"titleId":"tmdb-movie-1710698","year":2025,"type":"movie","name":"De Badalona a Brooklyn","path":"docu2/badalona-brooklyn-jordi-fernandez/16987985/","assetId":16987985,"minDurationSeconds":3400},
   {"titleId":"tmdb-series-308995","year":2025,"type":"series","name":"De cara a barraca","path":"de-cara-a-barraca/","programmeId":1001536},

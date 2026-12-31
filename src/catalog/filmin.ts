@@ -6,6 +6,7 @@ export type FilminCandidate = {
 };
 
 export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
+  {"titleId":"tmdb-movie-1029800","tmdbId":1029800,"slug":"desgana","year":2020,"title":"Desgana","directUrl":"https://www.filmin.cat/curt/desgana","goitaOfferUrl":"https://www.filmin.cat/curt/desgana","directTitles":["Desgana, veure ara a Filmincat","Desgana | Filmin"]},
   { titleId:'tmdb-movie-1442211', tmdbId:1442211, slug:'balandrau-vent-salvatge', year:2026,
     title:'Balandrau, vent salvatge',
     directUrl:'https://www.filmin.cat/pelicula/balandrau-vent-salvatge',

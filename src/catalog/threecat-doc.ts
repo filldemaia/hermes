@@ -9,6 +9,15 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-1468308","year":2025,"type":"movie","name":"Des del silenci: Els garrotxins als camps nazis","slug":"des-del-silenci-els-garrotxins-als-camps-nazis","assetId":6336697},
+  {"titleId":"tmdb-movie-888737","year":2020,"type":"movie","name":"Dibuixant Max","slug":"dibuixant-max","assetId":6101412},
+  {"titleId":"tmdb-movie-1353925","year":2023,"type":"movie","name":"Dilluns","slug":"dilluns","assetId":6299061},
+  {"titleId":"tmdb-movie-1402203","year":2024,"type":"movie","name":"Dones de la ràdio","slug":"dones-de-la-radio","assetId":6329495},
+  {"titleId":"tmdb-movie-1765334","year":2026,"type":"movie","name":"Dones de ràdio","slug":"dones-de-radio","assetId":6422908},
+  {"titleId":"tmdb-movie-1323662","year":2021,"type":"movie","name":"Dones i economies transformadores al Marroc","slug":"dones-i-economies-transformadores-al-marroc","assetId":6131666},
+  {"titleId":"tmdb-series-278485","year":2023,"type":"series","name":"Dèficit d'atenció","slug":"deficit-datencio","assetId":68756},
+  {"titleId":"tmdb-series-341703","year":2026,"type":"series","name":"Diari d'un actor","slug":"diari-d-un-actor","assetId":77276},
+  {"titleId":"tmdb-series-302157","year":2025,"type":"series","name":"Diaris fotogràfics","slug":"diaris-fotografics","assetId":74536},
   {"titleId":"tmdb-series-84904","year":2000,"type":"series","name":"Crims, la sèrie","slug":"crims-la-serie","assetId":154627728},
   {"titleId":"tmdb-series-256543","year":2024,"type":"series","name":"Cuina com puguis","slug":"cuina-com-puguis","assetId":70536},
   {"titleId":"tmdb-series-295484","year":2023,"type":"series","name":"Cuina salvatge","slug":"cuina-salvatge","assetId":67176},
