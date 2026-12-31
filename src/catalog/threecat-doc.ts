@@ -9,6 +9,12 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-279007","year":2025,"type":"series","name":"Net i polit","slug":"net-i-polit","assetId":74836,"minDurationSeconds":2500},
+  {"titleId":"tmdb-series-297124","year":2021,"type":"series","name":"Nexes","slug":"nexes","assetId":62096,"minDurationSeconds":6000},
+  {"titleId":"tmdb-series-280027","year":2020,"type":"series","name":"Nit de nits","slug":"nit-de-nits","assetId":62076,"minDurationSeconds":2000,"pinnedEpisode":{"id":6076024,"slug":"un-conte-de-nadal"}},
+  {"titleId":"tmdb-series-255435","year":2022,"type":"series","name":"Nit de Reis","slug":"cavalcada-reis","assetId":63796,"minDurationSeconds":6500,"allowSx3Alias":true,"pinnedEpisode":{"id":6137609,"slug":"nit-de-reis-2022"}},
+  {"titleId":"tmdb-series-271490","year":2024,"type":"series","name":"Nivell extra","slug":"nivell-extra","assetId":71976,"minDurationSeconds":1400},
+  {"titleId":"tmdb-movie-1751146","year":2026,"type":"movie","name":"No name Ceuta","slug":"no-name-ceuta","assetId":6419590,"minDurationSeconds":2000},
   {"titleId":"tmdb-movie-1199683","year":2023,"type":"movie","name":"Màqkina. Història d'una subcultura","slug":"maqkina-historia-duna-subcultura","assetId":6345846,"minDurationSeconds":3950},
   {"titleId":"tmdb-movie-316706","year":2014,"type":"movie","name":"Marcats per Tito","slug":"marcats-per-tito","assetId":5417172,"minDurationSeconds":2600},
   {"titleId":"tmdb-series-261504","year":2017,"type":"series","name":"Marcians","slug":"marcians","assetId":56597,"minDurationSeconds":900},

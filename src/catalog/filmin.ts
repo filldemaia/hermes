@@ -6,6 +6,8 @@ export type FilminCandidate = {
 };
 
 export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
+  {"titleId":"tmdb-movie-698797","tmdbId":698797,"year":2020,"slug":"ni-oblit-ni-perdo","title":"Ni oblit ni perdó","directUrl":"https://www.filmin.cat/curt/ni-oblit-ni-perdo","goitaOfferUrl":"https://www.filmin.cat/curt/ni-oblit-ni-perdo","directTitles":["Ni oblit ni perdó, veure ara a Filmincat","Ni oblit ni perdó | Filmin"]},
+  {"titleId":"tmdb-movie-1275855","tmdbId":1275855,"year":2023,"slug":"niuada","title":"Niuada","directUrl":"https://www.filmin.cat/curt/niuada","goitaOfferUrl":"https://www.filmin.cat/curt/niuada","directTitles":["Niuada, veure ara a Filmincat","Niuada | Filmin"]},
   {"titleId":"tmdb-movie-1001682","tmdbId":1001682,"slug":"margalida","year":2022,"title":"Margalida","directUrl":"https://www.filmin.cat/pelicula/margalida","goitaOfferUrl":"https://www.filmin.cat/pelicula/margalida","directTitles":["Margalida, veure ara a Filmincat","Margalida | Filmin"]},
   {"titleId":"tmdb-movie-577501","tmdbId":577501,"year":2019,"slug":"milicianes","title":"Milicianes","directUrl":"https://www.filmin.cat/pelicula/milicianes","goitaOfferUrl":"https://www.filmin.cat/pelicula/milicianes","directTitles":["Milicianes, veure ara a Filmincat","Milicianes | Filmin"]},
   {"titleId":"tmdb-movie-1193096","tmdbId":1193096,"year":2023,"slug":"millor-la-llengua","title":"Millor la llengua","directUrl":"https://www.filmin.cat/curt/millor-la-llengua","goitaOfferUrl":"https://www.filmin.cat/curt/millor-la-llengua","directTitles":["Millor la llengua, veure ara a Filmincat","Millor la llengua | Filmin"]},
