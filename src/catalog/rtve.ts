@@ -29,8 +29,9 @@ export const RTVE_1341: readonly Candidate[] = [{"titleId":"tmdb-series-335854",
 export const RTVE_TIETA: Candidate = {"titleId":"tmdb-series-335831","year":1980,"type":"series","name":"Les nits de la tieta Rosa","path":"les-nits-de-la-tieta-rosa/","programmeId":118210,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1500};
 export const RTVE_MAMARAZZIS: Candidate = {"titleId":"tmdb-series-307718","year":2025,"type":"series","name":"Mamarazzis pop & cor","path":"mamarazzis-pop-cor/","programmeId":1001551,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":3000};
 export const RTVE_MARE_I_FILL: Candidate = {"titleId":"tmdb-series-335792","year":1980,"type":"series","name":"Mare i fill, societat limitada","path":"mare-i-fill-societat-limitada/","programmeId":59293,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1450};
+export const RTVE_MARTA: Candidate = {"titleId":"tmdb-series-336641","year":1984,"type":"series","name":"Marta sempre, Marta tothora","path":"marta-sempre-marta-tothora/","programmeId":131810,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":2700};
 const CANDIDATES: readonly Candidate[] = [
-  ...RTVE_1321, ...RTVE_1341, RTVE_TIETA, RTVE_MAMARAZZIS, RTVE_MARE_I_FILL,
+  ...RTVE_1321, ...RTVE_1341, RTVE_TIETA, RTVE_MAMARAZZIS, RTVE_MARE_I_FILL, RTVE_MARTA,
   RTVE_BOSNIA, ...RTVE_1121, ...RTVE_1201, RTVE_CLAROR,
   RTVE_I_ARA_QUE, RTVE_JAVIER_CERCAS,
   RTVE_HISTORIES_CREU,
