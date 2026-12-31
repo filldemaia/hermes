@@ -1,3 +1,4 @@
+import { mubiVerified, syncMubiSources } from "./catalog/mubi";
 import { rtveVerified, syncRtveSources } from "./catalog/rtve";
 import { appleOffer, appleCatalanAudio } from './catalog/apple';
 import { test, type TestContext } from 'node:test';
@@ -395,4 +396,54 @@ test('RTVE revalidates the exact mapped edition and removes it if the language c
   language='Castellano';
   await syncRtveSources(db);
   assert.deepEqual(dbq.getTitle(db,'tmdb-movie-436828')?.providers,[]);
+});
+
+test('MUBI verifies current Spain catalogue, precise edition and actual original Catalan audio',()=>{
+  const candidate={filmId:165181,slug:'summer-1993-2017',originalTitle:'Estiu 1993',year:2017};
+  const edition={film_id:165181,availability:'live',available_at:'2026-09-24T22:00:00Z',availability_ends_at:'2028-03-24T23:00:00Z',expires_at:'2028-03-25T11:00:00Z',offered:[{type:'catalogue'}],playback_languages:{audio_options:['Catalán (Original)','Español (Europa)'],original_audio_language:'Catalán',media_options:{duration:5721}}};
+  const card=(c:unknown=edition,country='ES',year=2017)=>'<script id="__NEXT_DATA__" type="application/json">'+JSON.stringify({props:{httpContext:{'Client-Country':country},pageProps:{initFilm:{id:165181,slug:candidate.slug,original_title:candidate.originalTitle,year,consumable:c}}}})+'</script>';
+  const now=Date.parse('2026-12-31');
+  assert.equal(mubiVerified(card(),candidate,now),true);
+  assert.equal(mubiVerified(card(null),candidate,now),false);
+  assert.equal(mubiVerified(card(edition,'US'),candidate,now),false);
+  assert.equal(mubiVerified(card(edition,'ES',2018),candidate,now),false);
+  assert.equal(mubiVerified(card({...edition,availability:'upcoming'}),candidate,now),false);
+  assert.equal(mubiVerified(card({...edition,availability_ends_at:'2026-12-30'}),candidate,now),false);
+  assert.equal(mubiVerified(card({...edition,offered:[]}),candidate,now),false);
+  assert.equal(mubiVerified(card({...edition,playback_languages:{...edition.playback_languages,audio_options:['Español'],subtitle_options:['Catalán']}}),candidate,now),false);
+  assert.equal(mubiVerified(card({...edition,playback_languages:{...edition.playback_languages,media_options:{duration:120}}}),candidate,now),false);
+});
+
+test('MUBI provider accepts exact Spain film URL only',t=>{
+  const db=fixture(t);
+  add(db,990,'Film');
+  add(db,991,'Other region');
+  add(db,992,'Search');
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-990',provider:'mubi',kind:'flatrate',url:'https://mubi.com/es/es/films/film'});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-991',provider:'mubi',kind:'flatrate',url:'https://mubi.com/es/us/films/film'});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-992',provider:'mubi',kind:'flatrate',url:'https://mubi.com/es/es/showing'});
+  assert.equal(dbq.listTitles(db,{provider:'mubi',page:1,limit:20}).total,1);
+  assert.deepEqual(dbq.sourceStats(db),{mubi:1});
+  assert.equal((dbq.getTitle(db,'tmdb-movie-990')?.providers as dbq.ProviderEntry[])[0].name,'MUBI');
+});
+
+test('MUBI sync withdraws expired or unavailable titles and ignores a non-original catalogue entry',async t=>{
+  const db=fixture(t);
+  add(db,438634,'Estiu 1993');
+  add(db,575440,'Els dies que vindran','movie','es');
+  db.prepare("UPDATE titles SET year=2017 WHERE id='tmdb-movie-438634'").run();
+  db.prepare("UPDATE titles SET year=2019 WHERE id='tmdb-movie-575440'").run();
+  const url='https://mubi.com/es/es/films/summer-1993-2017';
+  let active=true;
+  mocked(t,u=>{
+    assert.equal(u.href,url);
+    const film={id:165181,slug:'summer-1993-2017',original_title:'Estiu 1993',year:2017,consumable:active?{film_id:165181,availability:'live',available_at:'2020-01-01',availability_ends_at:'2099-01-01',expires_at:'2099-01-02',offered:[{type:'catalogue'}],playback_languages:{audio_options:['Catalán (Original)'],original_audio_language:'Catalán',media_options:{duration:5721}}}:null};
+    const r=new Response('<script id="__NEXT_DATA__" type="application/json">'+JSON.stringify({props:{httpContext:{'Client-Country':'ES'},pageProps:{initFilm:film}}})+'</script>');
+    Object.defineProperty(r,'url',{value:url}); return r;
+  });
+  await syncMubiSources(db);
+  assert.equal((dbq.getTitle(db,'tmdb-movie-438634')?.providers as dbq.ProviderEntry[])[0].url,url);
+  active=false;
+  await syncMubiSources(db);
+  assert.deepEqual(dbq.getTitle(db,'tmdb-movie-438634')?.providers,[]);
 });

@@ -86,3 +86,13 @@ The following precise pages had contradictory or non-Catalan technical language 
 No exact current full-title page with corroborated Catalan availability was found for Sota el sofà, Les distàncies (2025), La portentosa vida del pare Vicent, Tres dies amb la família, Tots volem el millor per a ella or El crèdit. These remain unverified.
 
 Official collection: [Sèries i cinema en català](https://www.rtve.es/play/colecciones/play-catalunya-series-i-cinema-en-catala/486/). Membership in a collection, a Spanish/catalan title translation, the VO badge, or a subtitle designation alone never qualifies a link. The exact edition links above passed the parser against live HTML; all local automated tests passed before submission. No media or subtitle tracks were downloaded.
+
+## MUBI (Spain)
+
+Eleven exact title pages were individually checked. Three positive editions have an active subscription catalogue offer and explicit `Catalán (Original)` audio in the public title-page metadata, with Spain as the actual catalogue country and future availability/expiry timestamps:
+
+- [Estiu 1993 (2017)](https://mubi.com/es/es/films/summer-1993-2017), MUBI 165181.
+- [Els dies que vindran (2019)](https://mubi.com/es/es/films/the-days-to-come), MUBI 226007.
+- [Creatura (2023)](https://mubi.com/es/es/films/creatura-2023), MUBI 372138.
+
+Eight exact pages had no active full-film offer in the Spain catalogue: Alcarràs, Suro, Sis dies corrents, La amiga de mi amiga, La propera pell, Honor de cavalleria, El mar, La Joia: Bad Gyal. The existence of a MUBI database page (or availability in another country) is not sufficient. None of these links is advertised. No media was downloaded and subscription playback was not performed. Revalidation uses the public HTML of each exact film page only.

@@ -36,6 +36,8 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
   if (provider === 'rtve' && kind === 'free') return Number(type === 'movie'
     ? /^https:\/\/www\.rtve\.es\/play\/videos\/[a-z0-9-]+\/[a-z0-9-]+\/[1-9][0-9]*\/$/.test(url)
     : type === 'series' && /^https:\/\/www\.rtve\.es\/play\/videos\/[a-z0-9-]+\/$/.test(url));
+  if (provider === 'mubi') return Number(type === 'movie' && kind === 'flatrate' &&
+    /^https:\/\/mubi\.com\/es\/es\/films\/[a-z0-9-]+$/.test(url));
   if (provider === 'apple') return Number(type === 'movie' && (kind === 'rent' || kind === 'buy') &&
     /^https:\/\/tv\.apple\.com\/es\/movie\/[a-z0-9-]+\/umc\.cmc\.[a-z0-9]+\?playableId=tvs\.sbd\.9001:[1-9][0-9]*$/.test(url));
   return Number(provider === 'netflix' && kind === 'flatrate' &&
@@ -467,6 +469,7 @@ const SOURCE_NAMES: Record<string, string> = {
   'netflix': 'Netflix',
   'apple': 'Apple TV Store',
   'rtve': 'RTVE Play',
+  'mubi': 'MUBI',
 };
 
 /** Only recent first-party evidence is exposed as availability. TMDb ES is an internal discovery hint. */
