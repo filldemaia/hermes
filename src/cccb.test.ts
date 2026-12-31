@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CCCB_CANDIDATE as c, cccbVideoVerified, syncCccbSources } from './catalog/cccb';
 
-const page='<html><head><link rel="canonical" href="'+c.url+'"></head><body><h1>El bon auguri</h1><p>El bon auguri / Espanya / 2024 / 13’ 40" / Ficció / Català</p><div>Versió original: Català</div><div>Idioma VO <span>Català</span></div><iframe src="'+c.iframe+'" allowfullscreen></iframe><iframe hidden src="https://www.googletagmanager.com/ns.html"></iframe></body></html>';
+const page='<html><head><link rel="canonical" href="'+c.url+'"></head><body><h1>El bon auguri</h1><p>El bon auguri / Espanya / 2024 / 13’ 40" / Ficció / Català</p><div>Versió original: Català</div><label for="video-lang-select">Idioma</label><select class="js-video-select d-block" name="video-lang-select" id="video-lang-select" aria-hidden="true"><option value="'+c.iframe+'">VO Català SUB Català, Castellà, Anglès</option></select><div class="featured-video-card-video"><div class="video-container" aria-hidden="true"><iframe src="'+c.iframe+'" allowfullscreen></iframe></div></div><iframe hidden src="https://www.googletagmanager.com/ns.html"></iframe></body></html>';
 test('CCCB verifies exact full film and Catalan original',()=>assert.equal(cccbVideoVerified(page,c.url),true));
 test('CCCB rejects wrong title, year, duration, audio, canonical and iframe',()=>{
  for(const bad of [
@@ -12,7 +12,15 @@ test('CCCB rejects wrong title, year, duration, audio, canonical and iframe',()=
  page.replace('2024','2025'),
  page.replace('13’ 40','01’ 20'),
  page.replace('Versió original: Català','Versió original: Castellà'),
- page.replace('Idioma VO','Subtítols'),
+ page.replace('VO Català SUB','VO Castellà SUB'),
+ page.replace('js-video-select d-block','unrelated'),
+ page.replace('video-container','unrelated'),
+ page.replace('id="video-lang-select"','id="other"'),
+ page.replace('name="video-lang-select"','name="other"'),
+ page.replace('<iframe src','<iframe aria-hidden="true" src'),
+ page.replace('class="video-container"','hidden class="video-container"'),
+ page.replace('class="js-video-select','style="display:none" class="js-video-select'),
+ page.replace('option value="'+c.iframe,'option value="https://player.vimeo.com/video/123'),
  page.replace(c.url,c.url+'/'),
  page.replace(c.iframe,'https://player.vimeo.com/video/123'),
  page.replace('allowfullscreen',''),

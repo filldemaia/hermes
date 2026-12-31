@@ -22,7 +22,7 @@ function attrs(tag: string): Record<string,string> {
     out[m[1].toLowerCase()]=decode(m[2]??m[3]??m[4]??'');
   return out;
 }
-const hidden=(a:Record<string,string>)=>'hidden' in a||'inert' in a||a['aria-hidden']==='true'||/display\s*:\s*none|visibility\s*:\s*hidden/i.test(a.style??'');
+const hidden=(a:Record<string,string>,allowAria=false)=>'hidden' in a||'inert' in a||(!allowAria&&a['aria-hidden']==='true')||/display\s*:\s*none|visibility\s*:\s*hidden/i.test(a.style??'');
 const voids=new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
 const unavailable=/no (?:està|es troba|és) disponible|ja no es pot (?:veure|reproduir)|(?:vídeo|contingut) (?:caducat|retirat|no disponible)|no disponible (?:a|al|en)|no es pot reproduir|video (?:is )?(?:unavailable|not available)|not available in your|ha caducat|ha expirat/i;
 function normalize(s:string):string{return decode(s).replace(/\s+/g,' ').trim();}
@@ -33,9 +33,9 @@ export function cccbVideoVerified(html:string,responseUrl:string):boolean{
   const source=html.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
   const canonical=[...source.matchAll(/<link\b[^>]*>/gi)].map(m=>attrs(m[0])).filter(a=>a.rel?.toLowerCase()==='canonical');
   if(canonical.length!==1||canonical[0].href!==c.url)return false;
-  const stack:{name:string;hidden:boolean}[]=[];
+  const stack:{name:string;hidden:boolean;attrs:Record<string,string>}[]=[];
   const h1:string[]=[];
-  let content='',heading='',frames=0;
+  let content='',heading='',frames=0,optionText='',languageMatches=0;
   for(const m of source.matchAll(/<\/?[a-z][^>]*>|[^<]+/gi)){
     const token=m[0];
     if(token.startsWith('<')){
@@ -47,24 +47,34 @@ export function cccbVideoVerified(html:string,responseUrl:string):boolean{
         while(idx>=0&&stack[idx].name!==name)idx--;
         if(idx!==-1){
           if(name==='h1'&&!stack[idx].hidden)h1.push(normalize(heading));
+          if(name==='option'&&!stack[idx].hidden&&stack[idx].attrs.value===c.iframe&&stack.slice(0,idx).some(e=>e.name==='select'&&e.attrs.id==='video-lang-select'&&e.attrs.name==='video-lang-select'&&e.attrs.class?.split(/\s+/).includes('js-video-select'))&&/^VO Català(?: SUB |$)/.test(normalize(optionText)))languageMatches++;
           stack.splice(idx);
         }
         continue;
       }
-      const a=attrs(token),invisible=!!stack.at(-1)?.hidden||hidden(a)||name==='head';
+      const a=attrs(token);
+      // CCCB uses accessibility-only aria-hidden on its enhanced native select
+      // and the video-container; neither is visually hidden. Limit the exception
+      // to these exact first-party structures, not arbitrary ancestors or assets.
+      const classes=a.class?.split(/\s+/)??[];
+      const officialControl=name==='select'&&a.id==='video-lang-select'&&a.name==='video-lang-select'&&classes.includes('js-video-select');
+      const officialContainer=name==='div'&&classes.includes('video-container')&&stack.some(e=>e.attrs.class?.split(/\s+/).includes('featured-video-card-video'));
+      const invisible=!!stack.at(-1)?.hidden||hidden(a,officialControl||officialContainer)||name==='head';
       if(name==='h1'&&!invisible)heading='';
-      if(name==='iframe'&&!invisible&&a.src===c.iframe&&'allowfullscreen' in a)frames++;
-      if(!voids.has(name)&&!token.endsWith('/>'))stack.push({name,hidden:invisible});
+      if(name==='option'&&!invisible)optionText='';
+      if(name==='iframe'&&!invisible&&a.src===c.iframe&&'allowfullscreen' in a&&stack.some(e=>e.name==='div'&&e.attrs.class?.split(/\s+/).includes('video-container')))frames++;
+      if(!voids.has(name)&&!token.endsWith('/>'))stack.push({name,hidden:invisible,attrs:a});
     }else if(!stack.at(-1)?.hidden){
       content+=' '+token;
       if(stack.some(e=>e.name==='h1'))heading+=' '+token;
+      if(stack.some(e=>e.name==='option'))optionText+=' '+token;
     }
   }
   const visible=normalize(content);
   return h1.length===1&&h1[0]===c.title&&frames===1
     && /El bon auguri\s*\/\s*Espanya\s*\/\s*2024\s*\/\s*13\s*['’′]\s*40\s*["”″]/.test(visible)
     && /Versió original\s*:\s*Català(?=\W|$)/.test(visible)
-    && /Idioma\s+VO\s*:?\s*Català(?=\W|$)/.test(visible)
+    && languageMatches===1
     && !unavailable.test(visible);
 }
 
