@@ -747,3 +747,24 @@ test('3Cat targeted follow-up registers ten individually audited candidates with
     assert.equal(documentaryVideoVerified(page(canonical,[short]),ep,6342611,undefined,new Date(),73596,{allowSx3Alias:true}),false);
     assert.equal(documentaryVideoVerified(page(canonical,[short]),ep,6342611,undefined,new Date(),77096,{allowSx3Alias:true,minDurationSeconds:30}),false);
   });
+
+  test('3Cat 781-840 audit accepts exact current full works and protects short-expiry and original-language holds',async()=>{
+    const {documentaryCandidateIds,documentaryVideoVerified,documentaryEpisode}=await import('./catalog/threecat-doc');
+    for(const id of ["tmdb-series-289467","tmdb-series-291210","tmdb-series-334199","tmdb-movie-1711015","tmdb-series-271405","tmdb-series-244637","tmdb-movie-1297012","tmdb-movie-1781081","tmdb-series-270876","tmdb-series-270470","tmdb-series-261068"]) assert.ok(documentaryCandidateIds.has(id),id);
+    for(const id of ['tmdb-movie-866206','tmdb-movie-1726523','tmdb-series-59133']) assert.equal(documentaryCandidateIds.has(id),false,id);
+    const page=(url:string,layout:unknown,mappingProgramaSlug?:unknown)=>'<link rel="canonical" href="'+url+'"><script id="__NEXT_DATA__">'+JSON.stringify({props:{pageProps:{layout,mappingProgramaSlug}}})+'</script>';
+    const url='https://www.3cat.cat/3cat/escape-room/video/6227240/';
+    const asset={id:6227240,titol:'Escape Room',tipologia:'DTY_VIDEO_MM',state:'PUB',directe:false,video:'asset',durada:'01:29:43:24',idiomes:[{id:'PU_CATALA'}],dataCaducitat:'01/01/2027 23:59:59',endPubDate:'01/01/2027 23:59:59'};
+    assert.equal(documentaryVideoVerified(page(url,[asset]),url,6227240,asset.titol,new Date('2026-12-31T12:00Z'),undefined,{minDurationSeconds:5100}),true);
+    assert.equal(documentaryVideoVerified(page(url,[asset]),url,6227240,asset.titol,new Date('2027-01-01T12:00Z'),undefined,{minDurationSeconds:5100}),false);
+    assert.equal(documentaryVideoVerified(page(url,[{...asset,id:6227241}]),url,6227240,asset.titol,new Date('2026-12-31T12:00Z')),false);
+    const programme='https://www.3cat.cat/3cat/escolta-el-teu-cos/';
+    const ep='https://www.3cat.cat/3cat/t1xc1-prrrrrrt-per-que-ens-tirem-pets/video/6297196/';
+    const canonical=ep.replace('/3cat/','/tv3/sx3/');
+    const p=page(programme,[{nomPrograma:'Escolta el teu cos'},{programaId:71076,tipologia:'DTY_VIDEO_MM',nombonic:'t1xc1-prrrrrrt-per-que-ens-tirem-pets',linkId:6297196}],{id:71076});
+    assert.deepEqual(documentaryEpisode(p,programme,71076,'Escolta el teu cos'),{url:ep,id:6297196});
+    const short={...asset,id:6297196,titol:'T1xC1',durada:'00:09:25:12',programa:'71076',dataCaducitat:'',endPubDate:''};
+    assert.equal(documentaryVideoVerified(page(canonical,[short]),ep,6297196,undefined,new Date(),71076,{allowSx3Alias:true,minDurationSeconds:420}),true);
+    assert.equal(documentaryVideoVerified(page(canonical,[short]),ep,6297196,undefined,new Date(),71076),false);
+    assert.equal(documentaryVideoVerified(page(canonical,[short]),ep,6297196,undefined,new Date(),73596,{allowSx3Alias:true,minDurationSeconds:420}),false);
+  });

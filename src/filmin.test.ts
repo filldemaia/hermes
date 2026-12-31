@@ -106,3 +106,19 @@ test('reviewed 721–780 Filmin sources require exact identity, dates, path and 
     assert.equal(filminVerification(direct(film).replace(film.directUrl,film.directUrl+'-other'),film),'unrecognized');
   }
 });
+
+
+test('reviewed 781–840 Filmin offers exact identities, paths, date and Catalan audio',()=>{
+ for(const entry of [{"id":1174487,"expiry":"31 de desembre de 2031"},{"id":920392,"expiry":"31 de desembre de 2031"},{"id":1437662,"expiry":"11 de setembre de 2029"},{"id":880524,"expiry":"22 de juny de 2027"}]){
+ const film=FILMIN_CANDIDATES.find(x=>x.tmdbId===entry.id)!;
+ assert.ok(film);
+ const good=row(film.directUrl,'Filmin','Àudio en català','31 de desembre de 2026 a les 11:00',entry.expiry);
+ assert.equal(goitaVerification(wrap(film,good),film,now),'verified');
+ assert.equal(filminVerification(direct(film),film),'verified');
+ assert.equal(goitaVerification(wrap(film,row(film.directUrl,'Filmin','Subtítols en català')),film,now),'negative');
+ assert.equal(goitaVerification(wrap(film,good.replace(film.directUrl,film.directUrl+'-wrong')),film,now),'negative');
+ assert.equal(goitaVerification(wrap(film,good).replace('>'+film.year+'<','>2000<'),film,now),'unrecognized');
+ assert.equal(goitaVerification(wrap(film,row(film.directUrl,'Filmin','Àudio en català','31 de desembre de 2026 a les 11:00','30 de desembre de 2026')),film,now),'negative');
+ assert.equal(filminVerification(direct(film).replace(film.directTitles[0],'Wrong edition'),film),'unrecognized');
+ }
+});

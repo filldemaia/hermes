@@ -45,6 +45,11 @@ export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
   {"titleId":"tmdb-movie-294433","tmdbId":294433,"slug":"els-noms-de-crist","year":2010,"title":"Els noms de Crist","directUrl":"https://www.filmin.cat/pelicula/els-noms-de-crist","goitaOfferUrl":"https://www.filmin.cat/pelicula/els-noms-de-crist","directTitles":["Els noms de Crist, veure ara a Filmincat","Els noms de Crist | Filmin"]},
   {"titleId":"tmdb-movie-770120","tmdbId":770120,"slug":"els-que-callen","year":2020,"title":"Els que callen","directUrl":"https://www.filmin.cat/curt/els-que-callen","goitaOfferUrl":"https://www.filmin.cat/curt/els-que-callen","directTitles":["Els que callen, veure ara a Filmincat","Els que callen | Filmin"]},
 
+  // Elsa: exact Goita/TMDb 2020, original Catalan 12m Albert Carbó short, ICAA certified/Filmin release 2021.
+  {"titleId":"tmdb-movie-1174487","tmdbId":1174487,"slug":"escanyapobres","year":2024,"title":"Escanyapobres","directUrl":"https://www.filmin.cat/pelicula/escanyapobres","goitaOfferUrl":"https://www.filmin.cat/pelicula/escanyapobres","directTitles":["Escanyapobres, veure ara a Filmincat","Escanyapobres | Filmin"]},
+  {"titleId":"tmdb-movie-920392","tmdbId":920392,"slug":"escudella","year":2015,"title":"Escudella","directUrl":"https://www.filmin.cat/curt/escudella","goitaOfferUrl":"https://www.filmin.cat/curt/escudella","directTitles":["Escudella, veure ara a Filmincat","Escudella | Filmin"]},
+  {"titleId":"tmdb-movie-1437662","tmdbId":1437662,"slug":"esmorza-amb-mi","year":2025,"title":"Esmorza amb mi","directUrl":"https://www.filmin.cat/pelicula/esmorza-amb-mi","goitaOfferUrl":"https://www.filmin.cat/pelicula/esmorza-amb-mi","directTitles":["Esmorza amb mi, veure ara a Filmincat","Esmorza amb mi | Filmin"]},
+  {"titleId":"tmdb-movie-880524","tmdbId":880524,"slug":"elsa","year":2020,"title":"Elsa","directUrl":"https://www.filmin.cat/curt/elsa-2021","goitaOfferUrl":"https://www.filmin.cat/curt/elsa-2021","directTitles":["Elsa (2021), veure ara a Filmincat","Elsa (2021) | Filmin"]},
 ];
 const GOITA = 'https://goitaquefanara.cat/item/';
 const filminCat = (slug: string) => 'https://www.filmin.cat/pelicula/'+slug;

@@ -36,6 +36,7 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
   if (provider === 'rtve' && kind === 'free') return Number(type === 'movie'
     ? /^https:\/\/www\.rtve\.es\/play\/videos\/[a-z0-9-]+\/[a-z0-9-]+\/[1-9][0-9]*\/$/.test(url)
     : type === 'series' && /^https:\/\/www\.rtve\.es\/play\/videos\/[a-z0-9-]+\/$/.test(url));
+  if (provider === 'ib3' && kind === 'free') return Number(type === 'series' && url === 'https://totib3.org/play/tv/envidateva');
   if (provider === 'wikimedia' && kind === 'free') return Number(type === 'movie' && url === 'https://commons.wikimedia.org/wiki/File:El_valenci%C3%A0_a_Alacant_Una_hist%C3%B2ria_amagada.ogv');
   if (provider === 'cccb' && kind === 'free') return Number(type === 'movie' && url === 'https://www.cccb.org/ca/w/videos/el-bon-auguri');
   if (provider === 'caixaforum' && kind === 'free') return Number(type === 'movie'
@@ -55,7 +56,7 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
   return Number(provider === 'netflix' && kind === 'flatrate' &&
     /^https:\/\/www\.netflix\.com\/es\/title\/[1-9][0-9]*$/.test(url));
 }
-const VERIFIED_SOURCE = "s.updated_at >= datetime('now', CASE WHEN s.provider IN ('primevideo','filmin','movistar','cccb','wikimedia') THEN '-2 days' ELSE '-7 days' END) AND verified_source(s.provider, t.type, s.kind, s.url) = 1 AND (s.provider <> 'wikimedia' OR t.id = 'tmdb-movie-1306345')";
+const VERIFIED_SOURCE = "s.updated_at >= datetime('now', CASE WHEN s.provider IN ('primevideo','filmin','movistar','cccb','wikimedia','ib3') THEN '-2 days' ELSE '-7 days' END) AND verified_source(s.provider, t.type, s.kind, s.url) = 1 AND (s.provider <> 'wikimedia' OR t.id = 'tmdb-movie-1306345') AND (s.provider <> 'ib3' OR (t.id = 'tmdb-series-323172' AND t.year=2018))";
 
 export function registerCatalogueFunctions(db: Database.Database): void {
   db.function('verified_source', { deterministic: true }, verifiedSource);
@@ -580,6 +581,7 @@ const SOURCE_NAMES: Record<string, string> = {
   'netflix': 'Netflix',
   'apple': 'Apple TV Store',
   'rtve': 'RTVE Play',
+  'ib3': 'tot IB3',
   'mubi': 'MUBI',
   'cccb': 'CCCB',
   'wikimedia': 'Wikimedia Commons',
@@ -595,7 +597,7 @@ function getProvidersFor(db: Database.Database, titleId: string): ProviderEntry[
     .all(titleId) as { provider: string; kind: ProviderEntry['kind']; url: string; checked_at: string }[];
   return rows.map(r => ({ name: SOURCE_NAMES[r.provider], kind: r.kind, url: r.url,
     source: r.provider, checked_at: r.checked_at, audio: 'ca', verified: true,
-    ...(r.provider==='filmin'?{evidence_url:'https://goitaquefanara.cat/item/'+new URL(r.url).pathname.split('/').pop()}:r.provider==='movistar'&&titleId==='tmdb-movie-1653854'?{evidence_url:'https://goitaquefanara.cat/item/WgfDRqIB1MZFvS6qsiPz'}:{}), }));
+    ...(r.provider==='filmin'?{evidence_url:'https://goitaquefanara.cat/item/'+new URL(r.url).pathname.split('/').pop()}:r.provider==='movistar'&&titleId==='tmdb-movie-1653854'?{evidence_url:'https://goitaquefanara.cat/item/WgfDRqIB1MZFvS6qsiPz'}:r.provider==='ib3'&&titleId==='tmdb-series-323172'?{evidence_url:'https://www.desdelsofa.cat/cataleg/en-vida-teva/'}:{}), }));
 }
 
 export interface ProviderEntry {

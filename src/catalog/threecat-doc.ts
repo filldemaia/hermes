@@ -9,6 +9,17 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-289467","year":2025,"type":"series","name":"Emocionari il·lustrat","slug":"emocionari-illustrat","assetId":72456,"minDurationSeconds":1200},
+  {"titleId":"tmdb-series-291210","year":2024,"type":"series","name":"Entendre el canvi climàtic","slug":"entendre-el-canvi-climatic","assetId":70036,"minDurationSeconds":180},
+  {"titleId":"tmdb-series-334199","year":2026,"type":"series","name":"Entendre les matemàtiques","slug":"entendre-les-matematiques","assetId":75659,"minDurationSeconds":180},
+  {"titleId":"tmdb-movie-1711015","year":2026,"type":"movie","name":"Entre el seny i la rauxa","slug":"entre-el-seny-i-la-rauxa","assetId":6408526,"minDurationSeconds":3000},
+  {"titleId":"tmdb-series-271405","year":2025,"type":"series","name":"Entre quatre parets","slug":"entre-quatre-parets","assetId":72716,"minDurationSeconds":1200},
+  {"titleId":"tmdb-series-244637","year":2024,"type":"series","name":"Èpic nails","slug":"epic-nails","assetId":69076,"minDurationSeconds":1500},
+  {"titleId":"tmdb-movie-1297012","year":2020,"type":"movie","name":"Ernest Lluch, lliure i atrevit","slug":"ernest-lluch-lliure-i-atrevit","assetId":6068213,"minDurationSeconds":3000},
+  {"titleId":"tmdb-movie-1781081","year":2023,"type":"movie","name":"Escape Room","slug":"escape-room","assetId":6227240,"minDurationSeconds":5100},
+  {"titleId":"tmdb-series-270876","year":2024,"type":"series","name":"Escolta el teu cos","slug":"escolta-el-teu-cos","assetId":71076,"minDurationSeconds":420,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-270470","year":2017,"type":"series","name":"Està passant","slug":"esta-passant","assetId":56536,"minDurationSeconds":1200},
+  {"titleId":"tmdb-series-261068","year":2024,"type":"series","name":"Estic AFK","slug":"estic-afk","assetId":68556,"minDurationSeconds":600},
   {"titleId":"tmdb-movie-1618855","year":2026,"type":"movie","name":"Els assassins del Capitán Trueno","slug":"els-assassins-del-capitan-trueno","assetId":6381286,"minDurationSeconds":3000},
   {"titleId":"tmdb-movie-667186","year":2017,"type":"movie","name":"Els dies clau","slug":"els-dies-clau","assetId":5693391,"minDurationSeconds":2700},
   {"titleId":"tmdb-movie-588718","year":2013,"type":"movie","name":"Els homes que volien pujar una muntanya de més de 8.000 metres","slug":"els-homes-que-volien-pujar-una-muntanya-de-mes-de-8000-metres","assetId":5346271,"minDurationSeconds":3600},
