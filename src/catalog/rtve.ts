@@ -1,0 +1,77 @@
+import type Database from 'better-sqlite3';
+import * as dbq from '../db';
+
+type Candidate = {
+  titleId: string; year: number; type: 'movie' | 'series'; name: string; path: string;
+  assetId?: number; programmeId?: number;
+};
+
+// Individually reviewed official edition URLs, not search results or recommendations.
+const CANDIDATES: readonly Candidate[] = [
+  { titleId:'tmdb-movie-436828', year:2017, type:'movie', name:'Incerta glòria', path:'cinema-en-catala/incerta-gloria-vo/15927472/', assetId:15927472 },
+  { titleId:'tmdb-movie-575440', year:2019, type:'movie', name:'Els dies que vindran', path:'cinema-en-catala/els-dies-vindran/16008596/', assetId:16008596 },
+  { titleId:'tmdb-movie-438634', year:2017, type:'movie', name:'Verano 1993', path:'somos-cine/verano-1993/5926719/', assetId:5926719 },
+  { titleId:'tmdb-movie-304739', year:1982, type:'movie', name:'La plaça del Diamant - Pel·lícula sencera', path:'cinema-en-catala/placa-diamant-pelicula-sencera/6706659/', assetId:6706659 },
+  { titleId:'tmdb-movie-286250', year:2014, type:'movie', name:'Rastres de Sàndal', path:'cinema-en-catala/cinema-2-rastres-sandal/16880550/', assetId:16880550 },
+  { titleId:'tmdb-movie-1007644', year:2022, type:'movie', name:'El techo amarillo', path:'el-techo-amarillo/techo-amarillo/6795513/', assetId:6795513 },
+  { titleId:'tmdb-series-334867', year:2019, type:'series', name:'Bany compartit', path:'bany-compartit/', programmeId:125570 },
+];
+const BASE = 'https://www.rtve.es/play/videos/';
+
+function decode(s: string): string {
+  return s.replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (_, n: string) => {
+    const value = n[0].toLowerCase() === 'x' ? Number.parseInt(n.slice(1),16) : Number(n);
+    return value > 0 && value <= 0x10ffff ? String.fromCodePoint(value) : '';
+  }).replace(/&(?:amp|quot|apos|nbsp);/g, n => ({'&amp;':'&','&quot;':'"','&apos;':"'",'&nbsp;':' '}[n] || n));
+}
+const clean = (s: string) => decode(s.replace(/<[^>]*>/g,'')).replace(/\s+/g,' ').trim().normalize('NFC');
+const unavailable = /(?:vídeo|video|contingut|contenido)\s+(?:ya\s+)?no\s+(?:está|està)\s+disponible|ha\s+caducad[oa]|no\s+disponible\s+en\s+tu\s+país|no\s+disponible\s+al\s+teu\s+país/i;
+
+export function rtveVerified(html: string, candidate: Pick<Candidate,'name'|'type'|'assetId'|'programmeId'|'path'>, now = Date.now()): boolean {
+  const title = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
+  if (!title || clean(title) !== candidate.name || unavailable.test(html)) return false;
+  const langs = [...html.matchAll(/<dt[^>]*>\s*Idiom(?:as|es)\s*<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi)].map(m=>clean(m[1]));
+  // The actual technical language field must explicitly name Catalan, not a subtitle or UI language.
+  if (!langs.includes('Catalán')) return false;
+  for (const match of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    let x: Record<string,unknown>;
+    try { x = JSON.parse(match[1]); } catch { continue; }
+    if (!x || x.name !== candidate.name) continue;
+    if (x.inLanguage !== 'ca' && !(x.inLanguage === undefined && x['@type'] === 'TVEpisode' && candidate.type === 'movie')) continue;
+    if (x.expires !== undefined && (typeof x.expires !== 'string' || !(Date.parse(x.expires) > now))) return false;
+    if (candidate.type === 'movie') {
+      if (!['Movie','TVEpisode'].includes(String(x['@type'])) || !candidate.assetId || !x.video || typeof x.video !== 'object') continue;
+      const v = x.video as Record<string,unknown>;
+      if (v.embedUrl !== 'https://www.rtve.es/drmn/embed/video/'+candidate.assetId || v.name !== candidate.name) continue;
+      const duration = typeof v.duration === 'string' && v.duration.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+      if (!duration || Number(duration[1]||0)*3600 + Number(duration[2]||0)*60 + Number(duration[3]||0) < 3600) continue;
+      // The visible title page must retain its full-video player asset, not a teaser or archive entry.
+      return new RegExp('data-idasset=["\']?'+candidate.assetId+'(?:["\']|\\s|>)','i').test(html)
+        && [...html.matchAll(/data-setup='([\s\S]*?)'/g)].some(m=>{
+          try { const setup=JSON.parse(decode(m[1])); return setup.id===candidate.assetId && String(setup.idAsset)===String(candidate.assetId) && setup.isLive===false; } catch { return false; }
+        });
+    } else {
+      if (x['@type'] !== 'TVSeries' || !candidate.programmeId) continue;
+      if (!new RegExp('data-idprograma=["\']?'+candidate.programmeId+'(?:["\']|\\s|>)','i').test(html)) continue;
+      // The official programme must still link directly to an episode via its primary play action.
+      return [...html.matchAll(/<a\b[^>]*class=["']goto_media["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)]
+        .some(m=>m[1].startsWith(BASE+candidate.path) && /^[a-z0-9-]+\/[1-9]\d*\/$/.test(m[1].slice((BASE+candidate.path).length)) && /Mira-ho ara|Veure ara|Ver ahora/i.test(m[2]));
+    }
+  }
+  return false;
+}
+
+export async function syncRtveSources(db: Database.Database): Promise<void> {
+  const remove = db.prepare("DELETE FROM title_sources WHERE title_id=? AND provider='rtve'");
+  for (const candidate of CANDIDATES) {
+    const title = db.prepare("SELECT id FROM titles WHERE id=? AND original_language='ca' AND type=? AND year=?").get(candidate.titleId,candidate.type,candidate.year);
+    if (!title) { remove.run(candidate.titleId); continue; }
+    const url = BASE+candidate.path;
+    const page = await fetch(url,{signal:AbortSignal.timeout(15000),headers:{Accept:'text/html','Accept-Language':'ca-ES,ca;q=0.9,es;q=0.8'}});
+    if ([404,410].includes(page.status)) { remove.run(candidate.titleId); continue; }
+    if (!page.ok) throw new Error('RTVE HTTP '+page.status);
+    if (page.url !== url || !rtveVerified(await page.text(),candidate)) remove.run(candidate.titleId);
+    else dbq.upsertTitleSource(db,{titleId:candidate.titleId,provider:'rtve',kind:'free',url});
+    await new Promise<void>(r=>setTimeout(r,2000));
+  }
+}

@@ -1,3 +1,4 @@
+import { rtveVerified, syncRtveSources } from "./catalog/rtve";
 import { appleOffer, appleCatalanAudio } from './catalog/apple';
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -337,4 +338,61 @@ test('Apple provider exposes only exact version-specific regional URLs', t=>{
   assert.equal(dbq.listTitles(db,{provider:'apple',page:1,limit:20}).total,1);
   assert.deepEqual(dbq.getTitle(db,'tmdb-movie-804252')?.providers,[]);
   assert.equal((dbq.getTitle(db,'tmdb-movie-804251')?.providers as dbq.ProviderEntry[])[0].url,url);
+});
+
+test('RTVE only accepts the actual Catalan technical language and exact full video edition', () => {
+  const film={name:'Incerta glòria',type:'movie' as const,assetId:15927472,path:'cinema-en-catala/incerta-gloria-vo/15927472/'};
+  const metadata={ '@type':'Movie',name:film.name,inLanguage:'ca',expires:'2032-04-16T22:35:00+02:00',video:{name:film.name,duration:'PT1H50M57S',embedUrl:'https://www.rtve.es/drmn/embed/video/15927472'}};
+  const card='<h1><strong>Incerta glòria</strong></h1><dt>Idiomes</dt><dd>Catalán</dd><div data-idasset=15927472 data-setup=\'{"id":15927472,"idAsset":"15927472","isLive":false}\'></div><script type="application/ld+json">'+JSON.stringify(metadata)+'</script>';
+  const now=Date.parse('2026-12-31');
+  assert.equal(rtveVerified(card,film,now),true);
+  assert.equal(rtveVerified(card.replace('<dt>Idiomes','<dt>Subtítols'),film,now),false);
+  assert.equal(rtveVerified(card.replace('Catalán','Castellano'),film,now),false);
+  assert.equal(rtveVerified(card.replace('"inLanguage":"ca"','"inLanguage":"es"'),film,now),false);
+  assert.equal(rtveVerified(card.replace('PT1H50M57S','PT2M'),film,now),false);
+  assert.equal(rtveVerified(card.replace('data-idasset=15927472','data-idasset=99'),film,now),false);
+  assert.equal(rtveVerified(card.replace('2032-04-16','2025-04-16'),film,now),false);
+  assert.equal(rtveVerified(card+'vídeo no está disponible',film,now),false);
+  assert.equal(rtveVerified(card,{...film,name:'Different'},now),false);
+});
+
+test('RTVE programme requires the programme identity, Catalan language and direct episode action',()=>{
+  const series={name:'Bany compartit',type:'series' as const,programmeId:125570,path:'bany-compartit/'};
+  const card='<h1>Bany compartit</h1><dt>Idioma</dt><dd>Catalán</dd><div data-idprograma=125570 ></div><a class="goto_media" href="https://www.rtve.es/play/videos/bany-compartit/capitol-1/5380485/"><em>Mira-ho ara</em></a><script type="application/ld+json">{"@type":"TVSeries","name":"Bany compartit","inLanguage":"ca"}</script>';
+  assert.equal(rtveVerified(card.replace('<dt>Idioma','<dt>Idiomes'),series),true);
+  assert.equal(rtveVerified(card.replace('<dt>Idioma','<dt>Idiomes').replace('Mira-ho ara','Tràiler'),series),false);
+  assert.equal(rtveVerified(card.replace('<dt>Idioma','<dt>Idiomes').replace('data-idprograma=125570','data-idprograma=123'),series),false);
+});
+
+test('RTVE provider exposes only exact fresh episode or movie links of the correct type', t=>{
+  const db=fixture(t);
+  add(db,981,'Film');
+  add(db,982,'Search');
+  add(db,983,'Series','series');
+  add(db,984,'Wrong','movie');
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-981',provider:'rtve',kind:'free',url:'https://www.rtve.es/play/videos/cinema-en-catala/film/123/'});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-982',provider:'rtve',kind:'free',url:'https://www.rtve.es/play/colecciones/film/123/'});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-series-983',provider:'rtve',kind:'free',url:'https://www.rtve.es/play/videos/series/'});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-984',provider:'rtve',kind:'free',url:'https://www.rtve.es/play/videos/series/'});
+  assert.equal(dbq.listTitles(db,{provider:'rtve',page:1,limit:20}).total,2);
+  assert.deepEqual(dbq.sourceStats(db),{rtve:2});
+  assert.equal((dbq.getTitle(db,'tmdb-movie-981')?.providers as dbq.ProviderEntry[])[0].name,'RTVE Play');
+});
+
+test('RTVE revalidates the exact mapped edition and removes it if the language changes',async t=>{
+  const db=fixture(t);
+  add(db,436828,'Incerta glòria');
+  db.prepare("UPDATE titles SET year=2017 WHERE id='tmdb-movie-436828'").run();
+  const url='https://www.rtve.es/play/videos/cinema-en-catala/incerta-gloria-vo/15927472/';
+  let language='Catalán';
+  mocked(t,u=>{
+    assert.equal(u.href,url);
+    const card='<h1>Incerta glòria</h1><dt>Idiomes</dt><dd>'+language+'</dd><div data-idasset=15927472 data-setup=\'{"id":15927472,"idAsset":"15927472","isLive":false}\'></div><script type="application/ld+json">{"@type":"Movie","name":"Incerta glòria","inLanguage":"ca","video":{"name":"Incerta glòria","duration":"PT1H50M57S","embedUrl":"https://www.rtve.es/drmn/embed/video/15927472"}}</script>';
+    const r=new Response(card);Object.defineProperty(r,'url',{value:url});return r;
+  });
+  await syncRtveSources(db);
+  assert.equal((dbq.getTitle(db,'tmdb-movie-436828')?.providers as dbq.ProviderEntry[])[0].url,url);
+  language='Castellano';
+  await syncRtveSources(db);
+  assert.deepEqual(dbq.getTitle(db,'tmdb-movie-436828')?.providers,[]);
 });

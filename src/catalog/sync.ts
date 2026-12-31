@@ -4,6 +4,7 @@ import * as dbq from '../db';
 import { sync3CatSources } from './sources';
 import { syncNetflixSources } from './netflix';
 import { syncAppleSources } from './apple';
+import { syncRtveSources } from './rtve';
 
 const BASE = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p';
@@ -297,6 +298,12 @@ export async function runCatalogSync(db: Database.Database): Promise<void> {
       dbq.setSyncState(db, 'sources_apple_last_error', '');
     } catch (e) {
       dbq.setSyncState(db, 'sources_apple_last_error', String((e as Error).message || e));
+    }
+    try {
+      await syncRtveSources(db);
+      dbq.setSyncState(db, 'sources_rtve_last_error', '');
+    } catch (e) {
+      dbq.setSyncState(db, 'sources_rtve_last_error', String((e as Error).message || e));
     }
   } catch (e) {
     dbq.setSyncState(db, 'sync_last_error', String((e as Error).message || e));

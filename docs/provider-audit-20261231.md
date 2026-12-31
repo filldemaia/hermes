@@ -63,4 +63,26 @@ Subsequent discovery from public title pages recovered seven more precise editio
 | Wolfgang | [1806388654](https://tv.apple.com/es/movie/wolfgang/umc.cmc.72r7zkjhz4ifp75bllcng0cqc?playableId=tvs.sbd.9001:1806388654) | Buy |
 | L'Olívia i el terratrèmol invisible | [1878656481](https://tv.apple.com/es/movie/olivia-y-el-terremoto-invisible/umc.cmc.4vudyydm7q75yu1kl069irfcd?playableId=tvs.sbd.9001:1878656481) | Rent |
 
-Store release dates may differ from premiere year; the known differences are explicitly mapped. Sis dies corrents lists only Spanish in its official actual Audio field. Six remaining candidates have no verified edition. No purchase was made.
+Store release dates may differ from premiere year; the known differences are explicitly mapped. Sis dies corrents and La voluntària list only Spanish in their official actual Audio fields. Five remaining candidates have no verified edition. No purchase was made.
+
+## RTVE Play — 31 December 2026
+
+All 38 regional TMDb indications were individually researched. 32 had an exact first-party title page examined (some titles have several editions); six had no corroborated current full-title page. Four of those 38 passed the official page checks; three additional works discovered through RTVE's own Catalan collection passed as well. This is public availability and language metadata, not authenticated playback.
+
+| Work | Official edition |
+|---|---|
+| Incerta glòria | [15927472](https://www.rtve.es/play/videos/cinema-en-catala/incerta-gloria-vo/15927472/) |
+| Els dies que vindran | [16008596](https://www.rtve.es/play/videos/cinema-en-catala/els-dies-vindran/16008596/) |
+| Estiu 1993 | [5926719](https://www.rtve.es/play/videos/somos-cine/verano-1993/5926719/) |
+| Rastres de sàndal | [16880550](https://www.rtve.es/play/videos/cinema-en-catala/cinema-2-rastres-sandal/16880550/) |
+| La plaça del Diamant (film, not 1983 series) | [6706659](https://www.rtve.es/play/videos/cinema-en-catala/placa-diamant-pelicula-sencera/6706659/) |
+| El sostre groc | [6795513](https://www.rtve.es/play/videos/el-techo-amarillo/techo-amarillo/6795513/) |
+| Bany compartit | [programme](https://www.rtve.es/play/videos/bany-compartit/) |
+
+The parser requires the exact technical language field, structured identity, known asset and player, duration, nonexpired published expiry (when one is supplied), and official URL. The series page must retain its episode playback action. Bany compartit's first episode [5380485](https://www.rtve.es/play/videos/bany-compartit/bany-compartit-casting-capitol-1-rtvees/5380485/) independently lists Catalan and a future availability deadline.
+
+The following precise pages had contradictory or non-Catalan technical language information: Alcarràs, Sinjar, Cowgirl, Llobàs, Mamífera, Els encantats, El cafè de la Marina, Fassman, La innocència, Les distàncies (2018), Bicicleta, cullera, poma, Un dia perfecte per volar, Quatretondeta, Rock Bottom, Suro, Ruta salvatge, Hanna i els monstres, L'àvia i el foraster, La voluntària, Sis dies corrents, El rei Peret, La llum de l'Aisha, Descalç sobre la terra vermella, Ull per ull, Jean-François i el sentit de la vida, Tin & Tan, Mironins, Això no és Suècia. The alternate Spanish page for Rastres de sàndal was also rejected. The last series is officially described as multilingual, but its current technical language metadata identifies Spanish and does not provide sufficient evidence for this project's strict language rule.
+
+No exact current full-title page with corroborated Catalan availability was found for Sota el sofà, Les distàncies (2025), La portentosa vida del pare Vicent, Tres dies amb la família, Tots volem el millor per a ella or El crèdit. These remain unverified.
+
+Official collection: [Sèries i cinema en català](https://www.rtve.es/play/colecciones/play-catalunya-series-i-cinema-en-catala/486/). Membership in a collection, a Spanish/catalan title translation, the VO badge, or a subtitle designation alone never qualifies a link. The exact edition links above passed the parser against live HTML; all local automated tests passed before submission. No media or subtitle tracks were downloaded.
