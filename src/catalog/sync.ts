@@ -6,6 +6,7 @@ import { syncNetflixSources } from './netflix';
 import { syncAppleSources } from './apple';
 import { syncRtveSources } from './rtve';
 import { syncIb3Sources } from './ib3';
+import { syncApuntSources } from './apunt';
 import { syncMubiSources } from './mubi';
 import { syncCaixaSources } from './caixaforum';
 import { syncCccbSources } from './cccb';
@@ -318,6 +319,12 @@ export async function runCatalogSync(db: Database.Database): Promise<void> {
       dbq.setSyncState(db, 'sources_ib3_last_error', '');
     } catch (e) {
       dbq.setSyncState(db, 'sources_ib3_last_error', String((e as Error).message || e));
+    }
+    try {
+      await syncApuntSources(db);
+      dbq.setSyncState(db, 'sources_apunt_last_error', '');
+    } catch (e) {
+      dbq.setSyncState(db, 'sources_apunt_last_error', String((e as Error).message || e));
     }
     try {
       await syncMubiSources(db);

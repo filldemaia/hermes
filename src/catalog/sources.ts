@@ -211,6 +211,7 @@ export function sourceSyncStatus(db: Database.Database): Record<string, unknown>
     lastCaixaForumError: dbq.getSyncState(db, 'sources_caixaforum_last_error') || null,
     lastMubiError: dbq.getSyncState(db, 'sources_mubi_last_error') || null,
     lastIb3Error: dbq.getSyncState(db, 'sources_ib3_last_error') || null,
+    lastApuntError: dbq.getSyncState(db, 'sources_apunt_last_error') || null,
     lastRtveError: dbq.getSyncState(db, 'sources_rtve_last_error') || null,
     lastAppleError: dbq.getSyncState(db, 'sources_apple_last_error') || null,
     lastNetflixError: dbq.getSyncState(db, 'sources_netflix_last_error') || null,

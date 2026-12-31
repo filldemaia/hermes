@@ -4,6 +4,8 @@ import * as dbq from '../db';
 type Video = {slug:string; asset:string; name:string; year:number; minutes:number};
 type Movie = Video & {titleId:string; catalogueYear:number};
 const MOVIES: readonly Movie[] = [
+  // MACBA producer confirms exact 2026 title; Spanish-market offer has Catalan audio and full 31-minute CTA.
+  {titleId:'tmdb-movie-1840872',catalogueYear:2026,slug:'habitare-els-nostres-noms',asset:'6405862204112',name:'Habitaré els nostres noms',year:2026,minutes:31},
   {titleId:'tmdb-movie-1758911',catalogueYear:2026,slug:'lodissea-del-vell-mari',asset:'6398074914112',name:"L'odissea del vell marí",year:2026,minutes:62},
   {titleId:'tmdb-movie-1401332',catalogueYear:2024,slug:'tapies-el-joc-de-saber-mirar',asset:'6364949433112',name:'Tàpies, el joc de saber mirar',year:2024,minutes:54},
   {titleId:'tmdb-movie-1319646',catalogueYear:2019,slug:'resurreccio',asset:'6360344604112',name:'Resurrecció',year:2019,minutes:53},

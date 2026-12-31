@@ -56,6 +56,7 @@ export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
   {"titleId":"tmdb-movie-848512","tmdbId":848512,"slug":"finca-regia","year":2020,"title":"Finca Règia","directUrl":"https://www.filmin.es/corto/finca-regia","goitaOfferUrl":"https://www.filmin.cat/curt/finca-regia","directTitles":["Finca Regia, ver ahora en Filmin","Finca Regia | Filmin"]},
   // TV3 confirms Germanes was produced 2011 and premiered 8 January 2012; 248541 is exact Goita/TMDb.
   {"titleId":"tmdb-movie-248541","tmdbId":248541,"slug":"germanes","year":2012,"title":"Germanes","directUrl":"https://www.filmin.cat/pelicula/germanes","goitaOfferUrl":"https://www.filmin.cat/pelicula/germanes","directTitles":["Germanes, veure ara a Filmincat","Germanes | Filmin"]},
+  {"titleId":"tmdb-movie-214251","tmdbId":214251,"slug":"historia-de-la-meva-mort","year":2013,"title":"Història de la meva mort","directUrl":"https://www.filmin.cat/pelicula/historia-de-la-meva-mort","goitaOfferUrl":"https://www.filmin.cat/pelicula/historia-de-la-meva-mort","directTitles":["Història de la meva mort, veure ara a Filmincat","Història de la meva mort | Filmin"]},
 ];
 const GOITA = 'https://goitaquefanara.cat/item/';
 const filminCat = (slug: string) => 'https://www.filmin.cat/pelicula/'+slug;

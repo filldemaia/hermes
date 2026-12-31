@@ -9,6 +9,10 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-1391237","year":2011,"type":"movie","name":"Gitanos catalans!","slug":"gitanos-catalans","assetId":4299350,"minDurationSeconds":2900},
+  {"titleId":"tmdb-series-290996","year":2024,"type":"series","name":"Gramàtica, lèxic i ortografia","slug":"gramatica-lexic-ortografia","assetId":71376,"minDurationSeconds":180},
+  {"titleId":"tmdb-series-291201","year":2024,"type":"series","name":"Grans artistes universals","slug":"grans-artistes-universals","assetId":69976,"minDurationSeconds":180},
+  {"titleId":"tmdb-series-291209","year":2024,"type":"series","name":"Grans compositors","slug":"grans-compositors","assetId":71796,"minDurationSeconds":180,"allowSx3Alias":true},
   {"titleId":"tmdb-series-301650","year":2025,"type":"series","name":"Física. El moviment","slug":"fisica-el-moviment","assetId":72419,"minDurationSeconds":120},
   {"titleId":"tmdb-movie-1285287","year":2013,"type":"movie","name":"Forenses","slug":"forenses","assetId":4756911,"minDurationSeconds":3000},
   {"titleId":"tmdb-movie-1356429","year":2024,"type":"movie","name":"Et faran un home","slug":"et-faran-un-home","assetId":6313181,"minDurationSeconds":3600},
@@ -89,6 +93,8 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-movie-1402203","year":2024,"type":"movie","name":"Dones de la ràdio","slug":"dones-de-la-radio","assetId":6329495},
   {"titleId":"tmdb-movie-1765334","year":2026,"type":"movie","name":"Dones de ràdio","slug":"dones-de-radio","assetId":6422908},
   {"titleId":"tmdb-movie-1323662","year":2021,"type":"movie","name":"Dones i economies transformadores al Marroc","slug":"dones-i-economies-transformadores-al-marroc","assetId":6131666},
+  {"titleId":"tmdb-movie-1356332","year":2024,"type":"movie","name":"Grisú, la tragèdia de Fígols","slug":"grisu-la-tragedia-de-figols","assetId":6303077,"minDurationSeconds":3600},
+  {"titleId":"tmdb-movie-530637","year":2018,"type":"movie","name":"Hackers 1-O","slug":"hackers-1-o","assetId":5770892,"minDurationSeconds":1800},
   {"titleId":"tmdb-series-278485","year":2023,"type":"series","name":"Dèficit d'atenció","slug":"deficit-datencio","assetId":68756},
   {"titleId":"tmdb-series-341703","year":2026,"type":"series","name":"Diari d'un actor","slug":"diari-d-un-actor","assetId":77276},
   {"titleId":"tmdb-series-302157","year":2025,"type":"series","name":"Diaris fotogràfics","slug":"diaris-fotografics","assetId":74536},
@@ -249,6 +255,10 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-291186","year":2024,"type":"series","name":"Geografia","slug":"geografia","assetId":71816,"minDurationSeconds":180,"allowSx3Alias":true},
   {"titleId":"tmdb-series-314898","year":2026,"type":"series","name":"Geometria","slug":"geometria","assetId":75176,"minDurationSeconds":180,"allowSx3Alias":true},
   {"titleId":"tmdb-movie-248541","year":2012,"type":"movie","name":"Germanes","slug":"germanes-de-carol-lopez","assetId":3892070,"minDurationSeconds":4500},
+  // Reviewed rows 1001–1020.
+  {"titleId":"tmdb-movie-1892442","year":2026,"type":"movie","name":"Història d'una casa","slug":"historia-duna-casa","assetId":6444130,"minDurationSeconds":2100},
+  {"titleId":"tmdb-series-243372","year":2024,"type":"series","name":"Històries de la primària","slug":"histories-de-la-primaria","assetId":68816,"minDurationSeconds":2400},
+  {"titleId":"tmdb-series-295697","year":2022,"type":"series","name":"Històries gegants","slug":"histories-gegants","assetId":64136,"minDurationSeconds":1200},
 ];
 export const documentaryCandidateIds = new Set(CANDIDATES.map(c=>c.titleId));
 const BASE='https://www.3cat.cat/3cat/';

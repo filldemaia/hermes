@@ -14,7 +14,12 @@ export const RTVE_VENTILADOR: Candidate = {titleId:"tmdb-movie-1321756",year:202
 export const RTVE_ELS_GIRONA: Candidate = {titleId:"tmdb-movie-1607260",year:2025,type:"movie",name:"Els Girona",path:"docu2/els-girona/16892496/",assetId:16892496,minDurationSeconds:3000,requireCanonical:true,expectedDateYear:2026};
 export const RTVE_FITMES: Candidate = {titleId:"tmdb-series-308996",year:2022,type:"series",name:"FitMés",path:"fitmes/",programmeId:145390,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:1500};
 export const RTVE_FONAMENTALS: Candidate = {titleId:"tmdb-series-327588",year:2026,type:"series",name:"Fonamentals",path:"fonamentals/",programmeId:1029962,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:1500};
+export const RTVE_GLUPS: Candidate = {titleId:"tmdb-movie-1405923",year:1985,type:"movie",name:"Glupss",path:"teatre-a-larxiu/arxiu-tve-catalunya-glupss/1717108/",assetId:1717108,requireCanonical:true,expectedDateYear:1985,minDurationSeconds:5700};
+export const RTVE_GRAN_TONINO: Candidate = {titleId:"tmdb-series-310615",year:2026,type:"series",name:"Gran Tonino. La playlist de la teva vida",path:"gran-tonino-la-playlist-de-la-teva-vida/",programmeId:1029104,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:1500};
+export const RTVE_HISTORIES_CREU: Candidate = {"titleId":"tmdb-series-335832","year":1986,"type":"series","name":"Històries de cara i creu","path":"histories-de-cara-i-creu/","programmeId":1000360,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1800};
 const CANDIDATES: readonly Candidate[] = [
+  RTVE_HISTORIES_CREU,
+  RTVE_GLUPS, RTVE_GRAN_TONINO,
   RTVE_FITMES, RTVE_FONAMENTALS,
   {"titleId":"tmdb-series-325062","year":1979,"type":"series","name":"Doctor Caparrós, medicina general","path":"doctor-caparros-medicina-general/","programmeId":59291},
   {"titleId":"tmdb-series-307724","year":2025,"type":"series","name":"Cuina Brutal","path":"cuina-brutal/","programmeId":1001529},
