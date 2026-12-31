@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
 import * as dbq from '../db';
+import { collectDocumentarySources } from './threecat-doc';
 
 /**
  * Fonts externes de "on veure-ho en català".
@@ -179,6 +180,8 @@ export async function sync3CatSources(db: Database.Database): Promise<{ movies: 
   if (previous > 0 && sources.length === 0) {
     throw new Error('3Cat: cap coincidència vàlida; es conserven les fonts prèvies');
   }
+  const docs = await collectDocumentarySources(db, new Set(sources.map(s=>s.titleId)));
+  sources.push(...docs.sources);
   const stats = { movies: movies.length, series: series.length, matched: sources.length };
   // La substitució i els marcadors de frescor són atòmics: una escriptura
   // fallida no pot deixar el catàleg parcial ni avançar la data de verificació.
@@ -187,7 +190,7 @@ export async function sync3CatSources(db: Database.Database): Promise<{ movies: 
     for (const s of sources) dbq.upsertTitleSource(db, s);
     dbq.setSyncState(db, 'sources_3cat_last_ok', new Date().toISOString());
     dbq.setSyncState(db, 'sources_3cat_stats', JSON.stringify(stats));
-    dbq.setSyncState(db, 'sources_3cat_last_error', '');
+    dbq.setSyncState(db, 'sources_3cat_last_error', docs.error);
   })();
   return stats;
 }

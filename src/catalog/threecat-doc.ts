@@ -1,0 +1,146 @@
+import type Database from 'better-sqlite3';
+import type { SourceUpsert } from '../db';
+
+type Candidate = {
+  titleId: string; year: number; type: 'movie'|'series'; name: string; slug: string; assetId: number;
+};
+// The supplemental documentary titles here were individually reviewed on the
+// official 3Cat programme/film and, for series, a current full episode page.
+// They are absent from 3Cat's normal film and series catalogue listing.
+const CANDIDATES: readonly Candidate[] = [
+  {"titleId": "tmdb-series-301777", "year": 2014, "type": "series", "name": "300", "slug": "300", "assetId": 52956},
+  {"titleId": "tmdb-series-250937", "year": 1984, "type": "series", "name": "30 minuts", "slug": "30-minuts", "assetId": 120086514},
+  {"titleId": "tmdb-series-301471", "year": 2025, "type": "series", "name": "A contracorrent: 10 anys d'Open Arms", "slug": "a-contracorrent-10-anys-open-arms", "assetId": 74476},
+  {"titleId": "tmdb-series-278623", "year": 2010, "type": "series", "name": "Aràbia", "slug": "arabia", "assetId": 45716},
+  {"titleId": "tmdb-series-262904", "year": 2024, "type": "series", "name": "A tocar de l'aigua", "slug": "a-tocar-de-laigua", "assetId": 71156},
+  {"titleId": "tmdb-series-328961", "year": 1999, "type": "series", "name": "Catalunya des de l'aire", "slug": "catalunya-des-de-laire", "assetId": 119987170},
+  {"titleId": "tmdb-series-254638", "year": 2024, "type": "series", "name": "Cibercrims", "slug": "cibercrims", "assetId": 70336},
+  {"titleId": "tmdb-series-262925", "year": 2015, "type": "series", "name": "Cites 2.0", "slug": "cites20", "assetId": 53576},
+  {"titleId": "tmdb-series-242576", "year": 2023, "type": "series", "name": "El cor de l'avi", "slug": "el-cor-de-lavi", "assetId": 68616},
+  {"titleId": "tmdb-series-254652", "year": 2024, "type": "series", "name": "El fitxatge", "slug": "el-fitxatge", "assetId": 70216},
+  {"titleId": "tmdb-series-238520", "year": 2023, "type": "series", "name": "El forense", "slug": "el-forense", "assetId": 68116},
+  {"titleId": "tmdb-series-294115", "year": 2025, "type": "series", "name": "El negre té nom", "slug": "el-negre-te-nom", "assetId": 73656},
+  {"titleId": "tmdb-series-270842", "year": 2024, "type": "series", "name": "El nou clam", "slug": "el-nou-clam", "assetId": 71696},
+  {"titleId": "tmdb-series-318327", "year": 2026, "type": "series", "name": "Els 11 del Raval", "slug": "els-11-del-raval", "assetId": 75696},
+  {"titleId": "tmdb-series-271384", "year": 2025, "type": "series", "name": "Els herois de Vandellòs I", "slug": "els-herois-de-vandellos-i", "assetId": 73536},
+  {"titleId": "tmdb-series-214182", "year": 2006, "type": "series", "name": "Els Pirineus des de l'aire", "slug": "els-pirineus-des-de-l-aire", "assetId": 216501279},
+  {"titleId": "tmdb-series-298777", "year": 2016, "type": "series", "name": "Generació selfie", "slug": "generacio-selfie", "assetId": 54896},
+  {"titleId": "tmdb-series-337762", "year": 2026, "type": "series", "name": "Gent amb DO", "slug": "gent-amb-do", "assetId": 76936},
+  {"titleId": "tmdb-series-271383", "year": 2024, "type": "series", "name": "Guimerà, el Nobel sense premi", "slug": "guimera-el-nobel-sense-premi", "assetId": 72136},
+  {"titleId": "tmdb-series-285595", "year": 2025, "type": "series", "name": "Històries de l'escola", "slug": "histories-de-lescola", "assetId": 72836},
+  {"titleId": "tmdb-series-314099", "year": 2026, "type": "series", "name": "Hristo, l'indomable", "slug": "hristo-lindomable", "assetId": 75477},
+  {"titleId": "tmdb-series-337344", "year": 2026, "type": "series", "name": "Justo Molinero: el poder d'una veu", "slug": "justo-molinero-el-poder-duna-veu", "assetId": 76876},
+  {"titleId": "tmdb-series-304779", "year": 2026, "type": "series", "name": "La fugida, veritats ocultes", "slug": "la-fugida-veritats-ocultes", "assetId": 75676},
+  {"titleId": "tmdb-series-289716", "year": 2022, "type": "series", "name": "La pell dels murs", "slug": "la-pell-dels-murs", "assetId": 63956},
+  {"titleId": "tmdb-series-307507", "year": 2025, "type": "series", "name": "Les cares de l'assetjament", "slug": "les-cares-de-lassetjament", "assetId": 75016},
+  {"titleId": "tmdb-series-271382", "year": 2024, "type": "series", "name": "L’estafador de l’amor", "slug": "lestafador-de-lamor", "assetId": 71676},
+  {"titleId": "tmdb-series-276523", "year": 2025, "type": "series", "name": "Llum, foc, destrucció!", "slug": "llum-foc-destruccio", "assetId": 73456},
+  {"titleId": "tmdb-series-308605", "year": 2025, "type": "series", "name": "Montserrat mil·lenari", "slug": "montserrat-millenari", "assetId": 74996},
+  {"titleId": "tmdb-series-276347", "year": 2024, "type": "series", "name": "Murs de silenci. Gran Escala 2000", "slug": "murs-de-silenci-gran-escala-2000", "assetId": 71836},
+  {"titleId": "tmdb-series-345859", "year": 2026, "type": "series", "name": "Pau Casals", "slug": "pau-casals", "assetId": 77396},
+  {"titleId": "tmdb-series-271380", "year": 2024, "type": "series", "name": "Polis", "slug": "polis", "assetId": 71496},
+  {"titleId": "tmdb-series-269164", "year": 2024, "type": "series", "name": "Puig Antich. El llibre vermell", "slug": "puigantichelllibrevermell", "assetId": 69336},
+  {"titleId": "tmdb-series-270472", "year": 2022, "type": "series", "name": "Quanta guerra!", "slug": "quanta-guerra", "assetId": 64376},
+  {"titleId": "tmdb-series-250989", "year": 2009, "type": "series", "name": "Sense ficció", "slug": "sense-ficcio", "assetId": 27205},
+  {"titleId": "tmdb-series-252626", "year": 2024, "type": "series", "name": "Tor", "slug": "tor", "assetId": 69956},
+  {"titleId": "tmdb-series-273171", "year": 1996, "type": "series", "name": "Vides privades", "slug": "vides-privades", "assetId": 120086739},
+  {"titleId": "tmdb-series-334448", "year": 2026, "type": "series", "name": "Xefs. Noves generacions", "slug": "xefs-noves-generacions", "assetId": 76796},
+  {"titleId": "tmdb-movie-1891645", "year": 2026, "type": "movie", "name": "Els concerts de la Transició", "slug": "els-concerts-de-la-transicio", "assetId": 6444066},
+  {"titleId": "tmdb-movie-1826909", "year": 2026, "type": "movie", "name": "Duel a 8.000 metres", "slug": "duel-a-8000-metres", "assetId": 6442534},
+  {"titleId": "tmdb-movie-1862534", "year": 2026, "type": "movie", "name": "Infàncies líquides", "slug": "infancies-liquides", "assetId": 6440952},
+  {"titleId": "tmdb-movie-1856902", "year": 2026, "type": "movie", "name": "Esperit Lliure. 50 anys", "slug": "esperit-lliure-50-anys", "assetId": 6439531},
+  {"titleId": "tmdb-movie-1839176", "year": 2026, "type": "movie", "name": "Cuidadores, l'exèrcit invisible", "slug": "cuidadores-lexercit-invisible", "assetId": 6437064},
+  {"titleId": "tmdb-movie-1829316", "year": 2026, "type": "movie", "name": "Un dia inesperat", "slug": "un-dia-inesperat", "assetId": 6436367},
+  {"titleId": "tmdb-movie-1826805", "year": 2026, "type": "movie", "name": "Més enllà de les muntanyes", "slug": "mes-enlla-de-les-muntanyes", "assetId": 6436369},
+  {"titleId": "tmdb-movie-1823170", "year": 2026, "type": "movie", "name": "Els 40 de Toni Bou", "slug": "els-40-de-toni-bou", "assetId": 6435442},
+  {"titleId": "tmdb-movie-830624", "year": 2020, "type": "movie", "name": "Llum i llibertat", "slug": "llum-i-llibertat", "assetId": 6427622},
+  {"titleId": "tmdb-movie-1777362", "year": 2026, "type": "movie", "name": "Catalunya-Madrid: La veritat de dos models econòmics", "slug": "catalunya-madrid-la-veritat-de-dos-models-economics", "assetId": 6425216},
+  {"titleId": "tmdb-movie-1458304", "year": 2025, "type": "movie", "name": "On eres quan hi eres?", "slug": "on-eres-quan-hi-eres", "assetId": 6437561},
+  {"titleId": "tmdb-movie-1383506", "year": 2024, "type": "movie", "name": "Imade", "slug": "imade", "assetId": 6434856},
+  {"titleId": "tmdb-movie-1826809", "year": 2026, "type": "movie", "name": "El somni de Secret Myers", "slug": "el-somni-de-secret-myers", "assetId": 6434866},
+  {"titleId": "tmdb-series-238526", "year": 2023, "type": "series", "name": "Punt de no retorn", "slug": "punt-de-no-retorn", "assetId": 67216},
+];
+const BASE='https://www.3cat.cat/3cat/';
+type Obj=Record<string,unknown>;
+function norm(s:unknown) {
+  return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+}
+function* records(value:unknown):Generator<Obj>{
+  if(Array.isArray(value)){for(const x of value)yield* records(x);}
+  else if(value&&typeof value==='object'){
+    const o=value as Obj;yield o;
+    for(const [k,v] of Object.entries(o))if(!['imatges','imatgesPrograma','cos'].includes(k))yield* records(v);
+  }
+}
+function pageProps(html:string,url:string):Obj|null{
+  const canonical=[...html.matchAll(/<link\b[^>]*>/gi)].some(m=>/\brel=["']canonical["']/.test(m[0])&&m[0].includes('href="'+url+'"'));
+  if(!canonical)return null;
+  try{
+    const j=JSON.parse(html.match(/<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i)?.[1]||'null');
+    return j?.props?.pageProps??null;
+  }catch{return null;}
+}
+function activeExpiry(value:unknown,now:Date):boolean{
+  if(!value)return true;
+  if(typeof value!=='string')return false;
+  const m=value.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s|$)/);
+  if(!m)return false;
+  const end=Date.UTC(Number(m[3]),Number(m[2])-1,Number(m[1]));
+  return end>Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
+}
+export function documentaryVideoVerified(html:string,url:string,id:number,name?:string,now=new Date(),programmeId?:number):boolean{
+  const p=pageProps(html,url);if(!p)return false;
+  for(const o of records(p.layout)){
+    if(String(o.id)!==String(id)||o.tipologia!=='DTY_VIDEO_MM'||o.state!=='PUB'||o.directe===true||typeof o.video!=='string'||!o.video||typeof o.durada!=='string')continue;
+    if(name&&norm(name)!==norm(o.titol))continue;
+    if(programmeId!==undefined&&String(o.programa)!==String(programmeId))continue;
+    if(!Array.isArray(o.idiomes)||!o.idiomes.some(x=>x?.id==='PU_CATALA'))continue;
+    if(!activeExpiry(o.dataCaducitat,now)||!activeExpiry(o.endPubDate,now))continue;
+    const d=o.durada.match(/^(\d{2}):(\d{2}):(\d{2}):\d{2}$/);
+    if(!d||+d[1]*3600+ +d[2]*60+ +d[3]<300)continue;
+    return true;
+  }
+  return false;
+}
+export function documentaryEpisode(html:string,url:string,id:number,name:string):{url:string,id:number}|null{
+  const p=pageProps(html,url);
+  if(!p||String((p.mappingProgramaSlug as Obj|undefined)?.id)!==String(id))return null;
+  const nodes=[...records(p.layout)];
+  if(!nodes.some(x=>norm(x.nomPrograma)===norm(name)||norm(x.titol)===norm(name)))return null;
+  for(const o of nodes){
+    if(String(o.programaId)!==String(id)||o.tipologia!=='DTY_VIDEO_MM')continue;
+    const eid=Number(o.linkId);const slug=o.nombonic;
+    if(!Number.isSafeInteger(eid)||eid<=0||typeof slug!=='string'||!/^[a-z0-9][a-z0-9_-]*$/.test(slug))continue;
+    return {id:eid,url:BASE+slug+'/video/'+eid+'/'};
+  }
+  return null;
+}
+export async function collectDocumentarySources(db:Database.Database,baseIds:Set<string>):Promise<{sources:SourceUpsert[],error:string}>{
+  const sources:SourceUpsert[]=[];
+  const exists=db.prepare("SELECT id FROM titles WHERE id=? AND original_language='ca' AND type=? AND year=?");
+  const fetchPage=async(url:string)=>{
+    const res=await fetch(url,{headers:{Accept:'text/html','Accept-Language':'ca-ES,ca;q=0.9'},signal:AbortSignal.timeout(20000)});
+    if([404,410].includes(res.status))return null;
+    if(!res.ok)throw Error('3Cat documentals HTTP '+res.status);
+    await new Promise<void>(r=>setTimeout(r,2000));
+    return res.url===url?await res.text():null;
+  };
+  try{
+    for(const c of CANDIDATES){
+      if(baseIds.has(c.titleId)||!exists.get(c.titleId,c.type,c.year))continue;
+      const url=BASE+c.slug+(c.type==='movie'?'/video/'+c.assetId+'/':'/'),html=await fetchPage(url);
+      if(!html)continue;
+      let verified=false;
+      if(c.type==='movie')verified=documentaryVideoVerified(html,url,c.assetId,c.name);
+      else{
+        const ep=documentaryEpisode(html,url,c.assetId,c.name);
+        if(ep){
+          const page=await fetchPage(ep.url);
+          verified=!!page&&documentaryVideoVerified(page,ep.url,ep.id,undefined,new Date(),c.assetId);
+        }
+      }
+      if(verified)sources.push({titleId:c.titleId,provider:'3cat',kind:'free',url});
+    }
+    return {sources,error:''};
+  }catch(e){return {sources,error:String((e as Error).message||e)};}
+}

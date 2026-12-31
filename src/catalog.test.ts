@@ -503,3 +503,48 @@ test('availability inventory distinguishes hints, unchecked and verified titles 
   assert.ok(!JSON.stringify(audit).includes('PRIVATE TEST'));
   assert.ok(!JSON.stringify(audit).includes('https://www.filmin.es/'));
 });
+
+test('3Cat documentaries require exact canonical, live video identity, Catalan audio and valid expiry',async()=>{
+  const {documentaryVideoVerified,documentaryEpisode}=await import('./catalog/threecat-doc');
+  const film='https://www.3cat.cat/3cat/documental/video/1001/';
+  const serie='https://www.3cat.cat/3cat/documentals/';
+  const page=(url:string,p:unknown)=>'<link rel="canonical" href="'+url+'"><script id="__NEXT_DATA__">'+JSON.stringify({props:{pageProps:p}})+'</script>';
+  const v={id:1001,titol:'Documental català',tipologia:'DTY_VIDEO_MM',state:'PUB',directe:false,video:'asset',durada:'00:45:00:00',idiomes:[{id:'PU_CATALA'}]};
+  const movie=(patch:Record<string,unknown>={})=>page(film,{layout:{structure:[{finalProps:{...v,...patch}}]}});
+  assert.equal(documentaryVideoVerified(movie(),film,1001,'Documental català'),true);
+  assert.equal(documentaryVideoVerified(movie({idiomes:[{id:'PU_CASTELLA'}]}),film,1001,'Documental català'),false);
+  assert.equal(documentaryVideoVerified(movie({state:'OFF'}),film,1001),false);
+  assert.equal(documentaryVideoVerified(movie({dataCaducitat:'01/01/2020'}),film,1001),false);
+  assert.equal(documentaryVideoVerified(movie(),film,1002),false);
+  const p={mappingProgramaSlug:{id:200},layout:{structure:[{finalProps:{titol:'Documentals'}},{finalProps:{programaId:200,tipologia:'DTY_VIDEO_MM',nombonic:'documental',linkId:1001}}]}};
+  assert.deepEqual(documentaryEpisode(page(serie,p),serie,200,'Documentals'),{url:film,id:1001});
+  assert.equal(documentaryEpisode(page(serie,p),serie,201,'Documentals'),null);
+  assert.equal(documentaryEpisode(page(serie,p),serie,200,'Wrong'),null);
+});
+
+test('3Cat supplemental documentaries coexist with the base catalogue and a provider block does not remove base links',async t=>{
+  const db=fixture(t);
+  add(db,981,'Base film');
+  add(db,1862534,'Infàncies líquides');
+  db.prepare('UPDATE titles SET year=2026 WHERE tmdb_id=1862534').run();
+  const url='https://www.3cat.cat/3cat/infancies-liquides/video/6440952/';
+  let block=false;
+  mocked(t,u=>{
+    if(u.pathname==='/3cat/tot-cataleg/pellicules/')return html([item('Base film','base-film','movie')]);
+    if(u.pathname==='/3cat/tot-cataleg/series/')return html([item('Not in catalogue','other','series')]);
+    if(u.href===url){
+      if(block)return new Response('blocked',{status:403});
+      const v={id:6440952,titol:'Infàncies líquides',tipologia:'DTY_VIDEO_MM',state:'PUB',directe:false,video:'asset',durada:'00:50:00:00',idiomes:[{id:'PU_CATALA'}]};
+      const r=new Response('<link rel="canonical" href="'+url+'"><script id="__NEXT_DATA__">'+JSON.stringify({props:{pageProps:{layout:{structure:[{finalProps:v}]}}}})+'</script>');
+      Object.defineProperty(r,'url',{value:url});
+      return r;
+    }
+    throw Error('unexpected '+u);
+  });
+  assert.equal((await sync3CatSources(db)).matched,2);
+  assert.deepEqual(dbq.sourceStats(db),{'3cat':2});
+  block=true;
+  assert.equal((await sync3CatSources(db)).matched,1);
+  assert.deepEqual(dbq.sourceStats(db),{'3cat':1});
+  assert.equal(sourceSyncStatus(db).last3CatError,'3Cat documentals HTTP 403');
+});

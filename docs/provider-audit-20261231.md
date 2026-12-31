@@ -134,3 +134,65 @@ MUBI's exact Spanish pages for El 47, Pa negre, Un sol radiant and Casa en flame
 Official Filmin SEO records describe Terra Baixa (2011), La dona del segle (2019), Olor de colònia (2012), Tornarem (2011) and Vida privada (2018) as original Catalan. However, the title records do not reliably establish an active current full-film offer, direct access previously returned HTTP 403, and Tornarem's alternate official page displays no results. These are candidates, not verified links. See https://www.filmin.es/pelicula/terra-baixa and https://www.filmin.es/pelicula/la-dona-del-segle for examples. The operator should seek a current official data source rather than assume that language metadata or a historic announcement means current availability.
 
 For a complete inventory of every catalogue title, run `node scripts/audit-availability.cjs /path/to/hermes.db` after building. The command opens SQLite read-only, reports current verified direct sources and TMDb regional hints separately, and counts titles without confirmed links. It never consults account data. 'not_verified' means insufficient current evidence, not that no legal edition exists.
+
+## Supplemental 3Cat documentaries — 31 December 2026
+
+Compared all 2,652 unique titles in the live public Hermes catalogue against the existing 285-title 3Cat source set and the official documentary programme listing, documentary landing page and Sense Ficció/El documental episode listings. This revealed 55 distinct exact-name original-Catalan candidate works whose 3Cat links were missing; each official programme or film page was opened, and for each series a primary full episode's metadata was checked separately.
+
+48 passed the exact page/asset, active publication state and Catalan audio checks immediately. Three films with later television broadcast dates were independently matched to their original release: Llum i llibertat (2020, 56 minutes, [Òmnium premiere](https://www.omnium.cat/ca/estrena-del-documental-llum-i-llibertat/) and [Filmin identity](https://www.filmin.cat/pelicula/llum-i-llibertat)); On eres quan hi eres? (2025, 74 min, [official producer](https://www.3cat.cat/3catinfo/els-documentals-coproduits-per-3cat-on-eres-quan-hi-eres-i-la-nit-de-la-infancia-premiats-al-da-festival-de-cinema-de-barcelona/noticia/3345223/)); Imade (2024, 29 min, [Ministry of Culture](https://www.cultura.gob.es/cultura/areas/cine/mc/spanish-kaleidoscope/films/new-spanish-shorts25/imade.html)). All three also passed the live audio and publication checks. Total 51 additional official links: 38 series and 13 films. No audiovisual files were fetched.
+
+Four were not added: Fons de documentació audiovisual and Kukurota lacked confirmation of their primary episode; Cinema en temps de guerra has a shorter 60-minute televised edition than the catalogue's 74-minute film; Erèmia, soledats compartides en el món rural has no reliable release year in the catalogue. The supplemental revalidator requires canonical URL, exact title and asset, published current Catalan video, at least five minutes, and for series a programme ID plus the corresponding current Catalan episode with matching programme ID. Normal 3Cat catalogue matching remains intact; supplemental failure does not invalidate already matched catalogue sources.
+
+| Title | Type | Direct first-party page |
+|---|---|---|
+| 300 | series | [3Cat](https://www.3cat.cat/3cat/300/) |
+| 30 minuts | series | [3Cat](https://www.3cat.cat/3cat/30-minuts/) |
+| A contracorrent: 10 anys d'Open Arms | series | [3Cat](https://www.3cat.cat/3cat/a-contracorrent-10-anys-open-arms/) |
+| Aràbia | series | [3Cat](https://www.3cat.cat/3cat/arabia/) |
+| A tocar de l'aigua | series | [3Cat](https://www.3cat.cat/3cat/a-tocar-de-laigua/) |
+| Catalunya des de l'aire | series | [3Cat](https://www.3cat.cat/3cat/catalunya-des-de-laire/) |
+| Cibercrims | series | [3Cat](https://www.3cat.cat/3cat/cibercrims/) |
+| Cites 2.0 | series | [3Cat](https://www.3cat.cat/3cat/cites20/) |
+| El cor de l'avi | series | [3Cat](https://www.3cat.cat/3cat/el-cor-de-lavi/) |
+| El fitxatge | series | [3Cat](https://www.3cat.cat/3cat/el-fitxatge/) |
+| El forense | series | [3Cat](https://www.3cat.cat/3cat/el-forense/) |
+| El negre té nom | series | [3Cat](https://www.3cat.cat/3cat/el-negre-te-nom/) |
+| El nou clam | series | [3Cat](https://www.3cat.cat/3cat/el-nou-clam/) |
+| Els 11 del Raval | series | [3Cat](https://www.3cat.cat/3cat/els-11-del-raval/) |
+| Els herois de Vandellòs I | series | [3Cat](https://www.3cat.cat/3cat/els-herois-de-vandellos-i/) |
+| Els Pirineus des de l'aire | series | [3Cat](https://www.3cat.cat/3cat/els-pirineus-des-de-l-aire/) |
+| Generació selfie | series | [3Cat](https://www.3cat.cat/3cat/generacio-selfie/) |
+| Gent amb DO | series | [3Cat](https://www.3cat.cat/3cat/gent-amb-do/) |
+| Guimerà, el Nobel sense premi | series | [3Cat](https://www.3cat.cat/3cat/guimera-el-nobel-sense-premi/) |
+| Històries de l'escola | series | [3Cat](https://www.3cat.cat/3cat/histories-de-lescola/) |
+| Hristo, l'indomable | series | [3Cat](https://www.3cat.cat/3cat/hristo-lindomable/) |
+| Justo Molinero: el poder d'una veu | series | [3Cat](https://www.3cat.cat/3cat/justo-molinero-el-poder-duna-veu/) |
+| La fugida, veritats ocultes | series | [3Cat](https://www.3cat.cat/3cat/la-fugida-veritats-ocultes/) |
+| La pell dels murs | series | [3Cat](https://www.3cat.cat/3cat/la-pell-dels-murs/) |
+| Les cares de l'assetjament | series | [3Cat](https://www.3cat.cat/3cat/les-cares-de-lassetjament/) |
+| L’estafador de l’amor | series | [3Cat](https://www.3cat.cat/3cat/lestafador-de-lamor/) |
+| Llum, foc, destrucció! | series | [3Cat](https://www.3cat.cat/3cat/llum-foc-destruccio/) |
+| Montserrat mil·lenari | series | [3Cat](https://www.3cat.cat/3cat/montserrat-millenari/) |
+| Murs de silenci. Gran Escala 2000 | series | [3Cat](https://www.3cat.cat/3cat/murs-de-silenci-gran-escala-2000/) |
+| Pau Casals | series | [3Cat](https://www.3cat.cat/3cat/pau-casals/) |
+| Polis | series | [3Cat](https://www.3cat.cat/3cat/polis/) |
+| Puig Antich. El llibre vermell | series | [3Cat](https://www.3cat.cat/3cat/puigantichelllibrevermell/) |
+| Quanta guerra! | series | [3Cat](https://www.3cat.cat/3cat/quanta-guerra/) |
+| Sense ficció | series | [3Cat](https://www.3cat.cat/3cat/sense-ficcio/) |
+| Tor | series | [3Cat](https://www.3cat.cat/3cat/tor/) |
+| Vides privades | series | [3Cat](https://www.3cat.cat/3cat/vides-privades/) |
+| Xefs. Noves generacions | series | [3Cat](https://www.3cat.cat/3cat/xefs-noves-generacions/) |
+| Els concerts de la Transició | movie | [3Cat](https://www.3cat.cat/3cat/els-concerts-de-la-transicio/video/6444066/) |
+| Duel a 8.000 metres | movie | [3Cat](https://www.3cat.cat/3cat/duel-a-8000-metres/video/6442534/) |
+| Infàncies líquides | movie | [3Cat](https://www.3cat.cat/3cat/infancies-liquides/video/6440952/) |
+| Esperit Lliure. 50 anys | movie | [3Cat](https://www.3cat.cat/3cat/esperit-lliure-50-anys/video/6439531/) |
+| Cuidadores, l'exèrcit invisible | movie | [3Cat](https://www.3cat.cat/3cat/cuidadores-lexercit-invisible/video/6437064/) |
+| Un dia inesperat | movie | [3Cat](https://www.3cat.cat/3cat/un-dia-inesperat/video/6436367/) |
+| Més enllà de les muntanyes | movie | [3Cat](https://www.3cat.cat/3cat/mes-enlla-de-les-muntanyes/video/6436369/) |
+| Els 40 de Toni Bou | movie | [3Cat](https://www.3cat.cat/3cat/els-40-de-toni-bou/video/6435442/) |
+| Llum i llibertat | movie | [3Cat](https://www.3cat.cat/3cat/llum-i-llibertat/video/6427622/) |
+| Catalunya-Madrid: La veritat de dos models econòmics | movie | [3Cat](https://www.3cat.cat/3cat/catalunya-madrid-la-veritat-de-dos-models-economics/video/6425216/) |
+| On eres quan hi eres? | movie | [3Cat](https://www.3cat.cat/3cat/on-eres-quan-hi-eres/video/6437561/) |
+| Imade | movie | [3Cat](https://www.3cat.cat/3cat/imade/video/6434856/) |
+| El somni de Secret Myers | movie | [3Cat](https://www.3cat.cat/3cat/el-somni-de-secret-myers/video/6434866/) |
+| Punt de no retorn | series | [3Cat](https://www.3cat.cat/3cat/punt-de-no-retorn/) |
