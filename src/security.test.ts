@@ -157,7 +157,7 @@ test('reautenticació en canvis de credencials, rotació de sessions i tancament
 
 test('expira sessions, no elimina comptes antics, i refusa comptes sense clau', async () => {
   const db = openDb(dbPath);
-  db.prepare('UPDATE sessions SET expires_at = ? WHERE user_id = ?').run(Date.now() - 1, bob.id);
+  db.prepare('UPDATE sessions SET expires_at = ? WHERE user_id = ?').run(Date.now() - 60_000, bob.id);
   db.close();
   assert.equal(await (await send('/api/me', 'GET', undefined, bob.cookie)).json(), null);
   const legacyCookie = await login('Compte antic', 'legacy-pass');
