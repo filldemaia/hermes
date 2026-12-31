@@ -1,9 +1,10 @@
 import type Database from 'better-sqlite3';
 import * as dbq from '../db';
 
-type Video = {slug:string; asset:string; name:string; year:number; minutes:number};
+type Video = {slug:string; asset:string; name:string; year:number; minutes:number; creditedYear?:'MNAC, 2026'};
 type Movie = Video & {titleId:string; catalogueYear:number};
 const MOVIES: readonly Movie[] = [
+  {titleId:'tmdb-movie-1619786',catalogueYear:2023,slug:'la-ciutat-del-mar',asset:'6396663398112',name:'La ciutat del mar',year:2023,minutes:57},
   // MACBA producer confirms exact 2026 title; Spanish-market offer has Catalan audio and full 31-minute CTA.
   {titleId:'tmdb-movie-1840872',catalogueYear:2026,slug:'habitare-els-nostres-noms',asset:'6405862204112',name:'Habitaré els nostres noms',year:2026,minutes:31},
   {titleId:'tmdb-movie-1758911',catalogueYear:2026,slug:'lodissea-del-vell-mari',asset:'6398074914112',name:"L'odissea del vell marí",year:2026,minutes:62},
@@ -35,7 +36,18 @@ export const JE_SUIS_UN_ANGE={titleId:'tmdb-series-284951',year:2024,slug:'je-su
     {slug:'ivel-doble-de-uno',asset:'6344255480112',name:'IV.El doble de uno',year:2024,minutes:28},
   ] as readonly Video[],
 };
-const COLLECTIONS=[SERIES, JE_SUIS_UN_ANGE] as const;
+// The producer MNAC credits the 2026 edition in each episode, not the generic country credit.
+export const CAIXA_CIENCIA={titleId:'tmdb-series-329197',year:2026,slug:'la-ciencia-de-lart',asset:'320',name:"La ciència de l'art",
+  episodes:[
+    {slug:'el-penediment-disidre-nonell',asset:'6396153973112',name:'El penediment d’Isidre Nonell',year:2026,minutes:13,creditedYear:'MNAC, 2026'},
+    {slug:'la-foscor-de-francisco-de-zurbaran',asset:'6396152325112',name:'La foscor de Francisco de Zurbarán',year:2026,minutes:12,creditedYear:'MNAC, 2026'},
+    {slug:'la-reconstruccio-del-milicia-ferit',asset:'6396154377112',name:'La reconstrucció del Milicià ferit',year:2026,minutes:13,creditedYear:'MNAC, 2026'},
+    {slug:'el-trencaclosques-de-sant-pere-del-burgal',asset:'6396154941112',name:'El trencaclosques de Sant Pere del Burgal',year:2026,minutes:14,creditedYear:'MNAC, 2026'},
+    {slug:'el-secret-de-quentin-latour-el-millor-pastelista-del-mon',asset:'6396247079112',name:'El secret de Quentin Latour, el millor pastelista del món',year:2026,minutes:14,creditedYear:'MNAC, 2026'},
+    {slug:'el-periple-del-marbre-de-sant-pere-de-rodes',asset:'6396241567112',name:'El periple del marbre de Sant Pere de Rodes',year:2026,minutes:17,creditedYear:'MNAC, 2026'},
+  ] as readonly Video[],
+};
+const COLLECTIONS=[SERIES, JE_SUIS_UN_ANGE, CAIXA_CIENCIA] as const;
 const BASE='https://caixaforumplus.org/';
 function decode(s:string):string {
   return s.replace(/&#(x[0-9a-f]+|[0-9]+);/gi,(_,n:string)=>{
@@ -62,11 +74,12 @@ export function caixaVideoVerified(html:string,v:Video):boolean {
   const duration=html.match(/<div class="p-capsule__duration">Duración:\s*(?:(\d+)h\s*)?(\d+)min<\/div>/);
   if(!duration||60*Number(duration[1]||0)+Number(duration[2])!==v.minutes)return false;
   const synopsis=html.match(/<div class="p-capsule__synopsis-content">([\s\S]*?)<\/div>/)?.[1]||'';
-  return clean(synopsis).includes('España, '+v.year);
+  return v.creditedYear===undefined?clean(synopsis).includes('España, '+v.year):v.year===2026&&clean(synopsis).endsWith(v.creditedYear);
 }
 export function caixaSeriesVerified(html:string,series:typeof SERIES=SERIES):boolean {
   return hasCanonical(html,BASE+'c/'+series.slug)&&hasShare(html,'share_collection',series.asset,series.name)
-    && hasPlay(html,'p-collection__start-watch')&&series.episodes.every(e=>html.includes('href="/v/'+e.slug+'"'));
+    && hasPlay(html,'p-collection__start-watch')&&series.episodes.every(e=>html.includes('href="/v/'+e.slug+'"'))
+    && (series.titleId!==CAIXA_CIENCIA.titleId||clean(html.match(/<div class="p-collection__synopsis-content">([\s\S]*?)<\/div>/)?.[1]||'').endsWith("Museu Nacional d'Art de Catalunya, 2026"));
 }
 
 export async function syncCaixaSources(db:Database.Database):Promise<void>{
