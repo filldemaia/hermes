@@ -379,6 +379,9 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-movie-1462311","year":2022,"type":"movie","name":"Més enllà de La Cubana","slug":"mes-enlla-de-la-cubana","assetId":6151615,"minDurationSeconds":5250},
   {"titleId":"tmdb-series-270838","year":2015,"type":"series","name":"Mésnit","slug":"mesnit","assetId":54096,"minDurationSeconds":5400},
   {"titleId":"tmdb-series-293904","year":2007,"type":"series","name":"Mic","slug":"mic","assetId":231495433,"minDurationSeconds":540,"allowSx3Alias":true},
+  // Individually audited 1601–1620. Select the original-version asset.
+  {"titleId":"tmdb-movie-1636193","year":2026,"type":"movie","name":"Moure muntanyes (VO)","slug":"moure-muntanyes","assetId":6386649,"minDurationSeconds":3800},
+  {"titleId":"tmdb-series-262341","year":2018,"type":"series","name":"Natura sàvia","slug":"natura-savia","assetId":58137,"minDurationSeconds":2400},
 ];
 export const documentaryCandidateIds = new Set(CANDIDATES.map(c=>c.titleId));
 const BASE='https://www.3cat.cat/3cat/';
