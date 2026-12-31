@@ -9,6 +9,8 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-movie-1887189","year":2025,"type":"movie","name":"Hospital de campanya. Una ciutat al cor de Barcelona","slug":"hospital-de-campanya-una-ciutat-al-cor-de-barcelona","assetId":6441803,"minDurationSeconds":2700},
+  {"titleId":"tmdb-movie-612859","year":2019,"type":"movie","name":"Idrissa, crònica d'una mort qualsevol","slug":"idrissa-cronica-duna-mort-qualsevol","assetId":6195616,"minDurationSeconds":5400},
   {"titleId":"tmdb-movie-1391237","year":2011,"type":"movie","name":"Gitanos catalans!","slug":"gitanos-catalans","assetId":4299350,"minDurationSeconds":2900},
   {"titleId":"tmdb-series-290996","year":2024,"type":"series","name":"Gramàtica, lèxic i ortografia","slug":"gramatica-lexic-ortografia","assetId":71376,"minDurationSeconds":180},
   {"titleId":"tmdb-series-291201","year":2024,"type":"series","name":"Grans artistes universals","slug":"grans-artistes-universals","assetId":69976,"minDurationSeconds":180},

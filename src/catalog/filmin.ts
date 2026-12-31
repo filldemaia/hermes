@@ -6,6 +6,7 @@ export type FilminCandidate = {
 };
 
 export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
+  {"titleId":"tmdb-movie-85461","tmdbId":85461,"slug":"honor-de-cavalleria","year":2006,"title":"Honor de cavalleria","directUrl":"https://www.filmin.cat/pelicula/honor-de-cavalleria","directTitles":["Honor de cavalleria, veure ara a Filmincat","Honor de cavalleria | Filmin"]},
   {"titleId":"tmdb-movie-119905","tmdbId":119905,"slug":"el-cant-dels-ocells","year":2008,"title":"El cant dels ocells","directUrl":"https://www.filmin.cat/pelicula/el-cant-dels-ocells","directTitles":["El cant dels ocells, veure ara a Filmincat","El cant dels ocells | Filmin"]},
   {"titleId":"tmdb-movie-1390681","tmdbId":1390681,"slug":"el-cas-angelus-la-fascinacio-de-dali","year":2024,"title":"El Cas Àngelus. La fascinació de Dalí","directUrl":"https://www.filmin.cat/pelicula/el-cas-angelus-la-fascinacio-de-dali","directTitles":["El cas Àngelus, la fascinació de Dalí, veure ara a Filmincat"]},
   {"titleId":"tmdb-movie-1029800","tmdbId":1029800,"slug":"desgana","year":2020,"title":"Desgana","directUrl":"https://www.filmin.cat/curt/desgana","goitaOfferUrl":"https://www.filmin.cat/curt/desgana","directTitles":["Desgana, veure ara a Filmincat","Desgana | Filmin"]},

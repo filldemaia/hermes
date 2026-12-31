@@ -17,7 +17,9 @@ export const RTVE_FONAMENTALS: Candidate = {titleId:"tmdb-series-327588",year:20
 export const RTVE_GLUPS: Candidate = {titleId:"tmdb-movie-1405923",year:1985,type:"movie",name:"Glupss",path:"teatre-a-larxiu/arxiu-tve-catalunya-glupss/1717108/",assetId:1717108,requireCanonical:true,expectedDateYear:1985,minDurationSeconds:5700};
 export const RTVE_GRAN_TONINO: Candidate = {titleId:"tmdb-series-310615",year:2026,type:"series",name:"Gran Tonino. La playlist de la teva vida",path:"gran-tonino-la-playlist-de-la-teva-vida/",programmeId:1029104,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:1500};
 export const RTVE_HISTORIES_CREU: Candidate = {"titleId":"tmdb-series-335832","year":1986,"type":"series","name":"Històries de cara i creu","path":"histories-de-cara-i-creu/","programmeId":1000360,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1800};
+export const RTVE_I_ARA_QUE: Candidate = {titleId:"tmdb-series-327542",year:2026,type:"series",name:"I ara què?",path:"i-ara-que/",programmeId:1029671,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:2400};
 const CANDIDATES: readonly Candidate[] = [
+  RTVE_I_ARA_QUE,
   RTVE_HISTORIES_CREU,
   RTVE_GLUPS, RTVE_GRAN_TONINO,
   RTVE_FITMES, RTVE_FONAMENTALS,
