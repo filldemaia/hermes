@@ -1,10 +1,12 @@
 import type Database from 'better-sqlite3';
 import * as dbq from '../db';
 
-type Candidate = { titleId: string; filmId: number; slug: string; originalTitle: string; year: number };
+type Candidate = { titleId: string; filmId: number; slug: string; originalTitle: string; year: number; displayYear?: number };
 const CANDIDATES: readonly Candidate[] = [
   { titleId:'tmdb-movie-438634', filmId:165181, slug:'summer-1993-2017', originalTitle:'Estiu 1993', year:2017 },
   { titleId:'tmdb-movie-575440', filmId:226007, slug:'the-days-to-come', originalTitle:'Els dies que vindran', year:2019 },
+  // Festival premiere 2015, commercial release 2016 (Catalan Films and Acadèmia del Cinema Català).
+  { titleId:'tmdb-movie-338553', filmId:167490, slug:'agata-s-friends', originalTitle:"Les amigues de l'Àgata", year:2016, displayYear:2015 },
   { titleId:'tmdb-movie-1071846', filmId:372138, slug:'creatura-2023', originalTitle:'Creatura', year:2023 },
 ];
 const BASE = 'https://mubi.com/es/es/films/';
@@ -33,14 +35,14 @@ export function mubiVerified(html: string, candidate: Omit<Candidate,'titleId'>,
     const l=c?.playback_languages;
     return page.props?.httpContext?.['Client-Country']==='ES'
       && film?.id===candidate.filmId && film.slug===candidate.slug
-      && film.original_title===candidate.originalTitle && film.year===candidate.year
+      && film.original_title===candidate.originalTitle && film.year===(candidate.displayYear ?? candidate.year)
       && c?.film_id===candidate.filmId && c.availability==='live'
       && Date.parse(c.available_at || '') <= now
       && Date.parse(c.availability_ends_at || '') > now
       && Date.parse(c.expires_at || '') > now
       && Array.isArray(c.offered) && c.offered.some(o=>o?.type==='catalogue')
       && l?.original_audio_language==='Catalán'
-      && Array.isArray(l.audio_options) && l.audio_options.includes('Catalán (Original)')
+      && Array.isArray(l.audio_options) && l.audio_options.some(track=>track==='Catalán (Original)' || track==='Catalán')
       && typeof l.media_options?.duration==='number' && l.media_options.duration>=3600;
   } catch { return false; }
 }

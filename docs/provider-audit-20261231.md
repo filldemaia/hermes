@@ -96,3 +96,19 @@ Eleven exact title pages were individually checked. Three positive editions have
 - [Creatura (2023)](https://mubi.com/es/es/films/creatura-2023), MUBI 372138.
 
 Eight exact pages had no active full-film offer in the Spain catalogue: Alcarràs, Suro, Sis dies corrents, La amiga de mi amiga, La propera pell, Honor de cavalleria, El mar, La Joia: Bad Gyal. The existence of a MUBI database page (or availability in another country) is not sufficient. None of these links is advertised. No media was downloaded and subscription playback was not performed. Revalidation uses the public HTML of each exact film page only.
+
+### Additional MUBI title audit
+
+Five more exact title pages checked: [Les amigues de l'Àgata](https://mubi.com/es/es/films/agata-s-friends), MUBI 167490, is live, with Catalan as the sole track and separately the original audio language. Its 2015 festival premiere and 2016 commercial release are documented by [Catalan Films](https://catalanfilms.cat/ca/produccions/les-amigues-de-lagata) and the [Academy](https://academiadelcinema.cat/ca/premis-gaudi/ix-premis-gaudi/les-amigues-de-l-agata-2). Història de la meva mort, El cant dels ocells, Júlia ist and La innocència lacked active Spain offers. Total MUBI 16 exact title pages: four verified, 12 excluded for no active offer.
+
+## CaixaForum+
+
+Four films and one series verified via the current public exact title pages with a working (non-disabled) viewing action, specific content ID, full duration, and explicitly listed Catalan **audio**, not subtitle language. [Official help](https://caixaforumplus.org/help) explains that the catalogue is free for registered users and original-language content is available in Spain and Portugal.
+
+- [Constel·lació Portabella](https://caixaforumplus.org/v/constel-lacio-portabella), 2024, 88 min, asset 6364638584112.
+- [El secret de Miró](https://caixaforumplus.org/v/el-secret-de-miro), 2025, 51 min, asset 6368043339112.
+- [Eclosió](https://caixaforumplus.org/v/eclosio), 2025 production, 2026 release, 41 min, asset 6390303291112. [Official coproducer 3Cat](https://www.3cat.cat/3cat/eclosio-escenes-del-debut-operistic-de-ros-marba/video/6391861/) identifies both the release and production year and director.
+- [Els tapissos de Miró](https://caixaforumplus.org/v/los-tapices-de-miro), 2022 production, 2023 release, 40 min, asset 6318791287112. [Fundació Joan Miró](https://www.fmirobcn.org/ca/fundacio/premsa/281/la-fundacio-joan-miro-i-la-fundacio-la-caixa-presenten-els-tapissos-de-joan-miro-del-fil-al-mon) and its January 2023 release announcement verify identity.
+- [Carla Simón. El poder femení al cinema](https://caixaforumplus.org/c/el-poder-femenino-en-el-cine), 2023, collection 251. Each of the five exact episodes was individually verified as current with Catalan audio; the adapter rechecks all five before showing the series.
+
+Three direct pages (Miró tapís, Miró La forja and No als poalets) had a disabled playback action despite Catalan audio metadata. Fashion vs. Words has a current Catalan audio listing but its catalogue year differs; a precise year/identity reconciliation is pending. No new videos or audio were fetched. The public HTML checks confirm metadata and current title action, not login-gated playback.

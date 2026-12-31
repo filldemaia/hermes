@@ -1,0 +1,82 @@
+import type Database from 'better-sqlite3';
+import * as dbq from '../db';
+
+type Video = {slug:string; asset:string; name:string; year:number; minutes:number};
+type Movie = Video & {titleId:string; catalogueYear:number};
+const MOVIES: readonly Movie[] = [
+  {titleId:'tmdb-movie-1320323',catalogueYear:2024,slug:'constel-lacio-portabella',asset:'6364638584112',name:'Constel·lació Portabella',year:2024,minutes:88},
+  {titleId:'tmdb-movie-1490428',catalogueYear:2025,slug:'el-secret-de-miro',asset:'6368043339112',name:'El Secret de Miró',year:2025,minutes:51},
+  // 3Cat credits the 2025 co-production released 16 March 2026.
+  {titleId:'tmdb-movie-1653053',catalogueYear:2026,slug:'eclosio',asset:'6390303291112',name:'Eclosió',year:2025,minutes:41},
+  // Fundació Joan Miró announced the documentary in January 2023, made in 2022.
+  {titleId:'tmdb-movie-1338355',catalogueYear:2023,slug:'los-tapices-de-miro',asset:'6318791287112',name:'Los tapices de Miró',year:2022,minutes:40},
+];
+const SERIES={titleId:'tmdb-series-259043',year:2023,slug:'el-poder-femenino-en-el-cine',asset:'251',name:'El poder femenino en el cine',
+  episodes:[
+    {slug:'sobre-el-amor',asset:'6337790568112',name:'Sobre el amor',year:2023,minutes:12},
+    {slug:'sobre-la-creacion',asset:'6337861184112',name:'Sobre la creación',year:2023,minutes:15},
+    {slug:'sobre-el-deseo',asset:'6337862081112',name:'Sobre el deseo',year:2023,minutes:12},
+    {slug:'sobre-el-pecat',asset:'6337867901112',name:'Sobre el pecat',year:2023,minutes:12},
+    {slug:'sobre-la-transformacion',asset:'6337868291112',name:'Sobre la transformación',year:2023,minutes:11},
+  ] as readonly Video[],
+};
+const BASE='https://caixaforumplus.org/';
+function decode(s:string):string {
+  return s.replace(/&#(x[0-9a-f]+|[0-9]+);/gi,(_,n:string)=>{
+    const x=n[0].toLowerCase()==='x'?parseInt(n.slice(1),16):Number(n);
+    return x>0&&x<=0x10ffff?String.fromCodePoint(x):'';
+  }).replace(/&(?:amp|quot|apos|nbsp|ntilde|aacute|eacute|iacute|oacute|uacute);/g,n=>({'&amp;':'&','&quot;':'"','&apos;':"'",'&nbsp;':' ','&ntilde;':'ñ','&aacute;':'á','&eacute;':'é','&iacute;':'í','&oacute;':'ó','&uacute;':'ú'}[n]||n));
+}
+const clean=(s:string)=>decode(s.replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim();
+const attr=(tag:string,key:string)=>decode(tag.match(new RegExp('(?:^|\\s)'+key+'="([^"]*)"'))?.[1]||'');
+const hasCanonical=(html:string,url:string)=>[...html.matchAll(/<link\b[^>]*>/gi)].some(m=>attr(m[0],'rel')==='canonical'&&attr(m[0],'href')===url);
+function hasShare(html:string,action:string,asset:string,name:string):boolean{
+  return [...html.matchAll(/<[^>]*\bdata-share-action="[^"]+"[^>]*>/g)].some(m=>attr(m[0],'data-share-action')===action&&attr(m[0],'data-share-id')===asset&&attr(m[0],'data-share-name')===name);
+}
+function hasPlay(html:string,klass:string):boolean {
+  return [...html.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/gi)].some(m=>{
+    const tag=m[0].slice(0,m[0].indexOf('>')+1);
+    return attr(tag,'class').split(/\s+/).includes(klass)&&!/(?:\sdisabled(?:\s|=|>))/i.test(tag)&&clean(m[1]).includes('Empezar a ver');
+  });
+}
+export function caixaVideoVerified(html:string,v:Video):boolean {
+  if(!hasCanonical(html,BASE+'v/'+v.slug)||!hasShare(html,'share_video',v.asset,v.name)||!hasPlay(html,'p-capsule__start-watch'))return false;
+  const audio=html.match(/<div class="p-capsule__audioValues">([\s\S]*?)<\/div>\s*<\/div>/)?.[1];
+  if(!audio||![...audio.matchAll(/<div class="p-capsule__audioValue">([^<]+)(?:<\/div>|$)/g)].some(m=>clean(m[1])==='Catalán'))return false;
+  const duration=html.match(/<div class="p-capsule__duration">Duración:\s*(?:(\d+)h\s*)?(\d+)min<\/div>/);
+  if(!duration||60*Number(duration[1]||0)+Number(duration[2])!==v.minutes)return false;
+  const synopsis=html.match(/<div class="p-capsule__synopsis-content">([\s\S]*?)<\/div>/)?.[1]||'';
+  return clean(synopsis).includes('España, '+v.year);
+}
+export function caixaSeriesVerified(html:string):boolean {
+  return hasCanonical(html,BASE+'c/'+SERIES.slug)&&hasShare(html,'share_collection',SERIES.asset,SERIES.name)
+    && hasPlay(html,'p-collection__start-watch')&&SERIES.episodes.every(e=>html.includes('href="/v/'+e.slug+'"'));
+}
+
+export async function syncCaixaSources(db:Database.Database):Promise<void>{
+  const remove=db.prepare("DELETE FROM title_sources WHERE title_id=? AND provider='caixaforum'");
+  const exists=db.prepare("SELECT id FROM titles WHERE id=? AND original_language='ca' AND type=? AND year=?");
+  const fetchPage=async(url:string):Promise<string|null>=>{
+    const r=await fetch(url,{headers:{Accept:'text/html','Accept-Language':'es-ES,es;q=0.9'},signal:AbortSignal.timeout(15000)});
+    if([404,410].includes(r.status))return null;
+    if(!r.ok)throw Error('CaixaForum+ HTTP '+r.status);
+    if(r.url!==url)return null;
+    const html=await r.text();
+    await new Promise<void>(r=>setTimeout(r,1500));
+    return html;
+  };
+  for(const v of MOVIES){
+    if(!exists.get(v.titleId,'movie',v.catalogueYear)){remove.run(v.titleId);continue;}
+    const url=BASE+'v/'+v.slug,html=await fetchPage(url);
+    if(html&&caixaVideoVerified(html,v))dbq.upsertTitleSource(db,{titleId:v.titleId,provider:'caixaforum',kind:'free',url});
+    else remove.run(v.titleId);
+  }
+  if(!exists.get(SERIES.titleId,'series',SERIES.year)){remove.run(SERIES.titleId);return;}
+  const url=BASE+'c/'+SERIES.slug,html=await fetchPage(url);
+  if(!html||!caixaSeriesVerified(html)){remove.run(SERIES.titleId);return;}
+  for(const v of SERIES.episodes){
+    const page=await fetchPage(BASE+'v/'+v.slug);
+    if(!page||!caixaVideoVerified(page,v)){remove.run(SERIES.titleId);return;}
+  }
+  dbq.upsertTitleSource(db,{titleId:SERIES.titleId,provider:'caixaforum',kind:'free',url});
+}

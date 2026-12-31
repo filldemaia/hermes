@@ -6,6 +6,7 @@ import { syncNetflixSources } from './netflix';
 import { syncAppleSources } from './apple';
 import { syncRtveSources } from './rtve';
 import { syncMubiSources } from './mubi';
+import { syncCaixaSources } from './caixaforum';
 
 const BASE = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p';
@@ -311,6 +312,12 @@ export async function runCatalogSync(db: Database.Database): Promise<void> {
       dbq.setSyncState(db, 'sources_mubi_last_error', '');
     } catch (e) {
       dbq.setSyncState(db, 'sources_mubi_last_error', String((e as Error).message || e));
+    }
+    try {
+      await syncCaixaSources(db);
+      dbq.setSyncState(db, 'sources_caixaforum_last_error', '');
+    } catch (e) {
+      dbq.setSyncState(db, 'sources_caixaforum_last_error', String((e as Error).message || e));
     }
   } catch (e) {
     dbq.setSyncState(db, 'sync_last_error', String((e as Error).message || e));

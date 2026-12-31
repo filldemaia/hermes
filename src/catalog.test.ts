@@ -1,3 +1,4 @@
+import { caixaVideoVerified, caixaSeriesVerified } from "./catalog/caixaforum";
 import { mubiVerified, syncMubiSources } from "./catalog/mubi";
 import { rtveVerified, syncRtveSources } from "./catalog/rtve";
 import { appleOffer, appleCatalanAudio } from './catalog/apple';
@@ -404,6 +405,8 @@ test('MUBI verifies current Spain catalogue, precise edition and actual original
   const card=(c:unknown=edition,country='ES',year=2017)=>'<script id="__NEXT_DATA__" type="application/json">'+JSON.stringify({props:{httpContext:{'Client-Country':country},pageProps:{initFilm:{id:165181,slug:candidate.slug,original_title:candidate.originalTitle,year,consumable:c}}}})+'</script>';
   const now=Date.parse('2026-12-31');
   assert.equal(mubiVerified(card(),candidate,now),true);
+  assert.equal(mubiVerified(card({...edition,playback_languages:{...edition.playback_languages,audio_options:['Catalán']}}),candidate,now),true);
+  assert.equal(mubiVerified(card(edition,'ES',2016),{...candidate,displayYear:2016},now),true);
   assert.equal(mubiVerified(card(null),candidate,now),false);
   assert.equal(mubiVerified(card(edition,'US'),candidate,now),false);
   assert.equal(mubiVerified(card(edition,'ES',2018),candidate,now),false);
@@ -446,4 +449,34 @@ test('MUBI sync withdraws expired or unavailable titles and ignores a non-origin
   active=false;
   await syncMubiSources(db);
   assert.deepEqual(dbq.getTitle(db,'tmdb-movie-438634')?.providers,[]);
+});
+
+test('CaixaForum+ checks specific title, active playback action, exact duration/year, and audio rather than subtitles',()=>{
+  const v={slug:'constel-lacio-portabella',asset:'6364638584112',name:'Constel·lació Portabella',year:2024,minutes:88};
+  const page='<link rel="canonical" href="https://caixaforumplus.org/v/constel-lacio-portabella"><button class="p-capsule__start-watch u-button u-button--primary">Empezar a ver</button><button data-share-action="share_video" data-share-id="6364638584112" data-share-name="Constel·lació Portabella">Share</button><div class="p-capsule__duration">Duración: 1h 28min</div><div class="p-capsule__audioValues"><div class="p-capsule__audioValue">Español</div><div class="p-capsule__audioValue">Catalán</div></div><div class="p-capsule__subtitlesValue">Catalán</div><div class="p-capsule__synopsis-content">España, 2024</div>';
+  assert.equal(caixaVideoVerified(page,v),true);
+  assert.equal(caixaVideoVerified(page.replace('p-capsule__start-watch u-button u-button--primary"','p-capsule__start-watch u-button u-button--primary" disabled="disabled"'),v),false);
+  assert.equal(caixaVideoVerified(page.replace('audioValue">Catalán','audioValue">Francés'),v),false);
+  assert.equal(caixaVideoVerified(page.replace('6364638584112','12345'),v),false);
+  assert.equal(caixaVideoVerified(page.replace('1h 28min','2min'),v),false);
+  assert.equal(caixaVideoVerified(page.replace('España, 2024','España, 2023'),v),false);
+  assert.equal(caixaVideoVerified(page.replace('constel-lacio-portabella','wrong'),v),false);
+});
+
+test('CaixaForum+ collection requires the exact show identity and all five episode links',()=>{
+  const page='<link rel="canonical" href="https://caixaforumplus.org/c/el-poder-femenino-en-el-cine"><button class="p-collection__start-watch u-button u-button--primary">Empezar a ver</button><button data-share-action="share_collection" data-share-id="251" data-share-name="El poder femenino en el cine">Share</button>'+['sobre-el-amor','sobre-la-creacion','sobre-el-deseo','sobre-el-pecat','sobre-la-transformacion'].map(e=>'<a href="/v/'+e+'">Episode</a>').join('');
+  assert.equal(caixaSeriesVerified(page),true);
+  assert.equal(caixaSeriesVerified(page.replace('sobre-el-deseo','different')),false);
+  assert.equal(caixaSeriesVerified(page.replace('share_collection','share_video')),false);
+});
+
+test('CaixaForum+ accepts only correct official title URL types',t=>{
+  const db=fixture(t);
+  add(db,995,'Film');add(db,996,'Series','series');add(db,997,'Invalid');add(db,998,'Other');
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-995',provider:'caixaforum',kind:'free',url:'https://caixaforumplus.org/v/film'});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-series-996',provider:'caixaforum',kind:'free',url:'https://caixaforumplus.org/c/series'});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-997',provider:'caixaforum',kind:'free',url:'https://caixaforumplus.org/c/collection'});
+  dbq.upsertTitleSource(db,{titleId:'tmdb-movie-998',provider:'caixaforum',kind:'free',url:'https://caixaforumplus.org/d/genre'});
+  assert.equal(dbq.listTitles(db,{provider:'caixaforum',page:1,limit:10}).total,2);
+  assert.deepEqual(dbq.sourceStats(db),{caixaforum:2});
 });
