@@ -46,7 +46,7 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
     kind === 'flatrate' && /^https:\/\/www\.primevideo\.com\/-\/es\/detail\/[A-Z0-9]{26}\?tr=es$/.test(url) ||
     kind === 'rent' && /^https:\/\/www\.primevideo\.com\/-\/es\/detail\/[A-Z0-9]{26}$/.test(url)));
   if (provider === 'filmin') return Number(type === 'movie' && kind === 'flatrate' &&
-    /^https:\/\/www\.filmin\.(?:cat|es)\/(?:pelicula|curt)\/[a-z0-9-]+$/.test(url));
+    (/^https:\/\/www\.filmin\.(?:cat|es)\/(?:pelicula|curt)\/[a-z0-9-]+$/.test(url) || url === 'https://www.filmin.es/corto/finca-regia'));
   if (provider === 'movistar') return Number(type === 'movie' && kind === 'flatrate' &&
     /^https:\/\/www\.movistarplus\.es\/cine\/[a-z0-9-]+\/ficha\?id=[1-9][0-9]*&tipo=E$/.test(url));
   if (provider === 'mubi') return Number(type === 'movie' && kind === 'flatrate' &&
@@ -56,7 +56,7 @@ function verifiedSource(provider: unknown, type: unknown, kind: unknown, url: un
   return Number(provider === 'netflix' && kind === 'flatrate' &&
     /^https:\/\/www\.netflix\.com\/es\/title\/[1-9][0-9]*$/.test(url));
 }
-const VERIFIED_SOURCE = "s.updated_at >= datetime('now', CASE WHEN s.provider IN ('primevideo','filmin','movistar','cccb','wikimedia','ib3') THEN '-2 days' ELSE '-7 days' END) AND verified_source(s.provider, t.type, s.kind, s.url) = 1 AND (s.provider <> 'wikimedia' OR t.id = 'tmdb-movie-1306345') AND (s.provider <> 'ib3' OR ((t.id = 'tmdb-series-323172' AND t.year=2018 AND s.url='https://totib3.org/play/tv/envidateva') OR (t.id='tmdb-series-282772' AND t.year=2025 AND s.url='https://totib3.org/play/tv/favaritx')))";
+const VERIFIED_SOURCE = "s.updated_at >= datetime('now', CASE WHEN s.provider IN ('primevideo','filmin','movistar','cccb','wikimedia','ib3') THEN '-2 days' ELSE '-7 days' END) AND verified_source(s.provider, t.type, s.kind, s.url) = 1 AND (s.url <> 'https://www.filmin.es/corto/finca-regia' OR (s.provider='filmin' AND t.id='tmdb-movie-848512' AND t.year=2020)) AND (s.provider <> 'wikimedia' OR t.id = 'tmdb-movie-1306345') AND (s.provider <> 'ib3' OR ((t.id = 'tmdb-series-323172' AND t.year=2018 AND s.url='https://totib3.org/play/tv/envidateva') OR (t.id='tmdb-series-282772' AND t.year=2025 AND s.url='https://totib3.org/play/tv/favaritx')))";
 
 export function registerCatalogueFunctions(db: Database.Database): void {
   db.function('verified_source', { deterministic: true }, verifiedSource);

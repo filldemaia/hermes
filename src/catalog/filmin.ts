@@ -54,6 +54,8 @@ export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
   {"titleId":"tmdb-movie-1025389","tmdbId":1025389,"slug":"estrany-riu","year":2025,"title":"Estrany riu","directUrl":"https://www.filmin.cat/pelicula/estrany-riu","goitaOfferUrl":"https://www.filmin.cat/pelicula/estrany-riu","directTitles":["Estrany riu, veure ara a Filmincat","Estrany riu | Filmin"]},
   {"titleId":"tmdb-movie-724102","tmdbId":724102,"slug":"estudi-harris","year":2020,"title":"Estudi Harris","directUrl":"https://www.filmin.cat/pelicula/estudi-harris","goitaOfferUrl":"https://www.filmin.cat/pelicula/estudi-harris","directTitles":["Estudi Harris, veure ara a Filmincat","Estudi Harris | Filmin"]},
   {"titleId":"tmdb-movie-848512","tmdbId":848512,"slug":"finca-regia","year":2020,"title":"Finca Règia","directUrl":"https://www.filmin.es/corto/finca-regia","goitaOfferUrl":"https://www.filmin.cat/curt/finca-regia","directTitles":["Finca Regia, ver ahora en Filmin","Finca Regia | Filmin"]},
+  // TV3 confirms Germanes was produced 2011 and premiered 8 January 2012; 248541 is exact Goita/TMDb.
+  {"titleId":"tmdb-movie-248541","tmdbId":248541,"slug":"germanes","year":2012,"title":"Germanes","directUrl":"https://www.filmin.cat/pelicula/germanes","goitaOfferUrl":"https://www.filmin.cat/pelicula/germanes","directTitles":["Germanes, veure ara a Filmincat","Germanes | Filmin"]},
 ];
 const GOITA = 'https://goitaquefanara.cat/item/';
 const filminCat = (slug: string) => 'https://www.filmin.cat/pelicula/'+slug;

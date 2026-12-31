@@ -12,7 +12,10 @@ export const RTVE_SEGO_CAFE: Candidate = {titleId:"tmdb-series-307728",year:2025
 export const RTVE_VENTILADOR: Candidate = {titleId:"tmdb-movie-1321756",year:2023,type:"movie",name:"El ventilador. Una història de rumba",path:"docu2/ventilador-documental-rumba/6919345/",assetId:6919345,minDurationSeconds:3300,requireCanonical:true,expectedDateYear:2023};
 // Production premiered in December 2025; RTVE broadcast on 18 January 2026.
 export const RTVE_ELS_GIRONA: Candidate = {titleId:"tmdb-movie-1607260",year:2025,type:"movie",name:"Els Girona",path:"docu2/els-girona/16892496/",assetId:16892496,minDurationSeconds:3000,requireCanonical:true,expectedDateYear:2026};
+export const RTVE_FITMES: Candidate = {titleId:"tmdb-series-308996",year:2022,type:"series",name:"FitMés",path:"fitmes/",programmeId:145390,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:1500};
+export const RTVE_FONAMENTALS: Candidate = {titleId:"tmdb-series-327588",year:2026,type:"series",name:"Fonamentals",path:"fonamentals/",programmeId:1029962,requireCanonical:true,verifyPrimaryEpisode:true,minDurationSeconds:1500};
 const CANDIDATES: readonly Candidate[] = [
+  RTVE_FITMES, RTVE_FONAMENTALS,
   {"titleId":"tmdb-series-325062","year":1979,"type":"series","name":"Doctor Caparrós, medicina general","path":"doctor-caparros-medicina-general/","programmeId":59291},
   {"titleId":"tmdb-series-307724","year":2025,"type":"series","name":"Cuina Brutal","path":"cuina-brutal/","programmeId":1001529},
   {"titleId":"tmdb-movie-1710698","year":2025,"type":"movie","name":"De Badalona a Brooklyn","path":"docu2/badalona-brooklyn-jordi-fernandez/16987985/","assetId":16987985,"minDurationSeconds":3400},

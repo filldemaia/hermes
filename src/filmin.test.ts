@@ -140,3 +140,14 @@ test('reviewed 841–900 Filmin offers exact identities, paths, date and Catalan
  assert.equal(filminVerification(direct(film).replace(film.directTitles[0],'Wrong edition'),film),'unrecognized');
  }
 });
+
+test('Germanes 2011 production and January 2012 release exact Filmin offer',()=>{
+ const film=FILMIN_CANDIDATES.find(x=>x.tmdbId===248541)!;
+ assert.ok(film);
+ const good=row(film.directUrl,'Filmin','Àudio en català','31 de desembre de 2026 a les 11:00','30 de juny de 2027');
+ assert.equal(goitaVerification(wrap(film,good),film,now),'verified');
+ assert.equal(filminVerification(direct(film),film),'verified');
+ assert.equal(goitaVerification(wrap(film,good).replace('/movie/248541','/movie/1110965'),film,now),'unrecognized');
+ assert.equal(goitaVerification(wrap(film,row(film.directUrl,'Filmin','Subtítols en català')),film,now),'negative');
+ assert.equal(goitaVerification(wrap(film,good).replace('>2012<','>2024<'),film,now),'unrecognized');
+});

@@ -9,6 +9,8 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-301650","year":2025,"type":"series","name":"Física. El moviment","slug":"fisica-el-moviment","assetId":72419,"minDurationSeconds":120},
+  {"titleId":"tmdb-movie-1285287","year":2013,"type":"movie","name":"Forenses","slug":"forenses","assetId":4756911,"minDurationSeconds":3000},
   {"titleId":"tmdb-movie-1356429","year":2024,"type":"movie","name":"Et faran un home","slug":"et-faran-un-home","assetId":6313181,"minDurationSeconds":3600},
   {"titleId":"tmdb-movie-667187","year":2011,"type":"movie","name":"ETA a la ciutat dels sants. Un atemptat al cor de Catalunya","slug":"eta-a-la-ciutat-dels-sants","assetId":3441011,"minDurationSeconds":3300},
   {"titleId":"tmdb-series-261485","year":2023,"type":"series","name":"Ets un motivat","slug":"ets-un-motivat","assetId":68216,"minDurationSeconds":600},
@@ -59,6 +61,10 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-94396","year":2013,"type":"series","name":"El foraster","slug":"el-foraster","assetId":51576},
   {"titleId":"tmdb-series-123863","year":2021,"type":"series","name":"El judici","slug":"el-judici","assetId":62756},
   {"titleId":"tmdb-series-261210","year":2020,"type":"series","name":"El llenguado","slug":"el-llenguado","assetId":60176},
+  {"titleId":"tmdb-series-244638","year":2024,"type":"series","name":"Futbol modest","slug":"futbol-modest","assetId":69036,"minDurationSeconds":1800},
+  {"titleId":"tmdb-movie-1356310","year":2024,"type":"movie","name":"Gàdor i els taurons","slug":"gador-i-els-taurons","assetId":6299890,"minDurationSeconds":3300},
+  {"titleId":"tmdb-movie-1473644","year":1984,"type":"movie","name":"Garbo, l'espia que va enganyar Hitler","slug":"17022010","assetId":6263002,"minDurationSeconds":3000},
+  {"titleId":"tmdb-movie-1715742","year":2002,"type":"movie","name":"Gaudí, l'arquitecte de la natura","slug":"gaudi-larquitecte-de-la-natura","assetId":6409448,"minDurationSeconds":3000},
   {"titleId":"tmdb-movie-1560401","year":2025,"type":"movie","name":"El llenguatge oblidat","slug":"el-llenguatge-oblidat","assetId":6342139},
   {"titleId":"tmdb-series-296975","year":2022,"type":"series","name":"El local","slug":"el-local","assetId":64037},
   {"titleId":"tmdb-movie-1522147","year":2025,"type":"movie","name":"El mètode Fuentes","slug":"29072025","assetId":6352255},
@@ -235,6 +241,14 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId": "tmdb-movie-1383506", "year": 2024, "type": "movie", "name": "Imade", "slug": "imade", "assetId": 6434856},
   {"titleId": "tmdb-movie-1826809", "year": 2026, "type": "movie", "name": "El somni de Secret Myers", "slug": "el-somni-de-secret-myers", "assetId": 6434866},
   {"titleId": "tmdb-series-238526", "year": 2023, "type": "series", "name": "Punt de no retorn", "slug": "punt-de-no-retorn", "assetId": 67216},
+  // Reviewed 941–960: exact programme + current original Catalan episode, or full published film.
+  {"titleId":"tmdb-series-270864","year":2025,"type":"series","name":"Gemites","slug":"gemites","assetId":73216,"minDurationSeconds":600},
+  {"titleId":"tmdb-series-335863","year":2026,"type":"series","name":"Gent de primera","slug":"gent-de-primera","assetId":76756,"minDurationSeconds":1500},
+  {"titleId":"tmdb-series-292081","year":2025,"type":"series","name":"Gent EVA","slug":"gent-eva","assetId":73496,"minDurationSeconds":180},
+  {"titleId":"tmdb-movie-1727994","year":2026,"type":"movie","name":"Genuïns, això és una altra lliga","slug":"genuins-aixo-es-una-altra-lliga","assetId":6413649,"minDurationSeconds":3300},
+  {"titleId":"tmdb-series-291186","year":2024,"type":"series","name":"Geografia","slug":"geografia","assetId":71816,"minDurationSeconds":180,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-314898","year":2026,"type":"series","name":"Geometria","slug":"geometria","assetId":75176,"minDurationSeconds":180,"allowSx3Alias":true},
+  {"titleId":"tmdb-movie-248541","year":2012,"type":"movie","name":"Germanes","slug":"germanes-de-carol-lopez","assetId":3892070,"minDurationSeconds":4500},
 ];
 export const documentaryCandidateIds = new Set(CANDIDATES.map(c=>c.titleId));
 const BASE='https://www.3cat.cat/3cat/';

@@ -789,3 +789,23 @@ test('3Cat targeted follow-up registers ten individually audited candidates with
     assert.equal(documentaryVideoVerified(page(canonical,[{...gala,durada:'00:05:30:01'}]),ep,6360006,undefined,new Date(),74136,{allowSx3Alias:true,minDurationSeconds:3600}),false);
     assert.equal(documentaryVideoVerified(page(canonical,[gala]),ep,6360006,undefined,new Date(),63476,{allowSx3Alias:true,minDurationSeconds:3600}),false);
   });
+
+test('reviewed 941–960 3Cat sources require exact programme and full Catalan published asset',async()=>{
+ const {documentaryCandidateIds,documentaryVideoVerified,documentaryEpisode}=await import('./catalog/threecat-doc');
+ for(const id of ["tmdb-series-270864","tmdb-series-335863","tmdb-series-292081","tmdb-movie-1727994","tmdb-series-291186","tmdb-series-314898","tmdb-movie-248541"]) assert.ok(documentaryCandidateIds.has(id),id);
+ for(const id of ['tmdb-movie-1093784','tmdb-movie-1296963','tmdb-movie-1756536']) assert.equal(documentaryCandidateIds.has(id),false,id);
+ const page=(url:string,layout:unknown,mappingProgramaSlug?:unknown)=>`<link rel="canonical" href="${url}"><script id="__NEXT_DATA__">${JSON.stringify({props:{pageProps:{layout,mappingProgramaSlug}}})}</script>`;
+ const url='https://www.3cat.cat/3cat/germanes-de-carol-lopez/video/3892070/';
+ const v={id:3892070,titol:'Germanes',tipologia:'DTY_VIDEO_MM',state:'PUB',video:'placeholder',durada:'01:19:59:24',idiomes:[{id:'PU_CATALA'}],endPubDate:'02/05/2111 23:59:59'};
+ assert.equal(documentaryVideoVerified(page(url,[v]),url,3892070,'Germanes',new Date(),undefined,{minDurationSeconds:4500}),true);
+ assert.equal(documentaryVideoVerified(page(url,[{...v,state:'PUBNC'}]),url,3892070,'Germanes'),false);
+ assert.equal(documentaryVideoVerified(page(url,[{...v,durada:'00:03:00:00'}]),url,3892070,'Germanes',new Date(),undefined,{minDurationSeconds:4500}),false);
+ const pUrl='https://www.3cat.cat/3cat/gent-eva/';
+ const epUrl='https://www.3cat.cat/3cat/t1xc1-tenir-tdah-no-es-un-impediment/video/6340666/';
+ const listing=[{nomPrograma:'Gent EVA',programaId:73496,tipologia:'DTY_VIDEO_MM',linkId:6340666,nombonic:'t1xc1-tenir-tdah-no-es-un-impediment'}];
+ assert.deepEqual(documentaryEpisode(page(pUrl,listing,{id:73496}),pUrl,73496,'Gent EVA'),{id:6340666,url:epUrl});
+ const ep={...v,id:6340666,programa:73496,titol:'T1xC1 - Tenir TDAH no és un impediment',durada:'00:04:32:01'};
+ assert.equal(documentaryVideoVerified(page(epUrl,[ep]),epUrl,6340666,undefined,new Date(),73496,{minDurationSeconds:180}),true);
+ assert.equal(documentaryVideoVerified(page(epUrl,[ep]),epUrl,6340666,undefined,new Date(),73216,{minDurationSeconds:180}),false);
+ assert.equal(documentaryVideoVerified(page(epUrl,[{...ep,idiomes:[{id:'PU_CASTELLA'}]}]),epUrl,6340666,undefined,new Date(),73496,{minDurationSeconds:180}),false);
+});
