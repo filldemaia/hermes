@@ -82,4 +82,3 @@ export async function syncDirectaSources(db:Database.Database):Promise<void>{
  if(!evidence||!directaEvidenceVerified(evidence,c.evidenceUrl)){remove.run(c.titleId);return;}
  dbq.upsertTitleSource(db,{titleId:c.titleId,provider:'directa',kind:'free',url:c.url});
 }
-

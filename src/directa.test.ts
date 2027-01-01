@@ -36,4 +36,3 @@ test('Directa sync fetches only exact two public HTML metadata pages, never ifra
  db.prepare("UPDATE title_sources SET updated_at=datetime('now','-3 days') WHERE title_id=?").run(d.titleId);assert.equal(dbq.sourceStats(db).directa,undefined);
  secondStatus=200;language=evidence.replace('català i castellà','castellà');await syncDirectaSources(db);assert.equal(dbq.sourceStats(db).directa,undefined);
 });
-
