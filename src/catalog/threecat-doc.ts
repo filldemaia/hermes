@@ -20,6 +20,11 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-movie-1457004","year":2025,"type":"movie","name":"Pirineus, el mur invisible","slug":"pirineus-el-mur-invisible","assetId":6335416,"minDurationSeconds":3500},
   {"titleId":"tmdb-series-261071","year":2024,"type":"series","name":"Pisos d'estudiants","slug":"pisos-destudiants","assetId":69896,"minDurationSeconds":1000},
   {"titleId":"tmdb-movie-1465937","year":2025,"type":"movie","name":"Plat en blanc","slug":"plat-en-blanc","assetId":6341292,"minDurationSeconds":3500},
+  // Pujol exact full 65-minute documentary (4583351), not the shorter interview clip.
+  {"titleId":"tmdb-series-327598","year":2017,"type":"series","name":"Preguntes freqüents","slug":"preguntes-frequents","assetId":56557,"minDurationSeconds":9000},
+  {"titleId":"tmdb-series-212496","year":2022,"type":"series","name":"Projecte Beta. La sèrie","slug":"projecte-beta","assetId":69116,"minDurationSeconds":600,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-317355","year":2026,"type":"series","name":"Pronoms febles i precisió lèxica","slug":"pronoms-febles-i-precisio-lexica","assetId":75616,"minDurationSeconds":180,"allowSx3Alias":true},
+  {"titleId":"tmdb-movie-1587396","year":2013,"type":"movie","name":"Pujol / Catalunya. El consell de guerra","slug":"pujolcatalunya-el-consell-de-guerra","assetId":4583351,"minDurationSeconds":3600},
   {"titleId":"tmdb-series-279007","year":2025,"type":"series","name":"Net i polit","slug":"net-i-polit","assetId":74836,"minDurationSeconds":2500},
   {"titleId":"tmdb-series-297124","year":2021,"type":"series","name":"Nexes","slug":"nexes","assetId":62096,"minDurationSeconds":6000},
   {"titleId":"tmdb-series-280027","year":2020,"type":"series","name":"Nit de nits","slug":"nit-de-nits","assetId":62076,"minDurationSeconds":2000,"pinnedEpisode":{"id":6076024,"slug":"un-conte-de-nadal"}},
