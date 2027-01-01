@@ -9,6 +9,12 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-272698","year":2025,"type":"series","name":"Soc i seré","slug":"soc-i-sere","assetId":73336,"minDurationSeconds":3600},
+  {"titleId":"tmdb-movie-1507150","year":2024,"type":"movie","name":"Sol a Groenlàndia","slug":"sol-a-groenlandia","assetId":6348824,"minDurationSeconds":3500},
+  {"titleId":"tmdb-movie-936450","year":2022,"type":"movie","name":"Solitud, la pandèmia de l'era digital","slug":"solitud-la-pandemia-de-lera-digital","assetId":6142603,"minDurationSeconds":3500},
+  {"titleId":"tmdb-series-272407","year":2024,"type":"series","name":"Som únics","slug":"unics","assetId":71576,"minDurationSeconds":3000},
+  {"titleId":"tmdb-movie-396782","year":2014,"type":"movie","name":"Somiar un país, construir un somni. Mancomunitat de Catalunya. 100 anys","slug":"somiar-un-pais-construir-un-somni","assetId":5004211,"minDurationSeconds":3100},
+  {"titleId":"tmdb-series-299961","year":2025,"type":"series","name":"Somriu","slug":"somriu","assetId":74336,"minDurationSeconds":300},
   {"titleId":"tmdb-movie-1574163","year":2025,"type":"movie","name":"Recuperar la llum","slug":"recuperar-la-llum","assetId":6399602,"minDurationSeconds":3100},
   {"titleId":"tmdb-series-271545","year":2024,"type":"series","name":"Replicants","slug":"replicants","assetId":70176,"minDurationSeconds":2300},
   {"titleId":"tmdb-series-315368","year":2026,"type":"series","name":"Resolució de problemes","slug":"resolucio-de-problemes","assetId":75436,"minDurationSeconds":180,"allowSx3Alias":true},

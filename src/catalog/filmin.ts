@@ -6,6 +6,7 @@ export type FilminCandidate = {
 };
 
 export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
+  {"titleId":"tmdb-movie-741609","tmdbId":741609,"year":2020,"slug":"solucio-per-a-la-tristesa","title":"Solució per a la tristesa","directUrl":"https://www.filmin.cat/curt/solucio-per-a-la-tristesa","goitaOfferUrl":"https://www.filmin.cat/curt/solucio-per-a-la-tristesa","directTitles":["Solució per a la tristesa, veure ara a Filmincat","Solució per a la tristesa | Filmin"]},
   {"titleId":"tmdb-movie-1389817","tmdbId":1389817,"year":2024,"slug":"rumba-catalana","title":"Rumba Catalana","directUrl":"https://www.filmin.cat/curt/rumba-catalana","goitaOfferUrl":"https://www.filmin.cat/curt/rumba-catalana","directTitles":["Rumba Catalana, veure ara a Filmincat","Rumba Catalana | Filmin"]},
   {"titleId":"tmdb-movie-1259188","tmdbId":1259188,"slug":"sa-cuina-des-records","year":2023,"title":"Sa cuina des records","directUrl":"https://www.filmin.cat/curt/sa-cuina-dels-records","goitaOfferUrl":"https://www.filmin.cat/curt/sa-cuina-dels-records","directTitles":["Sa cuina dels records, veure ara a Filmincat","Sa cuina dels records | Filmin"]},
   {"titleId":"tmdb-movie-1304478","tmdbId":1304478,"year":2021,"slug":"sau30-quina-nit-quina-lluna","title":"Sau30 - Quina nit quina lluna","directUrl":"https://www.filmin.cat/pelicula/sau30-quina-nit-quina-lluna","goitaOfferUrl":"https://www.filmin.cat/pelicula/sau30-quina-nit-quina-lluna","directTitles":["Sau30 - Quina nit quina lluna, veure ara a Filmincat","Sau30 - Quina nit quina lluna | Filmin"]},

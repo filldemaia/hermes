@@ -14,7 +14,12 @@ export const CCCB_CIUTAT = {
   url:'https://www.cccb.org/ca/w/videos/la-ciutat-a-la-vora',
   iframe:'https://player.vimeo.com/video/687940966',
 } as const;
-type Candidate=typeof CCCB_CANDIDATE|typeof CCCB_CIUTAT;
+export const CCCB_SOMORROSTRO = {
+  titleId:'tmdb-movie-1107012',title:'Somorrostro en tres actes',year:2023,
+  url:'https://www.cccb.org/ca/w/videos/somorrostro-en-tres-actes',
+  iframe:'https://player.vimeo.com/video/809677860',
+} as const;
+type Candidate=typeof CCCB_CANDIDATE|typeof CCCB_CIUTAT|typeof CCCB_SOMORROSTRO;
 function decode(s: string): string {
   const names: Record<string,string> = {amp:'&',quot:'"',apos:"'",nbsp:' ',agrave:'à',eacute:'é',oacute:'ó',iacute:'í',rsquo:'’',prime:'′',Prime:'″'};
   return s.replace(/&(?:#(\d+)|#x([a-f0-9]+)|([a-z]+));/gi,(whole,dec,hex,named)=>{
@@ -52,7 +57,7 @@ export function cccbVideoVerified(html:string,responseUrl:string,c:Candidate=CCC
         while(idx>=0&&stack[idx].name!==name)idx--;
         if(idx!==-1){
           if(name==='h1'&&!stack[idx].hidden)h1.push(normalize(heading));
-          if(name==='option'&&!stack[idx].hidden&&stack[idx].attrs.value===c.iframe&&stack.slice(0,idx).some(e=>e.name==='select'&&e.attrs.id==='video-lang-select'&&e.attrs.name==='video-lang-select'&&e.attrs.class?.split(/\s+/).includes('js-video-select'))&&(c===CCCB_CIUTAT?normalize(optionText)==='VO Català, Castellà SUB Català, Anglès':/^VO Català(?: SUB |$)/.test(normalize(optionText))))languageMatches++;
+          if(name==='option'&&!stack[idx].hidden&&stack[idx].attrs.value===c.iframe&&stack.slice(0,idx).some(e=>e.name==='select'&&e.attrs.id==='video-lang-select'&&e.attrs.name==='video-lang-select'&&e.attrs.class?.split(/\s+/).includes('js-video-select'))&&(c===CCCB_SOMORROSTRO?normalize(optionText)==='VO Català, Castellà SUB Castellà, Anglès':c===CCCB_CIUTAT?normalize(optionText)==='VO Català, Castellà SUB Català, Anglès':/^VO Català(?: SUB |$)/.test(normalize(optionText))))languageMatches++;
           stack.splice(idx);
         }
         continue;
@@ -77,13 +82,13 @@ export function cccbVideoVerified(html:string,responseUrl:string,c:Candidate=CCC
   }
   const visible=normalize(content);
   return h1.length===1&&h1[0]===c.title&&frames===1
-    && (c===CCCB_CIUTAT?/La ciutat a la vora\s*\/\s*Espanya\s*\/\s*2022\s*\/\s*52\s*['’′]\s*26\s*["”″]/.test(visible)&&/Versió original català i castellà, VOSE i VOSA/.test(visible):/El bon auguri\s*\/\s*Espanya\s*\/\s*2024\s*\/\s*13\s*['’′]\s*40\s*["”″]/.test(visible)&&/Versió original\s*:\s*Català(?=\W|$)/.test(visible))
+    && (c===CCCB_SOMORROSTRO?/Somorrostro en tres actes\s*\/\s*Espanya\s*\/\s*2023\s*\/\s*16\s*['’′]\s*\/\s*color[\s\S]{1,120}\/\s*Català i espanyol/.test(visible):c===CCCB_CIUTAT?/La ciutat a la vora\s*\/\s*Espanya\s*\/\s*2022\s*\/\s*52\s*['’′]\s*26\s*["”″]/.test(visible)&&/Versió original català i castellà, VOSE i VOSA/.test(visible):/El bon auguri\s*\/\s*Espanya\s*\/\s*2024\s*\/\s*13\s*['’′]\s*40\s*["”″]/.test(visible)&&/Versió original\s*:\s*Català(?=\W|$)/.test(visible))
     && languageMatches===1
     && !unavailable.test(visible);
 }
 
 export async function syncCccbSources(db:Database.Database):Promise<void>{
-  for(const c of [CCCB_CANDIDATE,CCCB_CIUTAT] as const){
+  for(const c of [CCCB_CANDIDATE,CCCB_CIUTAT,CCCB_SOMORROSTRO] as const){
   const remove=db.prepare("DELETE FROM title_sources WHERE title_id=? AND provider='cccb'");
   const exists=db.prepare("SELECT id FROM titles WHERE id=? AND original_language='ca' AND type='movie' AND year=?");
   if(!exists.get(c.titleId,c.year)){remove.run(c.titleId);continue;}
