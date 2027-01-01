@@ -19,6 +19,8 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-movie-1692355","year":2026,"type":"movie","name":"Sopa de Cabra, tornar enrere","slug":"sopa-de-cabra-tornar-enrere","assetId":6403513,"minDurationSeconds":4500},
   {"titleId":"tmdb-series-261137","year":2023,"type":"series","name":"Spursito & Company","slug":"spursito-company","assetId":67936,"minDurationSeconds":600},
   {"titleId":"tmdb-series-291205","year":2025,"type":"series","name":"STEM","slug":"stem","assetId":72356,"minDurationSeconds":240,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-291240","year":2024,"type":"series","name":"SX3 Academy","slug":"sx3-academy","assetId":70076,"minDurationSeconds":240,"allowSx3Alias":true},
+  {"titleId":"tmdb-movie-973711","year":2022,"type":"movie","name":"T'estimo si he begut","slug":"testimo-si-he-begut","assetId":6153801,"minDurationSeconds":6500},
   {"titleId":"tmdb-movie-1574163","year":2025,"type":"movie","name":"Recuperar la llum","slug":"recuperar-la-llum","assetId":6399602,"minDurationSeconds":3100},
   {"titleId":"tmdb-series-271545","year":2024,"type":"series","name":"Replicants","slug":"replicants","assetId":70176,"minDurationSeconds":2300},
   {"titleId":"tmdb-series-315368","year":2026,"type":"series","name":"Resolució de problemes","slug":"resolucio-de-problemes","assetId":75436,"minDurationSeconds":180,"allowSx3Alias":true},

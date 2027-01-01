@@ -3,6 +3,7 @@ import * as dbq from '../db';
 
 // Explicit identity mapping: no title-derived URL or regional availability guesses.
 const CANDIDATES = [
+  {"titleId":"tmdb-movie-861779","netflixId":"81467191","heading":"Swing, la vida de un secreto","year":2020,"displayYear":2020},
   { titleId: 'tmdb-movie-1218193', netflixId: '81698637', heading: "Casa en flames", year: 2024, displayYear: 2024 },
   { titleId: 'tmdb-movie-348555', netflixId: '80173605', heading: "La próxima piel", year: 2016, displayYear: 2016 },
   { titleId: 'tmdb-series-117180', netflixId: '81667088', heading: "Crímenes", year: 2020, displayYear: 2023 },
