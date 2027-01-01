@@ -165,3 +165,15 @@ test('Sicília sense morts is scoped to the exact TV identity, current Catalan s
  assert.equal(goitaVerification(h.replace('1 de novembre de 2027','1 de novembre de 2026'),series,now),'negative');
  assert.equal(filminVerification(direct(series).replace(series.directUrl,'https://www.filmin.cat/serie/other'),series),'unrecognized');
 });
+
+test('Treufoc exact series identity only with fresh original Catalan subscription',()=>{
+ const c=FILMIN_CANDIDATES.find(x=>x.titleId==='tmdb-series-112592')!;
+ const h=wrap(c,row(c.directUrl,'Filmin','Àudio en català','31 de desembre de 2026 a les 11:03','20 de desembre de 2027')).replace('/movie/112592','/tv/112592');
+ assert.equal(goitaVerification(h,c,now),'verified');
+ assert.equal(filminVerification(direct(c),c),'verified');
+ assert.equal(goitaVerification(h.replace('/tv/112592','/movie/112592'),c,now),'unrecognized');
+ assert.equal(goitaVerification(h,{...c,titleId:'tmdb-series-112593'},now),'unrecognized');
+ assert.equal(goitaVerification(h,{...c,year:2018},now),'unrecognized');
+ assert.equal(goitaVerification(h.replace('Àudio en català','Subtítols en català'),c,now),'negative');
+ assert.equal(filminVerification(direct(c),{...c,directUrl:'https://www.filmin.cat/serie/altre'}),'unrecognized');
+});

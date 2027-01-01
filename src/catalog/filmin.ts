@@ -8,6 +8,9 @@ export type FilminCandidate = {
 export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
   {"titleId":"tmdb-movie-385752","tmdbId":385752,"year":2016,"slug":"tots-els-camins-de-deu","title":"Tots els camins de Déu","directUrl":"https://www.filmin.cat/pelicula/tots-els-camins-de-deu","goitaOfferUrl":"https://www.filmin.cat/pelicula/tots-els-camins-de-deu","directTitles":["Tots els Camins de Déu, veure ara a Filmincat","Tots els Camins de Déu | Filmin","Tots els camins de Déu, veure ara a Filmincat"]},
   {"titleId":"tmdb-movie-225037","tmdbId":225037,"year":2013,"slug":"tots-volem-el-millor-per-a-ella","title":"Tots volem el millor per a ella","directUrl":"https://www.filmin.cat/pelicula/tots-volem-el-millor-per-a-ella","goitaOfferUrl":"https://www.filmin.cat/pelicula/tots-volem-el-millor-per-a-ella","directTitles":["Tots volem el millor per a ella, veure ara a Filmincat","Tots volem el millor per a ella | Filmin"]},
+  {"titleId":"tmdb-movie-126185","tmdbId":126185,"year":2009,"slug":"tres-dies-amb-la-familia","title":"Tres dies amb la família","directUrl":"https://www.filmin.cat/pelicula/tres-dies-amb-la-familia","directTitles":["Tres dies amb la família, veure ara a Filmincat","Tres dies amb la família | Filmin"],"goitaOfferUrl":"https://www.filmin.cat/pelicula/tres-dies-amb-la-familia"},
+  {"titleId":"tmdb-movie-901845","tmdbId":901845,"year":2022,"slug":"tros","title":"Tros","directUrl":"https://www.filmin.cat/pelicula/tros","directTitles":["Tros, veure ara a Filmincat","Tros | Filmin"],"goitaOfferUrl":"https://www.filmin.cat/pelicula/tros"},
+  {"titleId":"tmdb-series-112592","tmdbId":112592,"year":2017,"slug":"treufoc","title":"Treufoc","type":"series","directUrl":"https://www.filmin.cat/serie/treufoc","directTitles":["Treufoc, veure ara a Filmincat","Treufoc | Filmin"],"goitaOfferUrl":"https://www.filmin.cat/serie/treufoc"},
   {"titleId":"tmdb-movie-741609","tmdbId":741609,"year":2020,"slug":"solucio-per-a-la-tristesa","title":"Solució per a la tristesa","directUrl":"https://www.filmin.cat/curt/solucio-per-a-la-tristesa","goitaOfferUrl":"https://www.filmin.cat/curt/solucio-per-a-la-tristesa","directTitles":["Solució per a la tristesa, veure ara a Filmincat","Solució per a la tristesa | Filmin"]},
   {"titleId":"tmdb-movie-1245908","tmdbId":1245908,"year":2021,"slug":"soms-elles-i-beget","title":"Soms. Elles i Beget","directUrl":"https://www.filmin.cat/pelicula/soms-elles-i-beget","directTitles":["Soms. Elles i Beget, veure ara a Filmincat","Soms. Elles i Beget | Filmin"],"goitaOfferUrl":"https://www.filmin.cat/pelicula/soms-elles-i-beget"},
   {"titleId":"tmdb-movie-365397","tmdbId":365397,"year":2015,"slug":"sonata-per-a-violoncel","title":"Sonata per a violoncel","directUrl":"https://www.filmin.cat/pelicula/sonata-per-a-violoncel","directTitles":["Sonata per a violoncel, veure ara a Filmincat","Sonata per a violoncel | Filmin"],"goitaOfferUrl":"https://www.filmin.cat/pelicula/sonata-per-a-violoncel"},
@@ -197,6 +200,13 @@ function isSicilia(c:FilminCandidate):boolean{
     c.year===2022 && c.slug==='sicilia-sense-morts' && c.title==='Sicília sense morts' &&
     c.directUrl===SICILIA_URL && c.goitaOfferUrl===SICILIA_URL && c.kind===undefined;
 }
+function isTreufoc(c:FilminCandidate):boolean{
+  return c.type==='series' && c.titleId==='tmdb-series-112592' && c.tmdbId===112592 &&
+    c.year===2017 && c.slug==='treufoc' && c.title==='Treufoc' &&
+    c.directUrl==='https://www.filmin.cat/serie/treufoc' &&
+    c.goitaOfferUrl===c.directUrl && c.kind===undefined;
+}
+function isScopedFilminSeries(c:FilminCandidate):boolean{return isSicilia(c)||isTreufoc(c);}
 export type Verification='verified'|'negative'|'unrecognized';
 
 export function goitaVerification(raw:string,c:FilminCandidate,now=Date.now()):Verification{
@@ -204,8 +214,8 @@ export function goitaVerification(raw:string,c:FilminCandidate,now=Date.now()):V
   if(canon(html)!==GOITA+c.slug)return 'unrecognized';
   const heading=html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
   const years=[...html.matchAll(/<([a-z][\w-]*)\b([^>]*\bitemprop\s*=\s*['"]datePublished['"][^>]*)>([\s\S]*?)<\/\1>/gi)].map(m=>clean(m[3]));
-  if(c.type==='series'&&!isSicilia(c))return 'unrecognized';
-  const identity='https://www.themoviedb.org/'+(isSicilia(c)?'tv/':'movie/')+c.tmdbId;
+  if(c.type==='series'&&!isScopedFilminSeries(c))return 'unrecognized';
+  const identity='https://www.themoviedb.org/'+(isScopedFilminSeries(c)?'tv/':'movie/')+c.tmdbId;
   const tmdb=tags(html,'a').map(a=>a.href).filter(h=>/^https:\/\/www\.themoviedb\.org\/(?:movie|tv)\/\d+$/.test(h??''));
   if(!heading||clean(heading[1])!==c.title||!years.includes(String(c.year))||!tmdb.includes(identity))return 'unrecognized';
   if(tmdb.some(h=>h!==identity))return 'unrecognized';
@@ -235,7 +245,7 @@ export function goitaVerification(raw:string,c:FilminCandidate,now=Date.now()):V
 }
 
 export function filminVerification(raw:string,c:FilminCandidate):Verification{
-  if(c.type==='series'&&!isSicilia(c))return 'unrecognized';
+  if(c.type==='series'&&!isScopedFilminSeries(c))return 'unrecognized';
   const html=visibleHtml(raw).replace(/<label\b[^>]*>[\s\S]*?<\/label>/gi, tag => { const a=attrs(tag.slice(0,tag.indexOf('>')+1)); return a.class?.split(/\s+/).includes('js-result-label') && a.class?.split(/\s+/).includes('about-search-label') ? '' : tag; });
   if(canon(html)!==c.directUrl)return 'unrecognized';
   const title=html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
