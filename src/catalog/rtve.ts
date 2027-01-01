@@ -48,7 +48,7 @@ export const RTVE_TOTI: Candidate = {"titleId":"tmdb-movie-319336","year":2013,"
 const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-336653","year":1985,"type":"series","name":"Una parella al vostre gust","path":"una-parella-al-vostre-gust/","programmeId":119292,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200},
   {"titleId":"tmdb-series-307770","year":2022,"type":"series","name":"Va de verd","path":"va-de-verd/","programmeId":167550,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200},
-  {"titleId":"tmdb-series-336655","year":1982,"type":"series","name":"V├¡dua, per├▓ no gaire","path":"vidua-pero-no-gaire/","programmeId":127974,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200},
+  {"titleId":"tmdb-series-336655","year":1982,"type":"series","name":"Vídua, però no gaire","path":"vidua-pero-no-gaire/","programmeId":127974,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200},
   RTVE_TEMPS_ENRERE,
   RTVE_TOCAT,
   RTVE_TOTI,
