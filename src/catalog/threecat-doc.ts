@@ -404,6 +404,8 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-72652","year":2011,"type":"series","name":"Òpera en texans","slug":"opera-en-texans","assetId":47276,"minDurationSeconds":1500},
   // Liceu project launched in 2022; current exact programme still offers original Catalan works.
   {"titleId":"tmdb-series-259563","year":2022,"type":"series","name":"Òh!pera","slug":"oh-pera","assetId":70876,"minDurationSeconds":1700},
+  {"titleId":"tmdb-movie-1383737","year":2025,"type":"movie","name":"Pep Salsetes, el guardià de la cuina","slug":"pep-salsetes","assetId":6331446,"minDurationSeconds":4000},
+  {"titleId":"tmdb-movie-1155697","year":2007,"type":"movie","name":"Pepe Sales: pobres, pobres","slug":"pepe-sales-pobres-pobres","assetId":5645865,"minDurationSeconds":4400},
 ];
 export const documentaryCandidateIds = new Set(CANDIDATES.map(c=>c.titleId));
 const BASE='https://www.3cat.cat/3cat/';
