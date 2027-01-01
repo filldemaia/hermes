@@ -417,6 +417,11 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-259563","year":2022,"type":"series","name":"Òh!pera","slug":"oh-pera","assetId":70876,"minDurationSeconds":1700},
   {"titleId":"tmdb-movie-1383737","year":2025,"type":"movie","name":"Pep Salsetes, el guardià de la cuina","slug":"pep-salsetes","assetId":6331446,"minDurationSeconds":4000},
   {"titleId":"tmdb-movie-1155697","year":2007,"type":"movie","name":"Pepe Sales: pobres, pobres","slug":"pepe-sales-pobres-pobres","assetId":5645865,"minDurationSeconds":4400},
+  {"titleId":"tmdb-series-119196","year":1994,"type":"series","name":"Poble Nou","slug":"poblenou","assetId":120086685,"minDurationSeconds":2400},
+  {"titleId":"tmdb-series-74497","year":2006,"type":"series","name":"Polònia","slug":"polonia","assetId":200164279,"minDurationSeconds":1800},
+  {"titleId":"tmdb-series-321723","year":2026,"type":"series","name":"Pop en trànsit","slug":"pop-en-transit","assetId":75836,"minDurationSeconds":600},
+  {"titleId":"tmdb-series-279459","year":2020,"type":"series","name":"Pop up xef","slug":"pop-up-xef","assetId":61856,"minDurationSeconds":3000},
+  {"titleId":"tmdb-movie-1526291","year":2025,"type":"movie","name":"Portaventura, més enllà de l'atracció","slug":"portaventura-mes-enlla-de-latraccio","assetId":6345455,"minDurationSeconds":1500},
 ];
 export const documentaryCandidateIds = new Set(CANDIDATES.map(c=>c.titleId));
 const BASE='https://www.3cat.cat/3cat/';
