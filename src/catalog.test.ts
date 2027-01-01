@@ -462,6 +462,9 @@ test('CaixaForum+ checks specific title, active playback action, exact duration/
   assert.equal(caixaVideoVerified(page.replace('audioValue">Catalán','audioValue">Francés'),v),false);
   assert.equal(caixaVideoVerified(page.replace('6364638584112','12345'),v),false);
   assert.equal(caixaVideoVerified(page.replace('1h 28min','2min'),v),false);
+  assert.equal(caixaVideoVerified(page.replace('1h 28min','1h'),{...v,minutes:60}),true);
+  assert.equal(caixaVideoVerified(page.replace('1h 28min','1h'),v),false);
+  assert.equal(caixaVideoVerified(page.replace('1h 28min','h'),{...v,minutes:60}),false);
   assert.equal(caixaVideoVerified(page.replace('España, 2024','España, 2023'),v),false);
   assert.equal(caixaVideoVerified(page.replace('constel-lacio-portabella','wrong'),v),false);
 });

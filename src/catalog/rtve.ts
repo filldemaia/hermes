@@ -35,8 +35,9 @@ export const RTVE_1641: readonly Candidate[] = [{"titleId":"tmdb-series-327538",
 // 2015 catalogue production, first TV broadcast 2016, exact Catalan documentary.
 export const RTVE_PACO_CANDEL: Candidate = {"titleId":"tmdb-movie-1724484","year":2015,"type":"movie","name":"Paco Candel, l'altre català","path":"especiales-en-catala/especials-tve-catalunya-paco-candel-laltre-catala/3524244/","assetId":3524244,"requireCanonical":true,"expectedDateYear":2016,"minDurationSeconds":3400};
 export const RTVE_MARIT: Candidate = {"titleId":"tmdb-series-335750","year":1997,"name":"Per a què serveix un marit?","type":"series","programmeId":175350,"path":"per-a-que-serveix-un-marit/","requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200};
+export const RTVE_PERSPECTIVES: Candidate = {"titleId":"tmdb-movie-1724492","year":2026,"type":"movie","name":"Perspectives. Una manera de viure","path":"docu2/perspectives-manera-viure/17042432/","assetId":17042432,"requireCanonical":true,"expectedDateYear":2026,"minDurationSeconds":2700};
 const CANDIDATES: readonly Candidate[] = [
-  RTVE_MARIT, RTVE_PACO_CANDEL, ...RTVE_1641, RTVE_MUNEQUITA, ...RTVE_1321, ...RTVE_1341, RTVE_TIETA, RTVE_MAMARAZZIS, RTVE_MARE_I_FILL, RTVE_MARTA,
+  RTVE_PERSPECTIVES, RTVE_MARIT, RTVE_PACO_CANDEL, ...RTVE_1641, RTVE_MUNEQUITA, ...RTVE_1321, ...RTVE_1341, RTVE_TIETA, RTVE_MAMARAZZIS, RTVE_MARE_I_FILL, RTVE_MARTA,
   RTVE_BOSNIA, ...RTVE_1121, ...RTVE_1201, RTVE_CLAROR,
   RTVE_I_ARA_QUE, RTVE_JAVIER_CERCAS,
   RTVE_HISTORIES_CREU,

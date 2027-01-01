@@ -4,6 +4,7 @@ import * as dbq from '../db';
 type Video = {slug:string; asset:string; name:string; year:number; minutes:number; creditedYear?:'MNAC, 2026'};
 type Movie = Video & {titleId:string; catalogueYear:number};
 const MOVIES: readonly Movie[] = [
+  {"titleId":"tmdb-movie-1691897","catalogueYear":2026,"slug":"pere-gimferrer-retrat-dun-artista-adolescent","asset":"6393692744112","name":"Pere Gimferrer. Retrat d'un artista adolescent","year":2026,"minutes":60},
   {titleId:'tmdb-movie-1619786',catalogueYear:2023,slug:'la-ciutat-del-mar',asset:'6396663398112',name:'La ciutat del mar',year:2023,minutes:57},
   // MACBA producer confirms exact 2026 title; Spanish-market offer has Catalan audio and full 31-minute CTA.
   {titleId:'tmdb-movie-1840872',catalogueYear:2026,slug:'habitare-els-nostres-noms',asset:'6405862204112',name:'Habitaré els nostres noms',year:2026,minutes:31},
@@ -74,7 +75,8 @@ export function caixaVideoVerified(html:string,v:Video):boolean {
   const audio=html.match(/<div class="p-capsule__audioValues">([\s\S]*?)<\/div>\s*<\/div>/)?.[1];
   if(!audio||![...audio.matchAll(/<div class="p-capsule__audioValue">([^<]+)(?:<\/div>|$)/g)].some(m=>clean(m[1])==='Catalán'))return false;
   const duration=html.match(/<div class="p-capsule__duration">Duración:\s*(?:(\d+)h\s*)?(\d+)min<\/div>/);
-  if(!duration||60*Number(duration[1]||0)+Number(duration[2])!==v.minutes)return false;
+  const wholeHours=html.match(/<div class="p-capsule__duration">Duración:\s*(\d+)h<\/div>/);
+  if(duration?60*Number(duration[1]||0)+Number(duration[2])!==v.minutes:!wholeHours||60*Number(wholeHours[1])!==v.minutes)return false;
   const synopsis=html.match(/<div class="p-capsule__synopsis-content">([\s\S]*?)<\/div>/)?.[1]||'';
   return v.creditedYear===undefined?clean(synopsis).includes('España, '+v.year):v.year===2026&&clean(synopsis).endsWith(v.creditedYear);
 }

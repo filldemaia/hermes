@@ -9,6 +9,12 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  // Casaldàliga 2013 confirmed by 3Cat retrospective, broadcast 25 March 2014; Peret 2019 cinema release after 2018 festival.
+  {"titleId":"tmdb-movie-1705964","year":2026,"type":"movie","name":"Pere Casacuberta, esprint trencat","slug":"pere-casacuberta-esprint-trencat","assetId":6409716,"minDurationSeconds":3400},
+  {"titleId":"tmdb-movie-1525167","year":2013,"type":"movie","name":"Pere Casaldàliga. Les causes i la vida","slug":"pere-casaldaliga-les-causes-i-la-vida","assetId":4975611,"minDurationSeconds":2750},
+  {"titleId":"tmdb-movie-449210","year":2016,"type":"movie","name":"Peret i l'origen de la rumba catalana","slug":"peret-i-lorigen-de-la-rumba-catalana","assetId":5621541,"minDurationSeconds":3100},
+  {"titleId":"tmdb-movie-593929","year":2019,"type":"movie","name":"Peret: jo soc la rumba","slug":"peret-jo-soc-la-rumba","assetId":5984926,"minDurationSeconds":5500},
+  {"titleId":"tmdb-series-119109","year":2019,"type":"series","name":"Persona infiltrada","slug":"persona-infiltrada","assetId":58476,"minDurationSeconds":3000},
   {"titleId":"tmdb-series-279007","year":2025,"type":"series","name":"Net i polit","slug":"net-i-polit","assetId":74836,"minDurationSeconds":2500},
   {"titleId":"tmdb-series-297124","year":2021,"type":"series","name":"Nexes","slug":"nexes","assetId":62096,"minDurationSeconds":6000},
   {"titleId":"tmdb-series-280027","year":2020,"type":"series","name":"Nit de nits","slug":"nit-de-nits","assetId":62076,"minDurationSeconds":2000,"pinnedEpisode":{"id":6076024,"slug":"un-conte-de-nadal"}},
