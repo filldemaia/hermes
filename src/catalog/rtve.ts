@@ -46,6 +46,9 @@ export const RTVE_TOCAT: Candidate = {"titleId":"tmdb-series-334993","year":1997
 // 2013 festival premiere; current RTVE card carries 2014 broadcast date and an exact Spanish-spelling canonical alias.
 export const RTVE_TOTI: Candidate = {"titleId":"tmdb-movie-319336","year":2013,"type":"movie","name":"Toti Soler: D'una manera silenciosa","path":"especials-en-catala/especial-tve-catalunya-toti-soler-duna-manera-silenciosa/2624984/","assetId":2624984,"requireCanonical":true,"expectedDateYear":2014,"minDurationSeconds":3250};
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-336653","year":1985,"type":"series","name":"Una parella al vostre gust","path":"una-parella-al-vostre-gust/","programmeId":119292,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200},
+  {"titleId":"tmdb-series-307770","year":2022,"type":"series","name":"Va de verd","path":"va-de-verd/","programmeId":167550,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200},
+  {"titleId":"tmdb-series-336655","year":1982,"type":"series","name":"V├¡dua, per├▓ no gaire","path":"vidua-pero-no-gaire/","programmeId":127974,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200},
   RTVE_TEMPS_ENRERE,
   RTVE_TOCAT,
   RTVE_TOTI,
