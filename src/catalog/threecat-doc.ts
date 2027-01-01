@@ -23,6 +23,10 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-movie-1716322","year":2023,"type":"movie","name":"S'ha acabat! L'efecte Rubiales","slug":"sha-acabat-lefecte-rubiales","assetId":6251029,"minDurationSeconds":3500},
   {"titleId":"tmdb-movie-1309434","year":2023,"type":"movie","name":"Saber / Sumud / Palestina. Les arrels d'una terra","slug":"saber-sumud-palestina-les-arrels-d-una-terra","assetId":6288781,"minDurationSeconds":3600},
   {"titleId":"tmdb-series-319681","year":2026,"type":"series","name":"Sala 30","slug":"sala-30","assetId":75736,"minDurationSeconds":2100},
+  {"titleId":"tmdb-series-324212","year":2008,"type":"series","name":"Savis i sàvies","slug":"savis","assetId":11605,"minDurationSeconds":3000},
+  {"titleId":"tmdb-movie-1356426","year":2025,"type":"movie","name":"Sempre (im)perfectes","slug":"28012025","assetId":6321746,"minDurationSeconds":3400},
+  {"titleId":"tmdb-movie-1201548","year":2023,"type":"movie","name":"Sempre Dharma","slug":"sempre-dharma","assetId":6258429,"minDurationSeconds":4200},
+  {"titleId":"tmdb-movie-1679005","year":2025,"type":"movie","name":"Sense papers. Sense drets?","slug":"other-30112025","assetId":6371018,"minDurationSeconds":1200},
   // Casaldàliga 2013 confirmed by 3Cat retrospective, broadcast 25 March 2014; Peret 2019 cinema release after 2018 festival.
   {"titleId":"tmdb-movie-1705964","year":2026,"type":"movie","name":"Pere Casacuberta, esprint trencat","slug":"pere-casacuberta-esprint-trencat","assetId":6409716,"minDurationSeconds":3400},
   {"titleId":"tmdb-movie-1525167","year":2013,"type":"movie","name":"Pere Casaldàliga. Les causes i la vida","slug":"pere-casaldaliga-les-causes-i-la-vida","assetId":4975611,"minDurationSeconds":2750},
