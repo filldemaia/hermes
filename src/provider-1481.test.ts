@@ -64,3 +64,22 @@ test('DB evidence URL remains exact for M esperaras and Mala Bestia',()=>{
  const r=(dbq.getTitle(db,'tmdb-movie-'+id)?.providers as dbq.ProviderEntry[])[0];assert.equal(r.evidence_url,evidence);
  }}finally{db.close()}
 });
+
+test('Movistar documentary URL is restricted to exact Cachou title and edition',()=>{
+ const db=new Database(':memory:');dbq.initSchema(db);
+ const url='https://www.movistarplus.es/documentales/quien-mato-a-cachou/ficha?id=3404018&tipo=E';
+ try{
+ for(const [id,year,language] of [[1271626,2024,'ca'],[9999999,2024,'ca'],[9999998,2025,'ca'],[9999997,2024,'es']] as const){
+ dbq.upsertCatalogTitle(db,{tmdbId:id,type:'movie',originalTitle:'Synthetic',catalanTitle:'Synthetic',year,synopsisCa:'Synthetic test',posterUrl:null,backdropUrl:null,genres:[],originalLanguage:language,popularity:1,voteAverage:5,hasCa:1,isAnime:0,providerData:null,detailsSynced:1});
+ dbq.upsertTitleSource(db,{titleId:'tmdb-movie-'+id,provider:'movistar',kind:'flatrate',url});
+ const title=dbq.getTitle(db,'tmdb-movie-'+id); if(language==='es'){assert.equal(title,null);continue;} const providers=title?.providers as dbq.ProviderEntry[];
+ assert.equal(providers.length,id===1271626?1:0);
+ if(id===1271626)assert.equal(providers[0].evidence_url,'https://goitaquefanara.cat/item/qui-va-matar-cachou');
+ }
+ db.prepare("UPDATE titles SET year=2025 WHERE id='tmdb-movie-1271626'").run();
+ assert.equal((dbq.getTitle(db,'tmdb-movie-1271626')?.providers as dbq.ProviderEntry[]).length,0);
+ db.prepare("UPDATE titles SET year=2024 WHERE id='tmdb-movie-1271626'").run();
+ dbq.upsertTitleSource(db,{titleId:'tmdb-movie-1271626',provider:'movistar',kind:'flatrate',url:url.replace('3404018','3404019')});
+ assert.equal((dbq.getTitle(db,'tmdb-movie-1271626')?.providers as dbq.ProviderEntry[]).length,0);
+ }finally{db.close()}
+});
