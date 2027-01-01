@@ -6,6 +6,7 @@ export type FilminCandidate = {
 };
 
 export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
+  {"titleId":"tmdb-movie-1389817","tmdbId":1389817,"year":2024,"slug":"rumba-catalana","title":"Rumba Catalana","directUrl":"https://www.filmin.cat/curt/rumba-catalana","goitaOfferUrl":"https://www.filmin.cat/curt/rumba-catalana","directTitles":["Rumba Catalana, veure ara a Filmincat","Rumba Catalana | Filmin"]},
   {"titleId":"tmdb-movie-82798","tmdbId":82798,"year":2009,"slug":"petit-indi","title":"Petit indi","directUrl":"https://www.filmin.cat/pelicula/petit-indi","goitaOfferUrl":"https://www.filmin.cat/pelicula/petit-indi","directTitles":["Petit indi, veure ara a Filmincat","Petit indi | Filmin"]},
   {"titleId":"tmdb-movie-977170","tmdbId":977170,"year":2022,"slug":"petites-morts","title":"Petites morts","directUrl":"https://www.filmin.cat/curt/petites-morts","goitaOfferUrl":"https://www.filmin.cat/curt/petites-morts","directTitles":["Petites morts, veure ara a Filmincat","Petites morts | Filmin"]},
   {"titleId":"tmdb-movie-524503","tmdbId":524503,"year":2018,"slug":"petitet","title":"Petitet","directUrl":"https://www.filmin.cat/pelicula/petitet","goitaOfferUrl":"https://www.filmin.cat/pelicula/petitet","directTitles":["Petitet, veure ara a Filmincat","Petitet | Filmin"]},

@@ -13,6 +13,13 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-271545","year":2024,"type":"series","name":"Replicants","slug":"replicants","assetId":70176,"minDurationSeconds":2300},
   {"titleId":"tmdb-series-315368","year":2026,"type":"series","name":"Resolució de problemes","slug":"resolucio-de-problemes","assetId":75436,"minDurationSeconds":180,"allowSx3Alias":true},
   {"titleId":"tmdb-movie-1287275","year":2024,"type":"movie","name":"Respira, mama","slug":"respira-mama","assetId":6314551,"minDurationSeconds":3000},
+  {"titleId":"tmdb-movie-1442200","year":2025,"type":"movie","name":"Revolució 304","slug":"revolucio-304","assetId":6330844,"minDurationSeconds":3500},
+  {"titleId":"tmdb-movie-1199209","year":2023,"type":"movie","name":"Revolutionary Quartet: L'enigma Gerhard","slug":"revolutionary-quartet-lenigma-gerhard","assetId":6249808,"minDurationSeconds":5500},
+  {"titleId":"tmdb-movie-1707019","year":2026,"type":"movie","name":"Roba Estesa: \"L'última estesa\"","slug":"roba-estesa-lultima-estesa","assetId":6407426,"minDurationSeconds":6300},
+  {"titleId":"tmdb-movie-1425785","year":2025,"type":"movie","name":"Roba estesa: Un segle d'educació sexual","slug":"roba-estesa-un-segle-deducacio-sexual","assetId":6323520,"minDurationSeconds":3300},
+  {"titleId":"tmdb-series-291193","year":2025,"type":"series","name":"Robòtica","slug":"robotica","assetId":72416,"minDurationSeconds":300,"allowSx3Alias":true},
+  {"titleId":"tmdb-movie-1557224","year":2023,"type":"movie","name":"Roques","slug":"roques","assetId":6360433,"minDurationSeconds":3500},
+  {"titleId":"tmdb-movie-266016","year":2010,"type":"movie","name":"Rovelló: La llegenda de Sant Jordi","slug":"la-llegenda-de-sant-jordi-rovello","assetId":6336550,"minDurationSeconds":3900,"allowSx3Alias":true},
   // Casaldàliga 2013 confirmed by 3Cat retrospective, broadcast 25 March 2014; Peret 2019 cinema release after 2018 festival.
   {"titleId":"tmdb-movie-1705964","year":2026,"type":"movie","name":"Pere Casacuberta, esprint trencat","slug":"pere-casacuberta-esprint-trencat","assetId":6409716,"minDurationSeconds":3400},
   {"titleId":"tmdb-movie-1525167","year":2013,"type":"movie","name":"Pere Casaldàliga. Les causes i la vida","slug":"pere-casaldaliga-les-causes-i-la-vida","assetId":4975611,"minDurationSeconds":2750},

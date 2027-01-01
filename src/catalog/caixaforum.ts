@@ -4,6 +4,7 @@ import * as dbq from '../db';
 type Video = {slug:string; asset:string; name:string; year:number; minutes:number; creditedYear?:'MNAC, 2026'};
 type Movie = Video & {titleId:string; catalogueYear:number};
 const MOVIES: readonly Movie[] = [
+  {"titleId":"tmdb-movie-1199209","catalogueYear":2023,"slug":"revolutionary-quartet-el-enigma-gerhard","asset":"6344269995112","name":"Revolutionary Quartet, el enigma Gerhard","year":2023,"minutes":94},
   {"titleId":"tmdb-movie-1691897","catalogueYear":2026,"slug":"pere-gimferrer-retrat-dun-artista-adolescent","asset":"6393692744112","name":"Pere Gimferrer. Retrat d'un artista adolescent","year":2026,"minutes":60},
   {titleId:'tmdb-movie-1619786',catalogueYear:2023,slug:'la-ciutat-del-mar',asset:'6396663398112',name:'La ciutat del mar',year:2023,minutes:57},
   // MACBA producer confirms exact 2026 title; Spanish-market offer has Catalan audio and full 31-minute CTA.
