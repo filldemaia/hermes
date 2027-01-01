@@ -35,4 +35,3 @@ test('betevé sync requests HTML only, does not retry access denials and withdra
  for(const code of [401,403,429]){status=code;await assert.rejects(syncBeteveSources(db),new RegExp('HTTP '+status));assert.deepEqual(db.prepare("SELECT updated_at FROM title_sources WHERE provider='beteve'").get(),prev);}
  assert.equal(calls,3);status=410;await syncBeteveSources(db);assert.equal(dbq.sourceStats(db).beteve,undefined);
 });
-

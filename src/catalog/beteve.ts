@@ -70,4 +70,3 @@ export async function syncBeteveSources(db:Database.Database):Promise<void>{
  }
  dbq.upsertTitleSource(db,{titleId:c.titleId,provider:'beteve',kind:'free',url:c.url});
 }
-
