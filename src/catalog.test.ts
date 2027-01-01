@@ -1,6 +1,6 @@
 import { caixaVideoVerified, caixaSeriesVerified } from "./catalog/caixaforum";
 import { mubiVerified, syncMubiSources } from "./catalog/mubi";
-import { rtveVerified, syncRtveSources } from "./catalog/rtve";
+import { rtveVerified, syncRtveSources, RTVE_PACO_CANDEL } from "./catalog/rtve";
 import { appleOffer, appleCatalanAudio } from './catalog/apple';
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -811,4 +811,17 @@ test('reviewed 941–960 3Cat sources require exact programme and full Catalan p
  assert.equal(documentaryVideoVerified(page(epUrl,[ep]),epUrl,6340666,undefined,new Date(),73496,{minDurationSeconds:180}),true);
  assert.equal(documentaryVideoVerified(page(epUrl,[ep]),epUrl,6340666,undefined,new Date(),73216,{minDurationSeconds:180}),false);
  assert.equal(documentaryVideoVerified(page(epUrl,[{...ep,idiomes:[{id:'PU_CASTELLA'}]}]),epUrl,6340666,undefined,new Date(),73496,{minDurationSeconds:180}),false);
+});
+
+test('RTVE Paco Candel final alias requires pinned legacy canonical, exact title, date, asset, audio and duration',()=>{
+  const candidate=RTVE_PACO_CANDEL, canonical='https://www.rtve.es/play/videos/especiales-en-catala/especials-tve-catalunya-paco-candel-laltre-catala/3524244/';
+  const meta={'@type':'TVEpisode',name:candidate.name,datePublished:'2016-03-21',video:{name:candidate.name,embedUrl:'https://www.rtve.es/drmn/embed/video/3524244',duration:'PT59M8S'}};
+  const page='<link rel="canonical" href="'+canonical+'"><h1>'+candidate.name+'</h1><dt>Idiomes</dt><dd>Catalán</dd><div data-idasset=3524244 data-setup=\'{"id":3524244,"idAsset":"3524244","isLive":false}\'></div><script type="application/ld+json">'+JSON.stringify(meta)+'</script>';
+  const now=Date.parse('2027-01-01');
+  assert.equal(rtveVerified(page,candidate,now),true);
+  assert.equal(rtveVerified(page.replace(canonical,'https://www.rtve.es/play/videos/'+candidate.path),candidate,now),false);
+  assert.equal(rtveVerified(page,{...candidate,path:'another/3524244/'},now),false);
+  assert.equal(rtveVerified(page.replace('Catalán','Castellano'),candidate,now),false);
+  assert.equal(rtveVerified(page.replace('2016-03-21','2026-03-21'),candidate,now),false);
+  assert.equal(rtveVerified(page.replace('PT59M8S','PT2M'),candidate,now),false);
 });

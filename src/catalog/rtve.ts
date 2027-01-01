@@ -33,7 +33,7 @@ export const RTVE_MARTA: Candidate = {"titleId":"tmdb-series-336641","year":1984
 export const RTVE_MUNEQUITA: Candidate = {"titleId":"tmdb-movie-1533489","year":2025,"type":"movie","name":"Muñequita linda","path":"docu2/munequita-linda/16798256/","assetId":16798256,"minDurationSeconds":3750,"requireCanonical":true,"expectedDateYear":2025};
 export const RTVE_1641: readonly Candidate[] = [{"titleId":"tmdb-series-327538","year":2026,"type":"series","name":"No se n'ha parlat prou","path":"no-se-nha-parlat-prou/","programmeId":1030095,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":3000},{"titleId":"tmdb-series-308215","year":2015,"type":"series","name":"Noms propis","path":"noms-propis/","programmeId":92051,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1650},{"titleId":"tmdb-series-342008","year":2026,"type":"series","name":"Nous guerrers","path":"nous-guerrers/","programmeId":1031244,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":2700}];
 // 2015 catalogue production, first TV broadcast 2016, exact Catalan documentary.
-export const RTVE_PACO_CANDEL: Candidate = {"titleId":"tmdb-movie-1724484","year":2015,"type":"movie","name":"Paco Candel, l'altre català","path":"especiales-en-catala/especials-tve-catalunya-paco-candel-laltre-catala/3524244/","assetId":3524244,"requireCanonical":true,"expectedDateYear":2016,"minDurationSeconds":3400};
+export const RTVE_PACO_CANDEL: Candidate = {"titleId":"tmdb-movie-1724484","year":2015,"type":"movie","name":"Paco Candel, l'altre català","path":"especials-en-catala/especials-tve-catalunya-paco-candel-laltre-catala/3524244/","assetId":3524244,"requireCanonical":true,"expectedDateYear":2016,"minDurationSeconds":3400};
 export const RTVE_MARIT: Candidate = {"titleId":"tmdb-series-335750","year":1997,"name":"Per a què serveix un marit?","type":"series","programmeId":175350,"path":"per-a-que-serveix-un-marit/","requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200};
 export const RTVE_PERSPECTIVES: Candidate = {"titleId":"tmdb-movie-1724492","year":2026,"type":"movie","name":"Perspectives. Una manera de viure","path":"docu2/perspectives-manera-viure/17042432/","assetId":17042432,"requireCanonical":true,"expectedDateYear":2026,"minDurationSeconds":2700};
 // RTVE announced the December 2022 premiere; current metadata records April 2026 rebroadcast.
@@ -85,7 +85,12 @@ const clean = (s: string) => decode(s.replace(/<[^>]*>/g,'')).replace(/\s+/g,' '
 const unavailable = /(?:vídeo|video|contingut|contenido)\s+(?:ya\s+)?no\s+(?:está|està)\s+disponible|ha\s+caducad[oa]|no\s+disponible\s+en\s+tu\s+país|no\s+disponible\s+al\s+teu\s+país/i;
 
 export function rtveVerified(html: string, candidate: Pick<Candidate,'name'|'type'|'assetId'|'programmeId'|'path'|'minDurationSeconds'|'requireCanonical'|'expectedDateYear'>, now = Date.now()): boolean {
-  if(candidate.requireCanonical&&!exactCanonical(html,BASE+candidate.path))return false;
+  // The exact 3524244 Catalan documentary is served on the Catalan spelling,
+  // while its HTML canonical still uses the Spanish spelling. No other alias.
+  const canonicalPath = candidate.type==='movie' && candidate.assetId===3524244 &&
+    candidate.name===RTVE_PACO_CANDEL.name && candidate.path===RTVE_PACO_CANDEL.path
+    ? 'especiales-en-catala/especials-tve-catalunya-paco-candel-laltre-catala/3524244/' : candidate.path;
+  if(candidate.requireCanonical&&!exactCanonical(html,BASE+canonicalPath))return false;
   const title = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
   if (!title || clean(title) !== candidate.name || unavailable.test(html)) return false;
   const langs = [...html.matchAll(/<dt[^>]*>\s*Idiom(?:as|es)\s*<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi)].map(m=>clean(m[1]));
