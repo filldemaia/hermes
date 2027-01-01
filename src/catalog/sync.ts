@@ -12,6 +12,7 @@ import { syncCaixaSources } from './caixaforum';
 import { syncCccbSources } from './cccb';
 import { syncBeteveSources } from './beteve';
 import { syncCreacioPositivaSources } from './creaciopositiva';
+import { syncDirectaSources } from './directa';
 import { syncWikimediaSources } from './wikimedia';
 import { syncPrimeSources } from './primevideo';
 import { syncFilminSources } from './filmin';
@@ -351,6 +352,12 @@ export async function runCatalogSync(db: Database.Database): Promise<void> {
       dbq.setSyncState(db, 'sources_creaciopositiva_last_error', '');
     } catch (e) {
       dbq.setSyncState(db, 'sources_creaciopositiva_last_error', String((e as Error).message || e));
+    }
+    try {
+      await syncDirectaSources(db);
+      dbq.setSyncState(db, 'sources_directa_last_error', '');
+    } catch (e) {
+      dbq.setSyncState(db, 'sources_directa_last_error', String((e as Error).message || e));
     }
     try {
       await syncCccbSources(db);
