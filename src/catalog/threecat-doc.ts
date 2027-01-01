@@ -26,6 +26,8 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-289956","year":2025,"type":"series","name":"Tempo","slug":"tempo","assetId":73196,"minDurationSeconds":1350},
   {"titleId":"tmdb-series-256544","year":2024,"type":"series","name":"Tens un minut?","slug":"tens-un-minut","assetId":70596,"minDurationSeconds":2300},
   {"titleId":"tmdb-series-262384","year":2024,"type":"series","name":"Teo va a Austràlia","slug":"teo-va-a-australia","assetId":71116,"minDurationSeconds":480},
+  {"titleId":"tmdb-series-291178","year":2024,"type":"series","name":"Teoria musical","slug":"teoria-musical","assetId":71916,"minDurationSeconds":120,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-321649","year":2026,"type":"series","name":"Teories de la relativitat","slug":"teories-de-la-relativitat","assetId":75876,"minDurationSeconds":2200},
   {"titleId":"tmdb-movie-1574163","year":2025,"type":"movie","name":"Recuperar la llum","slug":"recuperar-la-llum","assetId":6399602,"minDurationSeconds":3100},
   {"titleId":"tmdb-series-271545","year":2024,"type":"series","name":"Replicants","slug":"replicants","assetId":70176,"minDurationSeconds":2300},
   {"titleId":"tmdb-series-315368","year":2026,"type":"series","name":"Resolució de problemes","slug":"resolucio-de-problemes","assetId":75436,"minDurationSeconds":180,"allowSx3Alias":true},
