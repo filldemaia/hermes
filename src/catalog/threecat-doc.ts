@@ -31,6 +31,7 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-movie-1569218","year":2018,"type":"movie","name":"Serrat, el noi del Poble-sec","slug":"serrat-el-noi-del-poble-sec","assetId":5717566,"minDurationSeconds":3200},
   {"titleId":"tmdb-series-250709","year":2023,"type":"series","name":"Short Docs","slug":"short-docs","assetId":67196,"minDurationSeconds":600},
   {"titleId":"tmdb-series-324149","year":2026,"type":"series","name":"Sí a tot","slug":"si-a-tot","assetId":75796,"minDurationSeconds":1200},
+  {"titleId":"tmdb-series-270865","year":2024,"type":"series","name":"Sistema solar","slug":"sistema-solar","assetId":71556,"minDurationSeconds":540,"allowSx3Alias":true},
   // Casaldàliga 2013 confirmed by 3Cat retrospective, broadcast 25 March 2014; Peret 2019 cinema release after 2018 festival.
   {"titleId":"tmdb-movie-1705964","year":2026,"type":"movie","name":"Pere Casacuberta, esprint trencat","slug":"pere-casacuberta-esprint-trencat","assetId":6409716,"minDurationSeconds":3400},
   {"titleId":"tmdb-movie-1525167","year":2013,"type":"movie","name":"Pere Casaldàliga. Les causes i la vida","slug":"pere-casaldaliga-les-causes-i-la-vida","assetId":4975611,"minDurationSeconds":2750},

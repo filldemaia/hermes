@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3';
 
 export type FilminCandidate = {
   titleId: string; tmdbId: number; slug: string; year: number; title: string;
-  directUrl: string; directTitles: readonly string[]; goitaOfferUrl?: string; kind?: 'rent';
+  directUrl: string; directTitles: readonly string[]; goitaOfferUrl?: string; kind?: 'rent'; type?: 'series';
 };
 
 export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
@@ -10,6 +10,9 @@ export const FILMIN_CANDIDATES: readonly FilminCandidate[] = [
   {"titleId":"tmdb-movie-1259188","tmdbId":1259188,"slug":"sa-cuina-des-records","year":2023,"title":"Sa cuina des records","directUrl":"https://www.filmin.cat/curt/sa-cuina-dels-records","goitaOfferUrl":"https://www.filmin.cat/curt/sa-cuina-dels-records","directTitles":["Sa cuina dels records, veure ara a Filmincat","Sa cuina dels records | Filmin"]},
   {"titleId":"tmdb-movie-1304478","tmdbId":1304478,"year":2021,"slug":"sau30-quina-nit-quina-lluna","title":"Sau30 - Quina nit quina lluna","directUrl":"https://www.filmin.cat/pelicula/sau30-quina-nit-quina-lluna","goitaOfferUrl":"https://www.filmin.cat/pelicula/sau30-quina-nit-quina-lluna","directTitles":["Sau30 - Quina nit quina lluna, veure ara a Filmincat","Sau30 - Quina nit quina lluna | Filmin"]},
   {"titleId":"tmdb-movie-1156133","tmdbId":1156133,"year":2022,"slug":"set-de-dau-arnau","title":"Set de Dau, Arnau","directUrl":"https://www.filmin.cat/pelicula/set-de-dau-arnau","goitaOfferUrl":"https://www.filmin.cat/pelicula/set-de-dau-arnau","directTitles":["Set de dau. Arnau, veure ara a Filmincat","Set de dau. Arnau | Filmin"]},
+  {"titleId":"tmdb-series-218669","tmdbId":218669,"slug":"sicilia-sense-morts","year":2022,"title":"Sicília sense morts","type":"series","directUrl":"https://www.filmin.cat/serie/sicilia-sense-morts","goitaOfferUrl":"https://www.filmin.cat/serie/sicilia-sense-morts","directTitles":["Sicília sense morts, veure ara a Filmincat","Sicília sense morts | Filmin"]},
+  {"titleId":"tmdb-movie-1156209","tmdbId":1156209,"slug":"sincopat","year":2023,"title":"Sincopat","directUrl":"https://www.filmin.cat/curt/sincopat","goitaOfferUrl":"https://www.filmin.cat/curt/sincopat","directTitles":["Sincopat, veure ara a Filmincat","Sincopat | Filmin"]},
+  {"titleId":"tmdb-movie-250294","tmdbId":250294,"slug":"sobre-la-marxa","year":2014,"title":"Sobre la Marxa","directUrl":"https://www.filmin.cat/pelicula/sobre-la-marxa","goitaOfferUrl":"https://www.filmin.cat/pelicula/sobre-la-marxa","directTitles":["Sobre la Marxa, veure ara a Filmincat","Sobre la Marxa | Filmin"]},
   {"titleId":"tmdb-movie-82798","tmdbId":82798,"year":2009,"slug":"petit-indi","title":"Petit indi","directUrl":"https://www.filmin.cat/pelicula/petit-indi","goitaOfferUrl":"https://www.filmin.cat/pelicula/petit-indi","directTitles":["Petit indi, veure ara a Filmincat","Petit indi | Filmin"]},
   {"titleId":"tmdb-movie-977170","tmdbId":977170,"year":2022,"slug":"petites-morts","title":"Petites morts","directUrl":"https://www.filmin.cat/curt/petites-morts","goitaOfferUrl":"https://www.filmin.cat/curt/petites-morts","directTitles":["Petites morts, veure ara a Filmincat","Petites morts | Filmin"]},
   {"titleId":"tmdb-movie-524503","tmdbId":524503,"year":2018,"slug":"petitet","title":"Petitet","directUrl":"https://www.filmin.cat/pelicula/petitet","goitaOfferUrl":"https://www.filmin.cat/pelicula/petitet","directTitles":["Petitet, veure ara a Filmincat","Petitet | Filmin"]},
@@ -178,6 +181,12 @@ function parseDate(value:string,withTime:boolean):number|null{
   if(!match)return null;
   return madridDate(Number(match[1]),MONTHS[match[2].toLowerCase()],Number(match[3]),Number(match[4]??0),Number(match[5]??0));
 }
+const SICILIA_URL='https://www.filmin.cat/serie/sicilia-sense-morts';
+function isSicilia(c:FilminCandidate):boolean{
+  return c.type==='series' && c.titleId==='tmdb-series-218669' && c.tmdbId===218669 &&
+    c.year===2022 && c.slug==='sicilia-sense-morts' && c.title==='Sicília sense morts' &&
+    c.directUrl===SICILIA_URL && c.goitaOfferUrl===SICILIA_URL && c.kind===undefined;
+}
 export type Verification='verified'|'negative'|'unrecognized';
 
 export function goitaVerification(raw:string,c:FilminCandidate,now=Date.now()):Verification{
@@ -185,9 +194,11 @@ export function goitaVerification(raw:string,c:FilminCandidate,now=Date.now()):V
   if(canon(html)!==GOITA+c.slug)return 'unrecognized';
   const heading=html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
   const years=[...html.matchAll(/<([a-z][\w-]*)\b([^>]*\bitemprop\s*=\s*['"]datePublished['"][^>]*)>([\s\S]*?)<\/\1>/gi)].map(m=>clean(m[3]));
-  const tmdb=tags(html,'a').map(a=>a.href).filter(h=>/^https:\/\/www\.themoviedb\.org\/movie\/\d+$/.test(h??''));
-  if(!heading||clean(heading[1])!==c.title||!years.includes(String(c.year))||!tmdb.includes('https://www.themoviedb.org/movie/'+c.tmdbId))return 'unrecognized';
-  if(tmdb.some(h=>h!=='https://www.themoviedb.org/movie/'+c.tmdbId))return 'unrecognized';
+  if(c.type==='series'&&!isSicilia(c))return 'unrecognized';
+  const identity='https://www.themoviedb.org/'+(isSicilia(c)?'tv/':'movie/')+c.tmdbId;
+  const tmdb=tags(html,'a').map(a=>a.href).filter(h=>/^https:\/\/www\.themoviedb\.org\/(?:movie|tv)\/\d+$/.test(h??''));
+  if(!heading||clean(heading[1])!==c.title||!years.includes(String(c.year))||!tmdb.includes(identity))return 'unrecognized';
+  if(tmdb.some(h=>h!==identity))return 'unrecognized';
   const filminRows=offerRows(html).filter(row=>tags(row,'meta').some(m=>m.itemprop==='offeredBy'&&m.content==='Filmin'));
   for(const row of filminRows){
     const metas=tags(row,'meta');
@@ -214,6 +225,7 @@ export function goitaVerification(raw:string,c:FilminCandidate,now=Date.now()):V
 }
 
 export function filminVerification(raw:string,c:FilminCandidate):Verification{
+  if(c.type==='series'&&!isSicilia(c))return 'unrecognized';
   const html=visibleHtml(raw).replace(/<label\b[^>]*>[\s\S]*?<\/label>/gi, tag => { const a=attrs(tag.slice(0,tag.indexOf('>')+1)); return a.class?.split(/\s+/).includes('js-result-label') && a.class?.split(/\s+/).includes('about-search-label') ? '' : tag; });
   if(canon(html)!==c.directUrl)return 'unrecognized';
   const title=html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
@@ -244,12 +256,12 @@ async function fetchHtml(url:string):Promise<{status:number;html:string}>{
 }
 
 export async function syncFilminSources(db:Database.Database):Promise<void>{
-  const find=db.prepare("SELECT id FROM titles WHERE id=? AND original_language='ca' AND type='movie' AND year=?");
+  const find=db.prepare("SELECT id FROM titles WHERE id=? AND original_language='ca' AND type=? AND year=?");
   const remove=db.prepare("DELETE FROM title_sources WHERE title_id=? AND provider='filmin'");
   const upsert=db.prepare("INSERT INTO title_sources(title_id,provider,kind,url,created_at,updated_at) VALUES(?,'filmin',?,?,datetime('now'),datetime('now')) ON CONFLICT(title_id,provider) DO UPDATE SET kind=excluded.kind,url=excluded.url,updated_at=datetime('now')");
   const errors:string[]=[];
   for(const c of FILMIN_CANDIDATES){
-    if(!find.get(c.titleId,c.year)){remove.run(c.titleId);continue;}
+    if(!find.get(c.titleId,c.type??'movie',c.year)){remove.run(c.titleId);continue;}
     try{
       const goita=await fetchHtml(GOITA+c.slug);
       if(goita.status===404||goita.status===410){remove.run(c.titleId);continue;}

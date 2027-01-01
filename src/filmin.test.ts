@@ -151,3 +151,17 @@ test('Germanes 2011 production and January 2012 release exact Filmin offer',()=>
  assert.equal(goitaVerification(wrap(film,row(film.directUrl,'Filmin','Subtítols en català')),film,now),'negative');
  assert.equal(goitaVerification(wrap(film,good).replace('>2012<','>2024<'),film,now),'unrecognized');
 });
+
+test('Sicília sense morts is scoped to the exact TV identity, current Catalan subscription and canonical series page',()=>{
+ const series=FILMIN_CANDIDATES.find(x=>x.titleId==='tmdb-series-218669')!;
+ const offer=row(series.directUrl,'Filmin','Àudio en català','31 de desembre de 2026 a les 11:02','1 de novembre de 2027');
+ const h=wrap(series,offer).replace('/movie/218669','/tv/218669');
+ assert.equal(goitaVerification(h,series,now),'verified');
+ assert.equal(filminVerification(direct(series),series),'verified');
+ assert.equal(goitaVerification(h.replace('/tv/218669','/movie/218669'),series,now),'unrecognized');
+ assert.equal(goitaVerification(h.replace('/tv/218669','/tv/12345'),series,now),'unrecognized');
+ assert.equal(goitaVerification(h,{...series,titleId:'tmdb-series-12345'},now),'unrecognized');
+ assert.equal(goitaVerification(h.replace('Àudio en català','Subtítols en català'),series,now),'negative');
+ assert.equal(goitaVerification(h.replace('1 de novembre de 2027','1 de novembre de 2026'),series,now),'negative');
+ assert.equal(filminVerification(direct(series).replace(series.directUrl,'https://www.filmin.cat/serie/other'),series),'unrecognized');
+});
