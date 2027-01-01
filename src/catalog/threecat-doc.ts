@@ -9,6 +9,9 @@ type Candidate = {
 // official 3Cat programme/film and, for series, a current full episode page.
 // They are absent from 3Cat's normal film and series catalogue listing.
 const CANDIDATES: readonly Candidate[] = [
+  {"titleId":"tmdb-series-270850","year":2024,"type":"series","name":"Tot torna","slug":"tot-torna","assetId":71316,"minDurationSeconds":1600},
+  {"titleId":"tmdb-series-272408","year":2024,"type":"series","name":"Trames","slug":"trames","assetId":71516,"minDurationSeconds":1650},
+  {"titleId":"tmdb-movie-493243","year":2016,"type":"movie","name":"Trànsit, menors transsexuals","slug":"transit-menors-transsexuals","assetId":6278328,"minDurationSeconds":1900},
   {"titleId":"tmdb-series-272698","year":2025,"type":"series","name":"Soc i seré","slug":"soc-i-sere","assetId":73336,"minDurationSeconds":3600},
   {"titleId":"tmdb-movie-1507150","year":2024,"type":"movie","name":"Sol a Groenlàndia","slug":"sol-a-groenlandia","assetId":6348824,"minDurationSeconds":3500},
   {"titleId":"tmdb-movie-936450","year":2022,"type":"movie","name":"Solitud, la pandèmia de l'era digital","slug":"solitud-la-pandemia-de-lera-digital","assetId":6142603,"minDurationSeconds":3500},

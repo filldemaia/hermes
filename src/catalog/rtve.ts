@@ -43,9 +43,12 @@ export const RTVE_RAIMON: Candidate = {"titleId":"tmdb-movie-1664620","year":202
 export const RTVE_RESCAT: Candidate = {"titleId":"tmdb-series-327534","year":2026,"type":"series","name":"Rescat","path":"rescat/","programmeId":1030092,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":2100};
 export const RTVE_TEMPS_ENRERE: Candidate = {"titleId":"tmdb-series-307715","year":2025,"type":"series","name":"Temps enrere","path":"temps-enrere/","programmeId":1001467,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1500};
 export const RTVE_TOCAT: Candidate = {"titleId":"tmdb-series-334993","year":1997,"type":"series","name":"Tocat de l'ala","path":"tocat-de-lala/","programmeId":175330,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200};
+// 2013 festival premiere; current RTVE card carries 2014 broadcast date and an exact Spanish-spelling canonical alias.
+export const RTVE_TOTI: Candidate = {"titleId":"tmdb-movie-319336","year":2013,"type":"movie","name":"Toti Soler: D'una manera silenciosa","path":"especials-en-catala/especial-tve-catalunya-toti-soler-duna-manera-silenciosa/2624984/","assetId":2624984,"requireCanonical":true,"expectedDateYear":2014,"minDurationSeconds":3250};
 const CANDIDATES: readonly Candidate[] = [
   RTVE_TEMPS_ENRERE,
   RTVE_TOCAT,
+  RTVE_TOTI,
   RTVE_RESCAT, RTVE_RAIMON, ...RTVE_1801, RTVE_POETES, RTVE_PERSPECTIVES, RTVE_MARIT, RTVE_PACO_CANDEL, ...RTVE_1641, RTVE_MUNEQUITA, ...RTVE_1321, ...RTVE_1341, RTVE_TIETA, RTVE_MAMARAZZIS, RTVE_MARE_I_FILL, RTVE_MARTA,
   RTVE_BOSNIA, ...RTVE_1121, ...RTVE_1201, RTVE_CLAROR,
   RTVE_I_ARA_QUE, RTVE_JAVIER_CERCAS,
@@ -96,7 +99,10 @@ export function rtveVerified(html: string, candidate: Pick<Candidate,'name'|'typ
   // while its HTML canonical still uses the Spanish spelling. No other alias.
   const canonicalPath = candidate.type==='movie' && candidate.assetId===3524244 &&
     candidate.name===RTVE_PACO_CANDEL.name && candidate.path===RTVE_PACO_CANDEL.path
-    ? 'especiales-en-catala/especials-tve-catalunya-paco-candel-laltre-catala/3524244/' : candidate.path;
+    ? 'especiales-en-catala/especials-tve-catalunya-paco-candel-laltre-catala/3524244/'
+    : candidate.type==='movie' && candidate.assetId===2624984 &&
+      candidate.name===RTVE_TOTI.name && candidate.path===RTVE_TOTI.path
+    ? 'especiales-en-catala/especial-tve-catalunya-toti-soler-duna-manera-silenciosa/2624984/' : candidate.path;
   if(candidate.requireCanonical&&!exactCanonical(html,BASE+canonicalPath))return false;
   const title = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
   if (!title || clean(title) !== candidate.name || unavailable.test(html)) return false;
