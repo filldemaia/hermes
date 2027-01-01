@@ -433,6 +433,11 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-321723","year":2026,"type":"series","name":"Pop en trànsit","slug":"pop-en-transit","assetId":75836,"minDurationSeconds":600},
   {"titleId":"tmdb-series-279459","year":2020,"type":"series","name":"Pop up xef","slug":"pop-up-xef","assetId":61856,"minDurationSeconds":3000},
   {"titleId":"tmdb-movie-1526291","year":2025,"type":"movie","name":"Portaventura, més enllà de l'atracció","slug":"portaventura-mes-enlla-de-latraccio","assetId":6345455,"minDurationSeconds":1500},
+  {"titleId":"tmdb-movie-1271626","year":2024,"type":"movie","name":"Qui va matar Cachou?","slug":"qui-va-matar-cachou","assetId":6273466,"minDurationSeconds":4100},
+  {"titleId":"tmdb-series-291185","year":2025,"type":"series","name":"Química: la matèria","slug":"quimica-materia","assetId":72756,"minDurationSeconds":270,"allowSx3Alias":true},
+  {"titleId":"tmdb-series-291238","year":2024,"type":"series","name":"Química: la taula periòdica","slug":"quimica-la-taula-periodica","assetId":71356,"minDurationSeconds":240,"allowSx3Alias":true},
+  {"titleId":"tmdb-movie-1296995","year":2020,"type":"movie","name":"Raimon Panikkar, entre Orient i Occident","slug":"raimon-panikkar-entre-orient-i-occident","assetId":6076633,"minDurationSeconds":3200},
+  {"titleId":"tmdb-series-271517","year":2025,"type":"series","name":"Rauxa","slug":"rauxa","assetId":73376,"minDurationSeconds":1800,"pinnedEpisode":{"id":6337152,"slug":"t1xc1-balleu-ben-fort-diables"}},
 ];
 export const documentaryCandidateIds = new Set(CANDIDATES.map(c=>c.titleId));
 const BASE='https://www.3cat.cat/3cat/';
