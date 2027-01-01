@@ -40,8 +40,9 @@ export const RTVE_PERSPECTIVES: Candidate = {"titleId":"tmdb-movie-1724492","yea
 export const RTVE_POETES: Candidate = {"titleId":"tmdb-movie-1725022","year":2022,"type":"movie","name":"Poetes, 50 anys després","path":"som-documentals/poetes-50-anys-despres/6765493/","assetId":6765493,"requireCanonical":true,"expectedDateYear":2026,"minDurationSeconds":2100};
 export const RTVE_1801: readonly Candidate[] = [{"titleId":"tmdb-series-336642","year":1995,"type":"series","name":"Pret a Porter","path":"pret-a-porter/","programmeId":119293,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200},{"titleId":"tmdb-series-308835","year":2016,"type":"series","name":"Punts de vista","path":"punts-de-vista/","programmeId":101631,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200}];
 export const RTVE_RAIMON: Candidate = {"titleId":"tmdb-movie-1664620","year":2023,"type":"movie","name":"Raimon, l'home que diu no","path":"docu2/raimon-home-cantautor/7005704/","assetId":7005704,"requireCanonical":true,"expectedDateYear":2023,"minDurationSeconds":3500};
+export const RTVE_RESCAT: Candidate = {"titleId":"tmdb-series-327534","year":2026,"type":"series","name":"Rescat","path":"rescat/","programmeId":1030092,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":2100};
 const CANDIDATES: readonly Candidate[] = [
-  RTVE_RAIMON, ...RTVE_1801, RTVE_POETES, RTVE_PERSPECTIVES, RTVE_MARIT, RTVE_PACO_CANDEL, ...RTVE_1641, RTVE_MUNEQUITA, ...RTVE_1321, ...RTVE_1341, RTVE_TIETA, RTVE_MAMARAZZIS, RTVE_MARE_I_FILL, RTVE_MARTA,
+  RTVE_RESCAT, RTVE_RAIMON, ...RTVE_1801, RTVE_POETES, RTVE_PERSPECTIVES, RTVE_MARIT, RTVE_PACO_CANDEL, ...RTVE_1641, RTVE_MUNEQUITA, ...RTVE_1321, ...RTVE_1341, RTVE_TIETA, RTVE_MAMARAZZIS, RTVE_MARE_I_FILL, RTVE_MARTA,
   RTVE_BOSNIA, ...RTVE_1121, ...RTVE_1201, RTVE_CLAROR,
   RTVE_I_ARA_QUE, RTVE_JAVIER_CERCAS,
   RTVE_HISTORIES_CREU,
