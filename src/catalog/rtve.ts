@@ -42,8 +42,10 @@ export const RTVE_1801: readonly Candidate[] = [{"titleId":"tmdb-series-336642",
 export const RTVE_RAIMON: Candidate = {"titleId":"tmdb-movie-1664620","year":2023,"type":"movie","name":"Raimon, l'home que diu no","path":"docu2/raimon-home-cantautor/7005704/","assetId":7005704,"requireCanonical":true,"expectedDateYear":2023,"minDurationSeconds":3500};
 export const RTVE_RESCAT: Candidate = {"titleId":"tmdb-series-327534","year":2026,"type":"series","name":"Rescat","path":"rescat/","programmeId":1030092,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":2100};
 export const RTVE_TEMPS_ENRERE: Candidate = {"titleId":"tmdb-series-307715","year":2025,"type":"series","name":"Temps enrere","path":"temps-enrere/","programmeId":1001467,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1500};
+export const RTVE_TOCAT: Candidate = {"titleId":"tmdb-series-334993","year":1997,"type":"series","name":"Tocat de l'ala","path":"tocat-de-lala/","programmeId":175330,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1200};
 const CANDIDATES: readonly Candidate[] = [
   RTVE_TEMPS_ENRERE,
+  RTVE_TOCAT,
   RTVE_RESCAT, RTVE_RAIMON, ...RTVE_1801, RTVE_POETES, RTVE_PERSPECTIVES, RTVE_MARIT, RTVE_PACO_CANDEL, ...RTVE_1641, RTVE_MUNEQUITA, ...RTVE_1321, ...RTVE_1341, RTVE_TIETA, RTVE_MAMARAZZIS, RTVE_MARE_I_FILL, RTVE_MARTA,
   RTVE_BOSNIA, ...RTVE_1121, ...RTVE_1201, RTVE_CLAROR,
   RTVE_I_ARA_QUE, RTVE_JAVIER_CERCAS,
