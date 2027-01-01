@@ -32,8 +32,10 @@ export const RTVE_MARE_I_FILL: Candidate = {"titleId":"tmdb-series-335792","year
 export const RTVE_MARTA: Candidate = {"titleId":"tmdb-series-336641","year":1984,"type":"series","name":"Marta sempre, Marta tothora","path":"marta-sempre-marta-tothora/","programmeId":131810,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":2700};
 export const RTVE_MUNEQUITA: Candidate = {"titleId":"tmdb-movie-1533489","year":2025,"type":"movie","name":"Muñequita linda","path":"docu2/munequita-linda/16798256/","assetId":16798256,"minDurationSeconds":3750,"requireCanonical":true,"expectedDateYear":2025};
 export const RTVE_1641: readonly Candidate[] = [{"titleId":"tmdb-series-327538","year":2026,"type":"series","name":"No se n'ha parlat prou","path":"no-se-nha-parlat-prou/","programmeId":1030095,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":3000},{"titleId":"tmdb-series-308215","year":2015,"type":"series","name":"Noms propis","path":"noms-propis/","programmeId":92051,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":1650},{"titleId":"tmdb-series-342008","year":2026,"type":"series","name":"Nous guerrers","path":"nous-guerrers/","programmeId":1031244,"requireCanonical":true,"verifyPrimaryEpisode":true,"minDurationSeconds":2700}];
+// 2015 catalogue production, first TV broadcast 2016, exact Catalan documentary.
+export const RTVE_PACO_CANDEL: Candidate = {"titleId":"tmdb-movie-1724484","year":2015,"type":"movie","name":"Paco Candel, l'altre català","path":"especiales-en-catala/especials-tve-catalunya-paco-candel-laltre-catala/3524244/","assetId":3524244,"requireCanonical":true,"expectedDateYear":2016,"minDurationSeconds":3400};
 const CANDIDATES: readonly Candidate[] = [
-  ...RTVE_1641, RTVE_MUNEQUITA, ...RTVE_1321, ...RTVE_1341, RTVE_TIETA, RTVE_MAMARAZZIS, RTVE_MARE_I_FILL, RTVE_MARTA,
+  RTVE_PACO_CANDEL, ...RTVE_1641, RTVE_MUNEQUITA, ...RTVE_1321, ...RTVE_1341, RTVE_TIETA, RTVE_MAMARAZZIS, RTVE_MARE_I_FILL, RTVE_MARTA,
   RTVE_BOSNIA, ...RTVE_1121, ...RTVE_1201, RTVE_CLAROR,
   RTVE_I_ARA_QUE, RTVE_JAVIER_CERCAS,
   RTVE_HISTORIES_CREU,
