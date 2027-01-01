@@ -21,6 +21,7 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-series-291196","year":2024,"type":"series","name":"Operacions matemàtiques","slug":"operacions-matematiques","assetId":70996,"minDurationSeconds":240,"allowSx3Alias":true},
   {"titleId":"tmdb-movie-1636267","year":2026,"type":"movie","name":"Oriol Cardona, camí als Jocs","slug":"oriol-cardona-cami-als-jocs","assetId":6386985,"minDurationSeconds":3100},
   {"titleId":"tmdb-series-335297","year":2026,"type":"series","name":"País d'altura","slug":"pais-altura","assetId":76698,"minDurationSeconds":2500},
+  {"titleId":"tmdb-movie-1517057","year":2013,"type":"movie","name":"Patision blues, el mirall de la crisi grega","slug":"patision-blues-el-mirall-de-la-crisi-grega","assetId":4734092,"minDurationSeconds":3400},
   {"titleId":"tmdb-movie-1199683","year":2023,"type":"movie","name":"Màqkina. Història d'una subcultura","slug":"maqkina-historia-duna-subcultura","assetId":6345846,"minDurationSeconds":3950},
   {"titleId":"tmdb-movie-316706","year":2014,"type":"movie","name":"Marcats per Tito","slug":"marcats-per-tito","assetId":5417172,"minDurationSeconds":2600},
   {"titleId":"tmdb-series-261504","year":2017,"type":"series","name":"Marcians","slug":"marcians","assetId":56597,"minDurationSeconds":900},
