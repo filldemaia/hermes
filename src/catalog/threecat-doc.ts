@@ -27,6 +27,10 @@ const CANDIDATES: readonly Candidate[] = [
   {"titleId":"tmdb-movie-1356426","year":2025,"type":"movie","name":"Sempre (im)perfectes","slug":"28012025","assetId":6321746,"minDurationSeconds":3400},
   {"titleId":"tmdb-movie-1201548","year":2023,"type":"movie","name":"Sempre Dharma","slug":"sempre-dharma","assetId":6258429,"minDurationSeconds":4200},
   {"titleId":"tmdb-movie-1679005","year":2025,"type":"movie","name":"Sense papers. Sense drets?","slug":"other-30112025","assetId":6371018,"minDurationSeconds":1200},
+  {"titleId":"tmdb-movie-1669058","year":2025,"type":"movie","name":"Seràs per sempre","slug":"seras-per-sempre","assetId":6397423,"minDurationSeconds":3500},
+  {"titleId":"tmdb-movie-1569218","year":2018,"type":"movie","name":"Serrat, el noi del Poble-sec","slug":"serrat-el-noi-del-poble-sec","assetId":5717566,"minDurationSeconds":3200},
+  {"titleId":"tmdb-series-250709","year":2023,"type":"series","name":"Short Docs","slug":"short-docs","assetId":67196,"minDurationSeconds":600},
+  {"titleId":"tmdb-series-324149","year":2026,"type":"series","name":"Sí a tot","slug":"si-a-tot","assetId":75796,"minDurationSeconds":1200},
   // Casaldàliga 2013 confirmed by 3Cat retrospective, broadcast 25 March 2014; Peret 2019 cinema release after 2018 festival.
   {"titleId":"tmdb-movie-1705964","year":2026,"type":"movie","name":"Pere Casacuberta, esprint trencat","slug":"pere-casacuberta-esprint-trencat","assetId":6409716,"minDurationSeconds":3400},
   {"titleId":"tmdb-movie-1525167","year":2013,"type":"movie","name":"Pere Casaldàliga. Les causes i la vida","slug":"pere-casaldaliga-les-causes-i-la-vida","assetId":4975611,"minDurationSeconds":2750},
